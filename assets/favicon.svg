@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Дороги Победы">
+  <rect width="64" height="64" rx="14" fill="#0c120e"/>
+  <circle cx="32" cy="29" r="21" fill="none" stroke="#d4af37" stroke-opacity=".38" stroke-width="1.4"/>
+  <path d="M32 8.5 36.94 22.65 51.9 22.65 39.8 31.44 44.73 45.59 32 36.8 19.27 45.59 24.2 31.44 12.1 22.65 27.06 22.65Z" fill="#d4af37"/>
+  <path d="M32 12.5 35.4 22.6 46.1 22.6 37.4 28.9 40.7 38.9 32 32.6 23.3 38.9 26.6 28.9 17.9 22.6 28.6 22.6Z" fill="#f0d678" fill-opacity=".45"/>
+  <rect y="50" width="64" height="3" fill="#121212"/>
+  <rect y="53" width="64" height="3" fill="#c47a1b"/>
+  <rect y="56" width="64" height="3" fill="#121212"/>
+  <rect y="59" width="64" height="3" fill="#c47a1b"/>
+  <rect y="62" width="64" height="2" fill="#121212"/>
+</svg>

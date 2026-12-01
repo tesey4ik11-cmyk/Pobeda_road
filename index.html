@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Дороги Победы — интерактивная игра о Великой Отечественной войне</title>
+  <meta name="description" content="Пройди путь от 22 июня 1941 года до Парада Победы. Принимай решения, проверяй знания и открывай факты, которые важно помнить.">
+  <meta name="theme-color" content="#12151a">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:title" content="Дороги Победы — интерактивная игра о Великой Отечественной войне">
+  <meta property="og:description" content="Пройди путь от 22 июня 1941 года до Парада Победы. Принимай решения, проверяй знания и открывай факты, которые важно помнить.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/og-cover.png">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="apple-mobile-web-app-title" content="Дороги Победы">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script>
+    /* manifest подключаем только по HTTP(S): при открытии с file:// его загрузка
+       блокируется CORS-политикой браузера и даёт ошибку в консоли. */
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      var manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = 'manifest.webmanifest';
+      document.head.appendChild(manifestLink);
+    }
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/data.js" defer></script>
+  <script src="js/engine.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+
+  <header class="site-header">
+    <div class="site-header__bar">
+      <div class="brand">
+        <svg class="brand__star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3 6.1 20.4l1.2-6.5L2.5 9.3l6.6-.9z"/>
+        </svg>
+        <span class="brand__name">Дороги Победы</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-button icon-button--text" data-action="open-about">Об игре</button>
+        <button type="button" class="icon-button sound-toggle" data-action="sound-toggle" aria-pressed="true" aria-label="Звук включён" title="Звук включён">
+          <span class="sound-toggle__icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+    <div class="progress-rail" data-progress role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-label="Пройдено глав: 0 из 6">
+      <span class="progress-rail__seg" data-chapter="1"></span>
+      <span class="progress-rail__seg" data-chapter="2"></span>
+      <span class="progress-rail__seg" data-chapter="3"></span>
+      <span class="progress-rail__seg" data-chapter="4"></span>
+      <span class="progress-rail__seg" data-chapter="5"></span>
+      <span class="progress-rail__seg" data-chapter="6"></span>
+    </div>
+  </header>
+
+  <main id="main" class="site-main" tabindex="-1">
+    <div id="screen" class="screen" data-screen="start"></div>
+    <noscript>
+      <div class="noscript">
+        <h1>Дороги Победы</h1>
+        <p>Для игры нужен JavaScript. Включите его в настройках браузера и обновите страницу.</p>
+      </div>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <p class="site-footer__note">Образовательный проект · 2026</p>
+    <nav class="site-footer__nav" aria-label="О проекте">
+      <button type="button" class="link-button" data-action="open-about">Об игре</button>
+      <button type="button" class="link-button" data-action="open-about" data-section="sources">Источники</button>
+      <button type="button" class="link-button" data-action="open-encyclopedia">Энциклопедия</button>
+    </nav>
+  </footer>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="modal-root" class="modal-root"></div>
+</body>
+</html>
