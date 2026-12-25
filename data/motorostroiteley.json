@@ -5,22 +5,15 @@
     {
       "kind": "asphalt",
       "from": 0,
-      "to": 348,
+      "to": 585,
       "halfWidth": 4.6,
       "sidewalk": 2.4,
       "verge": 6,
       "parking": 2.2
     },
     {
-      "kind": "plaza",
-      "from": 386,
-      "to": 402,
-      "halfWidth": 8,
-      "lawn": 6
-    },
-    {
       "kind": "promenade",
-      "from": 402,
+      "from": 608,
       "to": 790,
       "halfWidth": 7,
       "lawn": 8.5
@@ -28,7 +21,7 @@
     {
       "kind": "asphalt",
       "from": 790,
-      "to": 960,
+      "to": 2000,
       "halfWidth": 4.8,
       "sidewalk": 2.5,
       "verge": 6.5,
@@ -36,16 +29,13 @@
     }
   ],
   "arch": {
-    "s": 742,
+    "s": 645,
     "width": 15.6,
     "height": 7.4,
     "text": "С ДНЁМ ВЕЛИКОЙ ПОБЕДЫ!",
     "clearance": "3,0"
   },
-  "crossings": [
-    392,
-    736
-  ],
+  "crossings": [],
   "props": {
     "bollardStep": 3.2,
     "benchStep": 14,
@@ -393,6 +383,24 @@
       "name": "АПТЕКА",
       "bg": "#c8102e",
       "fg": "#ffffff"
+    },
+    {
+      "addr": "46",
+      "name": "ЗАПЧАСТИ",
+      "bg": "#304a62",
+      "fg": "#ffffff",
+      "maxDistance": 90,
+      "locationSource": "https://gtx-racing.ru/gde-kupit/",
+      "frontage": true
+    },
+    {
+      "addr": "74в",
+      "name": "1000 МЕЛОЧЕЙ",
+      "bg": "#144d91",
+      "fg": "#ffffff",
+      "maxDistance": 160,
+      "locationSource": "https://oboi-aspect.ru/shops/",
+      "frontage": true
     }
   ],
   "kiosks": [
@@ -417,28 +425,6 @@
       "width": 6.4,
       "depth": 4.2,
       "kind": "kiosk"
-    },
-    {
-      "s": 878,
-      "side": 1,
-      "offset": 12,
-      "name": "ЗАПЧАСТИ",
-      "bg": "#4a5a6a",
-      "fg": "#f0f0f0",
-      "width": 6,
-      "depth": 3.8,
-      "kind": "kiosk"
-    },
-    {
-      "s": 892,
-      "side": 1,
-      "offset": 12.5,
-      "name": "1000 МЕЛОЧЕЙ",
-      "bg": "#0a4bae",
-      "fg": "#ffffff",
-      "width": 6,
-      "depth": 3.8,
-      "kind": "kiosk"
     }
   ],
   "parkedCars": [
@@ -450,39 +436,11 @@
       "color": "#b8bcc0"
     },
     {
-      "s": 432,
-      "side": -1,
-      "offset": 6.9,
-      "angle": -0.05,
-      "color": "#3a4a5a"
-    },
-    {
-      "s": 447,
-      "side": -1,
-      "offset": 6.9,
-      "angle": 0.08,
-      "color": "#7a2f2f"
-    },
-    {
       "s": 600,
       "side": -1,
       "offset": 7.2,
       "angle": 0.02,
       "color": "#cfcfcf"
-    },
-    {
-      "s": 614,
-      "side": -1,
-      "offset": 7.2,
-      "angle": -0.03,
-      "color": "#2f4a3a"
-    },
-    {
-      "s": 632,
-      "side": -1,
-      "offset": 7.2,
-      "angle": 0.05,
-      "color": "#8a8f92"
     },
     {
       "s": 812,
@@ -492,18 +450,18 @@
       "color": "#b0602f"
     },
     {
+      "s": 432,
+      "side": -1,
+      "offset": 6.9,
+      "angle": -0.05,
+      "color": "#3a4a5a"
+    },
+    {
       "s": 858,
       "side": -1,
       "offset": 6.3,
       "angle": -0.02,
       "color": "#e8e8e2"
-    },
-    {
-      "s": 902,
-      "side": 1,
-      "offset": 6.3,
-      "angle": 0.04,
-      "color": "#4a5a7a"
     }
   ],
   "extraBuildings": [

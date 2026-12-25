@@ -1,26 +1,28 @@
-import { createTraffic } from './traffic.js?v=2026-12-25-5';
-import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-5';
-import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-5';
+import { createTraffic } from './traffic.js?v=2026-12-25-6';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-6';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-6';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-5';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-5';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-5';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-5';
-import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-5';
-import { buildInfoStands } from './infostands.js?v=2026-12-25-5';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-25-5';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-5';
-import { buildStreetscape } from './streetscape.js?v=2026-12-25-5';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-5';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-5';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-25-5';
-import { buildCommunity } from './community.js?v=2026-12-25-5';
-import { buildFences } from './fences.js?v=2026-12-25-5';
-import { createNameLabel } from './characters.js?v=2026-12-25-5';
-import { WORLD } from '../core/config.js?v=2026-12-25-5';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-5';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-6';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-6';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-6';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-6';
+import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-6';
+import { buildInfoStands } from './infostands.js?v=2026-12-25-6';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-25-6';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-6';
+import { buildStreetscape } from './streetscape.js?v=2026-12-25-6';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-6';
+import { makeStreetChain } from './street-arc.js?v=2026-12-25-6';
+import { roadsWithPromenade } from './promenade-roads.js?v=2026-12-25-6';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-6';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-25-6';
+import { buildCommunity } from './community.js?v=2026-12-25-6';
+import { buildFences } from './fences.js?v=2026-12-25-6';
+import { createNameLabel } from './characters.js?v=2026-12-25-6';
+import { WORLD } from '../core/config.js?v=2026-12-25-6';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-6';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -240,9 +242,16 @@ export class World {
       // Separate one-way OSM ways already represent individual carriageways.
       if (road.oneway) road.carriageway = road.w;
     }
+    let motoConfig = null;
+    try {
+      const response = await fetch(`data/motorostroiteley.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (response.ok) motoConfig = await response.json();
+    } catch { /* use the original road network when the street config is unavailable */ }
+    const surfaceRoads = roadsWithPromenade(city.roads || [],
+      makeStreetChain(city.roads || [], /моторостроител/i), motoConfig?.sections);
     const terrainMesh = this.terrain.createMesh(this.waterLevel, {
       bounds: this.bounds,
-      roads: city.roads || [],
+      roads: surfaceRoads,
       waterPolygons: this.waterPolygons,
       pads: this.buildingPads,
     });
@@ -261,7 +270,7 @@ export class World {
     this.buildGreenery();
 
     onProgress(0.4, 'Дороги');
-    const roads = await buildRoads(city.roads || [], this.terrain, 'assets/textures');
+    const roads = await buildRoads(surfaceRoads, this.terrain, 'assets/textures');
     scene.add(roads.mesh);
     this.roadDistance = roads.distanceTotal;
 
@@ -280,11 +289,6 @@ export class World {
       const amenitiesResponse = await fetch(`data/amenities.json?t=${Date.now()}`, { cache: 'no-store' });
       if (amenitiesResponse.ok) amenities = await amenitiesResponse.json();
     } catch { /* без школ и площадок */ }
-    let motoConfig = null;
-    try {
-      const motoResponse = await fetch(`data/motorostroiteley.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (motoResponse.ok) motoConfig = await motoResponse.json();
-    } catch { /* без детализации улицы */ }
     let streetConfig = null;
     try {
       const streetResponse = await fetch(`data/street-detail.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -319,14 +323,14 @@ export class World {
     this.stats.terrainPads = this.terrain.padStats || null;
 
     onProgress(0.66, 'Тротуары и улица');
-    const sidewalks = await buildSidewalks(city.roads || [], this.terrain, 'assets/textures', (x, z) => this.isPointBlocked(x, z, 0.4));
+    const sidewalks = await buildSidewalks(surfaceRoads, this.terrain, 'assets/textures', (x, z) => this.isPointBlocked(x, z, 0.4));
     scene.add(sidewalks.mesh);
     this.sidewalkPoints = sidewalks.points;
     this.streetProps = buildStreetProps(sidewalks.points, this.terrain, this.colliders, (x, z) => this.isOnRoad(x, z), (x,z)=>this.isPointBlocked(x,z));
     scene.add(this.streetProps);
     this.cars = buildCars(sidewalks.points, this.terrain, this.colliders, (x, z) => this.isOnRoad(x, z), (x,z)=>this.isPointBlocked(x,z));
     this.cars.updateVisibility(this.poi.spawn);
-    this.roadDetails = buildRoadDetails({ roads: city.roads || [], terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
+    this.roadDetails = buildRoadDetails({ roads: surfaceRoads, terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
     scene.add(spatializeStatic(this.roadDetails));
     this.streetscape = buildStreetscape({ roads: city.roads || [], buildings: city.buildings || [], sidewalkPoints: this.sidewalkPoints || [], terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
     scene.add(this.streetscape);
@@ -352,7 +356,7 @@ export class World {
     spatializeStatic(this.streetscape);
     spatializeStatic(this.motorostroiteley);
     scene.add(this.cars);
-    this.traffic = createTraffic(city.roads || [], this.terrain, 14, (x, z) => this.sampleHeight(x, z), (x,z,yaw)=>this.vehicleClear(x,z,yaw));
+    this.traffic = createTraffic(surfaceRoads, this.terrain, 6, (x, z) => this.sampleHeight(x, z), (x,z,yaw)=>this.vehicleClear(x,z,yaw));
     scene.add(this.traffic.group);
     this.parkLamps = buildParkLamps(this.greenPolygons, this.terrain, (x, z) => this.isOnRoad(x, z));
     scene.add(spatializeStatic(this.parkLamps));
@@ -916,9 +920,9 @@ export class World {
       const spawn = this.poi.spawn;
       return !spawn || Math.hypot(point[0] - spawn.x, point[1] - spawn.z) < 420;
     });
-    const ambientCount = 72;
+    const ambientCount = 29;
     for (let i = 0; i < ambientCount && roadPoints.length > 0; i += 1) {
-      const pool = i < 44 && nearRoadPoints.length > 0 ? nearRoadPoints : roadPoints;
+      const pool = i < 18 && nearRoadPoints.length > 0 ? nearRoadPoints : roadPoints;
       const point = pool[Math.floor(random() * pool.length)];
       const x = point[0] + (random() - 0.5) * 3;
       const z = point[1] + (random() - 0.5) * 3;
@@ -1130,10 +1134,11 @@ export class World {
       if ((Math.abs(lx)<=21.45 && lz>=-22.3 && lz<=18.3)
         || (Math.abs(lx)<=2.33 && lz>=-26.6 && lz< -22.3)) return site.y+.14;
     }
-    const padY = this.terrain.padHeightAt ? this.terrain.padHeightAt(x, z) : Number.NaN;
-    const base = Number.isFinite(padY) ? padY : this.terrain.sampleHeight(x, z);
+    // Physics and the visible terrain share the same triangulated surface.
+    const base = this.terrain.meshHeightAt(x, z);
     const road = this.terrain.roadSurfaceAt?.(x, z);
-    return Number.isFinite(road) ? Math.max(base, road) : base;
+    const walk = this.terrain.walkIndex?.offsetAt(x, z) || 0;
+    return Math.max(base + walk, Number.isFinite(road) ? road : base);
   }
 
   /** Находится ли точка на проезжей части (по дорожной маске рельефа). */

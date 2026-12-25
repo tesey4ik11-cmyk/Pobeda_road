@@ -51,7 +51,9 @@ export function makeStreetChain(roads, pattern, tolerance = 30) {
         const dFirst = dist(piece.points[0], anchor);
         const dLast = dist(piece.points[piece.points.length - 1], anchor);
         const d = Math.min(dFirst, dLast);
-        if (d <= tolerance && (!best || d < best.d)) best = { piece, d, flip: dFirst < dLast };
+        if (d <= tolerance && (!best || d < best.d)) {
+          best = { piece, d, flip: atStart ? dFirst < dLast : dLast < dFirst };
+        }
       }
       if (!best) break;
       best.piece.used = true;

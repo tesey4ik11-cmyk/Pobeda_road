@@ -1,9 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-5';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-5';
+import { elevation } from './elevation.js?v=2026-12-25-6';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-6';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-6';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-5';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-6';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1153,8 +1154,8 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
       materialKey = override.material;
     }
     // витрины первого этажа: адресно включаются для пятиэтажек с магазинами (панорамы)
-    const shopGround = override?.shop === true
-      ? true
+    const shopGround = typeof override?.shop === 'boolean'
+      ? override.shop
       : (floors <= 3 && materialKey !== 'wood' && (modern || nearCenter));
     if (shopGround) shopCount += 1;
     const colorValue = hexToColor(override?.wall) || facadeColor(materialKey, modern, historic, cx, cz, streetLower(building), facades);
@@ -1186,12 +1187,13 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         shop: shopGround, loggia: floors >= 5,
       };
       const key = surveyed ? overrideKey : [materialKey, floors, Number(shopGround)].join('-');
-      const longest = Math.max(...edges.map(e => e.length));
+      const dominant = dominantFacadeEdge(edges);
       for (const edge of edges) {
         if (edge.length < .05) continue;
-        const end = edge.length < 2.4 || (profile.loggia && edge.length < longest * .44);
-        const bucket = getBucket(surveyed ? 'pano' : 'typical', key + (end ? '-end' : ''));
-        bucket.profile ??= elevation(profile, floors, end);
+        const end = isBlankFacadeEdge(edge, dominant, profile.loggia);
+        const bays = end ? 1 : facadeBayCount(edge.length, materialKey === 'wood');
+        const bucket = getBucket(surveyed ? 'pano' : 'typical', key + (end ? '-end' : '-b' + bays));
+        bucket.profile ??= elevation(profile, floors, end, bays);
         bucket.profile.material.vertexColors = true;
         const repeats = Math.max(1, Math.round(edge.length / bucket.profile.period));
         const tint = surveyed ? [1,1,1] : colorValue;
@@ -1209,7 +1211,6 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
           matrix.scale(new THREE.Vector3(width,height,thickness)).setPosition(x,y,z);
           relief.push({matrix,color});
         }
-        const bays = materialKey === 'wood' ? 4 : 6;
         const bay = edge.length/(repeats*bays);
         for (let j=0; j<repeats*bays; j++) {
           const col = j%bays, u = bay*(j+.5);

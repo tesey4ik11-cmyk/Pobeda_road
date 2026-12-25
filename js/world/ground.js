@@ -1,10 +1,11 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-25-5';
-import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-5';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-5';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-6';
+import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-6';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-6';
+import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from './road-surfaces.js?v=2026-12-25-6';
 /** Земля: рельеф по heightmap, Волга, дороги, деревья. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-5';
+import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-6';
 
 /** Текстура травы, сгенерированная на canvas. */
 function createGrassTexture() {
@@ -350,45 +351,16 @@ export class Terrain {
     else if (this.pads.length > 0) this.setPads(this.pads);
     let padVertices = 0;
 
-    // ---- дорожные маски: полотно (+0.18) и ядро (для высоты игрока)
-    const maskCell = 6;
-    const maskW = Math.ceil(spanX / maskCell) + 2;
-    const maskH = Math.ceil(spanZ / maskCell) + 2;
-    const roadMask = new Float32Array(maskW * maskH).fill(Number.NaN);
-    const coreMask = new Float32Array(maskW * maskH).fill(Number.NaN);
-    const setMask = (mask, x, z, value) => {
-      const ix = Math.floor((x - minX) / maskCell);
-      const iz = Math.floor((z - minZ) / maskCell);
-      if (ix < 0 || iz < 0 || ix >= maskW || iz >= maskH) return;
-      const index = iz * maskW + ix;
-      if (!(mask[index] >= value)) mask[index] = value;
+    // Keep the ground and the rendered road on the same height field.
+    // A coarse road raster previously depressed the ground around every road.
+    this.roadIndex = new RoadSurfaceIndex(roads, effectiveRoadWidth);
+    this.walkIndex = new WalkSurfaceIndex();
+    this.roadSurfaceAt = (x, z) => {
+      const hit = this.roadIndex.hit(x, z);
+      return hit ? this.meshHeightAt(x, z) + roadOffset(hit.style) : Number.NaN;
     };
-    for (const road of roads) {
-      const points = road.p;
-      if (!Array.isArray(points) || points.length < 2) continue;
-      const width = Math.max(2, effectiveRoadWidth(road));
-      const coreHalf = Math.max(1, width / 2);
-      const shoulderHalf = coreHalf + 2.5;
-      for (let i = 0; i < points.length - 1; i += 1) {
-        const [ax, az] = points[i];
-        const [bx, bz] = points[i + 1];
-        const dx = bx - ax;
-        const dz = bz - az;
-        const length = Math.hypot(dx, dz);
-        if (length < 0.3) continue;
-        const nx = dz / length;
-        const nz = -dx / length;
-        for (let t = 0; t <= length; t += 2.5) {
-          const cx = ax + (dx * t) / length;
-          const cz = az + (dz * t) / length;
-          const surface = this.sampleHeight(cx, cz) + 0.2;
-          for (let offset = -shoulderHalf; offset <= shoulderHalf; offset += 1.5) {
-            setMask(roadMask, cx + nx * offset, cz + nz * offset, surface);
-            if (Math.abs(offset) <= coreHalf) setMask(coreMask, cx + nx * offset, cz + nz * offset, surface);
-          }
-        }
-      }
-    }
+    this.roadExactAt = (x, z) => Boolean(this.roadIndex.hit(x, z, { drivable: true }));
+    this.coreSurfaceAt = this.roadSurfaceAt;
 
     // ---- водная маска: где вода, там рельеф опускается ко дну плавным спуском от берега
     const waterCell = 4; // м, шаг растра воды — кромка берега не «лестницей»
@@ -424,31 +396,6 @@ export class Terrain {
       return waterMask[iz * waterW + ix] === 1;
     };
 
-    const roadNear = (mask, x, z) => {
-      const ix = Math.floor((x - minX) / maskCell);
-      const iz = Math.floor((z - minZ) / maskCell);
-      let best = Number.NaN;
-      for (let dz = -1; dz <= 1; dz += 1) {
-        for (let dx = -1; dx <= 1; dx += 1) {
-          const jx = ix + dx;
-          const jz = iz + dz;
-          if (jx < 0 || jz < 0 || jx >= maskW || jz >= maskH) continue;
-          const value = mask[jz * maskW + jx];
-          if (Number.isFinite(value) && (!(best >= value))) best = value;
-        }
-      }
-      return best;
-    };
-    this.roadSurfaceAt = (x, z) => roadNear(coreMask, x, z);
-    // точная проверка одной ячейки: точка именно на асфальте, без соседних ячеек
-    this.roadExactAt = (x, z) => {
-      const ix = Math.floor((x - minX) / maskCell);
-      const iz = Math.floor((z - minZ) / maskCell);
-      if (ix < 0 || iz < 0 || ix >= maskW || iz >= maskH) return false;
-      return Number.isFinite(coreMask[iz * maskW + ix]);
-    };
-    // ядро проезжей части (без обочин/тротуаров) — для проверок «на асфальте ли»
-    this.coreSurfaceAt = (x, z) => roadNear(coreMask, x, z);
     this.waterAt = (x, z) => waterMaskAt(x, z);
 
     // ---- рельеф: русло реки ниже уровня воды на bedDepth, спуск от берега — shoreRamp метров
@@ -478,8 +425,6 @@ export class Terrain {
             if (y > bedY) y += (bedY - y) * wet;
           }
         }
-        const roadY = roadNear(roadMask, x, z);
-        if (Number.isFinite(roadY)) y = Math.min(y, roadY - 0.9);
         // площадка под домом — последней: она главнее рельефа и дороги,
         // иначе фундамент окажется в яме или на бугре
         const pad = this.padAt(x, z);
@@ -952,21 +897,9 @@ export function effectiveRoadWidth(road) {
 }
 
 export async function buildRoads(roads, terrain, materialsRoot) {
-  // Check real road segments rather than the coarse terrain mask at intersections.
-  const arteries = [];
-  for (const road of roads) {
-    if (!/50-летия победы|моторостроител/i.test(road.l)) continue;
-    for (let i=1;i<road.p.length;i++) {
-      const [x,z]=road.p[i-1], [ex,ez]=road.p[i];
-      const dx=ex-x,dz=ez-z;
-      arteries.push({road,x,z,dx,dz,len2:dx*dx+dz*dz||1,r:effectiveRoadWidth(road)/2});
-    }
-  }
-  terrain.onArtery = (x,z,margin=0,ignore=null) => arteries.some(a=>{
-    if (ignore===a.road) return false;
-    const t=Math.max(0,Math.min(1,((x-a.x)*a.dx+(z-a.z)*a.dz)/a.len2));
-    return (x-a.x-t*a.dx)**2+(z-a.z-t*a.dz)**2 < (a.r+margin)**2;
-  });
+  terrain.onArtery = (x,z,margin=0,ignore=null) => Boolean(terrain.roadIndex?.hit(x,z,{
+    margin, ignore, matches: road => /50-летия победы|моторостроител/i.test(road.l || ''),
+  }));
   const loader = new THREE.TextureLoader();
   const asphalt = await loadTextureImage(loader, `${materialsRoot}/photo_asphalt.jpg`);
   const styles = ['divided', 'avenue', 'street', 'lane', 'foot'];
@@ -981,7 +914,7 @@ export async function buildRoads(roads, terrain, materialsRoot) {
     const baseIndex = bucket.position.length / 3;
     for (let i = 0; i < 4; i += 1) {
       const [x, z] = points[i];
-      const y = fixedY === null ? terrain.sampleHeight(x, z) + yOffset : fixedY;
+      const y = fixedY === null ? terrain.meshHeightAt(x, z) + yOffset : fixedY;
       bucket.position.push(x, y, z);
       bucket.normal.push(0, 1, 0);
       bucket.uv.push(uvs[i][0], uvs[i][1]);
@@ -993,12 +926,7 @@ export async function buildRoads(roads, terrain, materialsRoot) {
     const points = road.p;
     if (!Array.isArray(points) || points.length < 2) continue;
     const width = Math.max(2, effectiveRoadWidth(road));
-    const name = String(road.l || '').toLowerCase();
-    let style = 'lane';
-    if (road.k === 'footway' || road.k === 'path' || road.k === 'pedestrian') style = 'foot';
-    else if (road.carriageway && width >= 5.5) style = 'divided';
-    else if (width >= 11 || name.includes('проспект')) style = 'avenue';
-    else if (width >= 6.5 && ['primary','secondary','tertiary'].includes(road.k)) style = 'street';
+    const style = roadStyle(road, width);
     const bucket = buckets[style];
     const half = width / 2;
     let travelled = 0;
@@ -1024,7 +952,6 @@ export async function buildRoads(roads, terrain, materialsRoot) {
         const mx = (sx + ex) / 2;
         const mz = (sz + ez) / 2;
         // плоское поперечное сечение по высоте оси — дорога не «ломается» и не висит над склоном
-        const roadY = terrain.sampleHeight(mx, mz) + 0.2;
         const u0 = travelled / 10;
         const travelledNext = travelled + length / pieces;
         const u1 = travelledNext / 10;
@@ -1037,15 +964,15 @@ export async function buildRoads(roads, terrain, materialsRoot) {
             [ex + nx * half, ez + nz * half],
           ],
           [[0, u0], [1, u0], [1, u1], [0, u1]],
-          style === 'foot' ? 0.15 : style === 'lane' ? 0.18 : style === 'street' ? 0.2 : 0.215,
+          roadOffset(style),
         );
         // вертикальный борт по краям полотна — закрывает щели над склоном
         for (const side of [-1, 1]) {
           if (terrain.onArtery(mx+nx*half*side,mz+nz*half*side,1,road)) continue;
           const edgeA = [sx + nx * half * side, sz + nz * half * side];
           const edgeB = [ex + nx * half * side, ez + nz * half * side];
-          const edgeAY = terrain.sampleHeight(...edgeA) + .21;
-          const edgeBY = terrain.sampleHeight(...edgeB) + .21;
+          const edgeAY = terrain.meshHeightAt(...edgeA) + roadOffset(style);
+          const edgeBY = terrain.meshHeightAt(...edgeB) + roadOffset(style);
           const bottomAY = Math.min(edgeAY - .16, terrain.meshHeightAt(...edgeA) - .08);
           const bottomBY = Math.min(edgeBY - .16, terrain.meshHeightAt(...edgeB) - .08);
           const baseIndex = curbData.position.length / 3;

@@ -1,7 +1,7 @@
 /** Детали дорог: лужи, люки, выбоины, заплатки. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-5';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-6';
 
 export function buildRoadDetails({ roads = [], terrain, isOnRoad } = {}) {
   const group = new THREE.Group();
@@ -30,7 +30,8 @@ export function buildRoadDetails({ roads = [], terrain, isOnRoad } = {}) {
         const x = a[0] + (b[0] - a[0]) * t + (random() - 0.5) * 2.2;
         const z = a[1] + (b[1] - a[1]) * t + (random() - 0.5) * 2.2;
         if (isOnRoad && !isOnRoad(x, z)) continue;
-        const y = terrain.sampleHeight(x, z) + 0.235;
+        const roadY = terrain.roadSurfaceAt?.(x, z);
+        const y = (Number.isFinite(roadY) ? roadY : terrain.meshHeightAt(x, z) + .2) + .02;
         const roll = random();
         if (roll < 0.16) manholes.push({ x, y, z, size: 0.34 + random() * 0.08 });
         else if (roll < 0.46) potholes.push({ x, y, z, size: 0.32 + random() * 0.5, rotation: random() * Math.PI });

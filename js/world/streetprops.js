@@ -1,10 +1,10 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-5';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-5';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-5';
+import { Fleet } from './vehicles.js?v=2026-12-25-6';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-6';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-6';
 /** Тротуары, фонари, скамейки, урны и припаркованные машины. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-5';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-6';
 
 function loadTexture(loader, path) {
   return new Promise((resolve) => {
@@ -103,6 +103,8 @@ export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/text
           const midX = (sx + ex) / 2;
           const midZ = (sz + ez) / 2;
           if (terrain.waterAt && terrain.waterAt(midX, midZ)) continue;
+          if (terrain.roadIndex?.hit(midX + nx * (offset + width / 2), midZ + nz * (offset + width / 2),
+            { ignore: road, drivable: true, margin: .6 })) continue;
           if (terrain.onArtery?.(midX+nx*(offset+width/2),midZ+nz*(offset+width/2),1.6,road)) continue;
           if (isBlocked(midX + nx * (offset + width / 2), midZ + nz * (offset + width / 2))) continue;
           const a1x = sx + nx * offset;
@@ -113,10 +115,12 @@ export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/text
           const a2z = sz + nz * (offset + width);
           const b2x = ex + nx * (offset + width);
           const b2z = ez + nz * (offset + width);
-          const y0 = terrain.sampleHeight(a1x, a1z) + 0.22;
-          const y1 = terrain.sampleHeight(b1x, b1z) + 0.22;
-          const y2 = terrain.sampleHeight(a2x, a2z) + 0.22;
-          const y3 = terrain.sampleHeight(b2x, b2z) + 0.22;
+          const height = (x, z) => terrain.meshHeightAt(x, z);
+          const y0 = height(a1x, a1z) + .13;
+          const y1 = height(b1x, b1z) + .13;
+          const y2 = height(a2x, a2z) + .13;
+          const y3 = height(b2x, b2z) + .13;
+          terrain.walkIndex?.add([[a1x,a1z],[b1x,b1z],[b2x,b2z],[a2x,a2z]], .13);
           const base = positions.length / 3;
           positions.push(a1x, y0, a1z, b1x, y1, b1z, b2x, y3, b2z, a2x, y2, a2z);
           normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
@@ -125,6 +129,15 @@ export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/text
           const u1 = (travelled + pieceLen) / 3;
           uvs.push(0, u0, 1, u0, 1, u1, 0, u1);
           indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          // Close the kerb down to the actual ground on both edges.
+          for (const [ax, az, ay, bx, bz, by] of [[a1x,a1z,y0,b1x,b1z,y1],[a2x,a2z,y2,b2x,b2z,y3]]) {
+            const edge = positions.length / 3;
+            positions.push(ax,ay,az,bx,by,bz,bx,height(bx,bz)-.025,bz,ax,height(ax,az)-.025,az);
+            const len = Math.hypot(bx-ax,bz-az) || 1, nxEdge = (bz-az)/len, nzEdge = -(bx-ax)/len;
+            normals.push(nxEdge,0,nzEdge,nxEdge,0,nzEdge,nxEdge,0,nzEdge,nxEdge,0,nzEdge);
+            uvs.push(0,0,len/3,0,len/3,.06,0,.06);
+            indices.push(edge,edge+1,edge+2,edge,edge+2,edge+3);
+          }
           travelled += pieceLen;
           sidewalks.push({ x: (a1x + b1x) / 2, z: (a1z + b1z) / 2, nx, nz, angle: Math.atan2(bx - ax, bz - az), y: (y0 + y1) / 2 });
         }
@@ -287,7 +300,7 @@ export function buildCars(points, terrain, colliders, isOnRoad = () => false, is
     if (!isOnRoad(carX, carZ)) continue;
     const spot = { ...point, x: carX, z: carZ };
     candidates++;
-    if (spots.length < 180) spots.push(spot);
+    if (spots.length < 72) spots.push(spot);
     else {
       const index = Math.floor(random() * candidates);
       if (index < spots.length) spots[index] = spot;

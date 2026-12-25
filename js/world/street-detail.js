@@ -1,11 +1,11 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-25-5';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-6';
 /** Детализация улиц города по панорамам: тротуары с историческим мощением или
  *  бетоном, бордюры, фонари (старинные/современные), липы, скамейки, клумбы.
  *  Работает по конфигу data/street-detail.json: один набор merged-мешей на весь город. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-5';
-import { makePromenadeTexture, makePlazaTexture, makeAsphaltTexture } from './moto-textures.js?v=2026-12-25-5';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-6';
+import { makePromenadeTexture, makePlazaTexture, makeAsphaltTexture } from './moto-textures.js?v=2026-12-25-6';
 
 const STYLE = {
   historic: { sidewalk: 2.2, lamp: 'lantern', paving: 'brick', treeStep: 13, benchStep: 58, soil: true },
@@ -61,10 +61,6 @@ function stripGeometry(chain, terrain, from, to, innerFrom, innerTo, uvRange, yO
       const b = chain.lateral(s0, side * innerTo);
       const c = chain.lateral(s1, side * innerTo);
       const d = chain.lateral(s1, side * innerFrom);
-      const mid0 = chain.at(s0);
-      const mid1 = chain.at(s1);
-      const y0 = terrain.sampleHeight(mid0[0], mid0[1]) + yOffset;
-      const y1 = terrain.sampleHeight(mid1[0], mid1[1]) + yOffset;
       const uInner = uvRange ? uvRange[0] : 0;
       const uOuter = uvRange ? uvRange[1] : 1;
       const points = side < 0
@@ -72,9 +68,10 @@ function stripGeometry(chain, terrain, from, to, innerFrom, innerTo, uvRange, yO
         : [[a, uInner, s0], [b, uOuter, s0], [c, uOuter, s1], [d, uInner, s1]];
       const base = positions.length / 3;
       for (const [point, u, v] of points) {
-        positions.push(point[0], v === s0 ? y0 : y1, point[1]);
+        positions.push(point[0], terrain.meshHeightAt(point[0], point[1]) + yOffset, point[1]);
         uvs.push(u, v / vScale);
       }
+      terrain.walkIndex?.add([a,b,c,d], yOffset);
       for (let k = 0; k < 4; k += 1) normals.push(0, 1, 0);
       indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
@@ -147,8 +144,8 @@ function curbGeometry(chain, terrain, from, to, offset, height = 0.24, width = 0
       const inner1 = chain.lateral(s1, side * (offset - width / 2));
       const outer0 = chain.lateral(s0, side * (offset + width / 2));
       const outer1 = chain.lateral(s1, side * (offset + width / 2));
-      const top0 = terrain.sampleHeight(inner0[0], inner0[1]) + height + 0.06;
-      const top1 = terrain.sampleHeight(inner1[0], inner1[1]) + height + 0.06;
+      const top0 = terrain.meshHeightAt(inner0[0], inner0[1]) + height - 0.025;
+      const top1 = terrain.meshHeightAt(inner1[0], inner1[1]) + height - 0.025;
       // верхняя грань бордюра
       pushQuad([
         [inner0[0], top0, inner0[1]],
@@ -157,8 +154,8 @@ function curbGeometry(chain, terrain, from, to, offset, height = 0.24, width = 0
         [outer0[0], top0, outer0[1]],
       ], [0, 1, 0]);
       // наружная вертикальная грань (видна с обочины)
-      const bottom0 = terrain.sampleHeight(outer0[0], outer0[1]) + 0.04;
-      const bottom1 = terrain.sampleHeight(outer1[0], outer1[1]) + 0.04;
+      const bottom0 = terrain.meshHeightAt(outer0[0], outer0[1]) - 0.025;
+      const bottom1 = terrain.meshHeightAt(outer1[0], outer1[1]) - 0.025;
       const dir = chain.dir((s0 + s1) / 2);
       const normal = [side * -dir[1], 0, side * dir[0]];
       pushQuad([
@@ -317,7 +314,7 @@ export function buildStreetDetail({ roads = [], terrain, config = null, isBlocke
     const pavingMaterial = style.paving === 'brick' ? 'brick' : style.paving === 'slabs' ? 'slabs' : 'concrete';
     buckets[pavingMaterial].push(stripGeometry(
       chain, terrain, from, to, halfWidth + 0.42, halfWidth + 0.42 + sidewalk,
-      uvRange, 0.3 + streetIndex * 0.002, 2.4, 3.2,
+      uvRange, 0.14, 2.4, 3.2,
     ));
     buckets.curb.push(curbGeometry(chain, terrain, from, to, halfWidth + 0.3));
     // внешний бордюр не строим: кромка газона и так читается

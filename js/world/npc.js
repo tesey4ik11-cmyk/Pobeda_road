@@ -1,8 +1,8 @@
 /** Горожане: прогулка вокруг якорной точки, реакции на игрока. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createHumanoid, createNameLabel } from './characters.js?v=2026-12-25-5';
-import { dist2, normalizeAngle, mulberry32 } from '../core/utils.js?v=2026-12-25-5';
+import { createHumanoid, createNameLabel } from './characters.js?v=2026-12-25-6';
+import { dist2, normalizeAngle, mulberry32 } from '../core/utils.js?v=2026-12-25-6';
 
 export class NPC {
   constructor(definition, { world, position, index = 0 }) {

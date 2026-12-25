@@ -1120,7 +1120,8 @@
     "моторостроителей|46": {
       "wall": "#cfc9bd",
       "roof": "#4d4d4d",
-      "material": "panel"
+      "material": "panel",
+      "shop": true
     },
     "моторостроителей|51": {
       "wall": "#c8bfae",
@@ -1329,6 +1330,12 @@
       "material": "plaster",
       "classic": true,
       "shop": false
+    },
+    "моторостроителей|74в": {
+      "wall": "#c6b8a0",
+      "roof": "#5a5a52",
+      "material": "brick",
+      "shop": true
     }
   },
   "shopSigns": {},

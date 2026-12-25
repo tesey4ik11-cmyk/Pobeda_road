@@ -1,11 +1,11 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-5';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-6';
 
 // One elevation per address, repeated in whole bays. Frame numbers refer to panoramas_ref.
-export function elevation(profile, floors, blank=false) {
+export function elevation(profile, floors, blank=false, bayCount=null) {
   const {wall,material,frame,plinth,trim,shopName,loggia}=profile;
   const wood=material==='wood', brick=material==='brick';
-  const bays=blank?4:wood?4:6;
+  const bays=blank?1:Math.max(1,Math.min(wood?4:6,bayCount|| (wood?4:6)));
   const canvas=document.createElement('canvas');
   canvas.width=bays*112;
   canvas.height=floors*112;
@@ -36,7 +36,7 @@ export function elevation(profile, floors, blank=false) {
   rect(0,h-20,w,2,'#26232166');
   if(!blank) for(let row=0;row<floors;row++) for(let col=0;col<bays;col++) {
     const bottom=row===floors-1, shop=bottom&&profile.shop;
-    const balcony=loggia&&!bottom&&(col===1||col===4);
+    const balcony=loggia&&!bottom&&col%3===1;
     const wide=shop||balcony;
     const width=wide?100:wood?40:54;
     const height=wide?66:wood?59:54;

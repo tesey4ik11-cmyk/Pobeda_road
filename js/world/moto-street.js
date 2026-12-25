@@ -1,11 +1,12 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-5';
-import { canopy } from './foliage.js?v=2026-12-25-5';
+import { Fleet } from './vehicles.js?v=2026-12-25-6';
+import { canopy } from './foliage.js?v=2026-12-25-6';
+import { subtractCrossings } from './street-intersections.js?v=2026-12-25-6';
 /** Улица Моторостроителей: покрытия, бульвар, арка, малые формы, деревья, транспорт.
  *  Всё строится по осевой линии из OSM и параметрам data/motorostroiteley.json.
  *  Ничего не меняет в существующих мешах — только добавляет детализацию поверх. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-5';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-6';
 import {
   makePromenadeTexture,
   makePlazaTexture,
@@ -15,14 +16,14 @@ import {
   makeStreetFlagTexture,
   makeClearanceTexture,
   makeGarlandTexture,
-} from './moto-textures.js?v=2026-12-25-5';
+} from './moto-textures.js?v=2026-12-25-6';
 
 /* Высоты над рельефом: дорога в игре лежит на +0.2, площадки — чуть выше. */
-const Y_PAVED = 0.26;
-const Y_WALK = 0.34;
+const Y_PAVED = 0.12;
+const Y_WALK = 0.13;
 /* газон приподнят над старым тротуаром, чтобы тот не просвечивал галькой */
-const Y_GRASS = 0.3;
-const Y_MARK = 0.29;
+const Y_GRASS = 0.025;
+const Y_MARK = 0.225;
 
 function tiledMaterial(texture, { color = 0xffffff, roughness = 0.92 } = {}) {
   if (texture) {
@@ -72,12 +73,6 @@ function buildStrip(chain, terrain, options) {
       const b = chain.lateral(s0, side * innerTo);
       const c = chain.lateral(s1, side * innerTo);
       const d = chain.lateral(s1, side * innerFrom);
-      // поперечное сечение плоское, как у дорожного полотна: высота берётся по оси,
-      // иначе полоса «волной» проваливается под старую дорогу
-      const mid0 = chain.at(s0);
-      const mid1 = chain.at(s1);
-      const y0 = terrain.sampleHeight(mid0[0], mid0[1]) + yOffset;
-      const y1 = terrain.sampleHeight(mid1[0], mid1[1]) + yOffset;
       const uInner = uvRange ? uvRange[0] : (side * innerFrom) / uScale;
       const uOuter = uvRange ? uvRange[1] : (side * innerTo) / uScale;
       // обход вершин всегда против часовой стрелки сверху: у зеркальной стороны
@@ -87,9 +82,12 @@ function buildStrip(chain, terrain, options) {
         : [[a, uInner, s0], [b, uOuter, s0], [c, uOuter, s1], [d, uInner, s1]];
       const base = positions.length / 3;
       for (const [point, u, v] of points) {
-        const y = v === s0 ? y0 : y1;
+        const y = terrain.meshHeightAt(point[0], point[1]) + yOffset;
         positions.push(point[0], y, point[1]);
         uvs.push(u, v / vScale);
+      }
+      if (yOffset === Y_PAVED || yOffset === Y_WALK) {
+        terrain.walkIndex?.add([a,b,c,d], yOffset);
       }
       for (let k = 0; k < 4; k += 1) normals.push(0, 1, 0);
       indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -120,7 +118,7 @@ function buildCurb(chain, terrain, from, to, offset, { height = 0.26, width = 0.
       const mx = (p0[0] + p1[0]) / 2;
       const mz = (p0[1] + p1[1]) / 2;
       const matrix = new THREE.Matrix4().compose(
-        new THREE.Vector3(mx, terrain.sampleHeight(mx, mz) + height / 2 + 0.06, mz),
+        new THREE.Vector3(mx, terrain.meshHeightAt(mx, mz) + height / 2 - 0.025, mz),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(p1[0] - p0[0], p1[1] - p0[1])),
         new THREE.Vector3(1, 1, 1),
       );
@@ -361,12 +359,14 @@ function buildKiosk({ chain, terrain, kiosk }) {
 
 /* ---------- основная сборка ---------- */
 
-export function buildMotoStreet({ chain, terrain, config } = {}) {
+export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossings = [] } = {}) {
   const group = new THREE.Group();
   group.name = 'moto-street';
   if (!chain || !terrain || !config) return group;
 
-  const sections = Array.isArray(config.sections) ? config.sections : [];
+  const sections = (Array.isArray(config.sections) ? config.sections : []).flatMap(section =>
+    subtractCrossings(Number(section.from) || 0, Math.min(chain.total, Number(section.to) || 0), roadCrossings)
+      .map(([from, to]) => ({ ...section, from, to })));
   const total = chain.total;
   const promenadeTexture = makePromenadeTexture();
   const plazaTexture = makePlazaTexture();
@@ -375,10 +375,7 @@ export function buildMotoStreet({ chain, terrain, config } = {}) {
   const promenadeMaterial = tiledMaterial(promenadeTexture, { color: 0xd8d0c2, roughness: 0.94 });
   const plazaMaterial = tiledMaterial(plazaTexture, { color: 0xcfc8bb, roughness: 0.94 });
   const lawnMaterial = tiledMaterial(grassTexture, { color: 0xaab292, roughness: 1 });
-  const walkMaterial = new THREE.MeshStandardMaterial({
-    color: 0xa9a59b, roughness: 0.96, side: THREE.DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-  });
+  const walkMaterial = tiledMaterial(plazaTexture, { color: 0xe7ded2, roughness: 0.96 });
   const curbMaterial = simpleMaterial(0x9d9a91, { roughness: 0.9 });
 
   const promenadeSections = [];
@@ -705,6 +702,7 @@ export function buildMotoStreet({ chain, terrain, config } = {}) {
   /* ---------- киоски ---------- */
   for (const kiosk of Array.isArray(config.kiosks) ? config.kiosks : []) {
     try {
+      if (roadCrossings.some(gap => kiosk.s >= gap.from - 5 && kiosk.s <= gap.to + 5)) continue;
       const center = chain.lateral(kiosk.s, kiosk.side * kiosk.offset);
       const radius = Math.hypot(kiosk.width, kiosk.depth) / 2;
       if (terrain.onArtery?.(...center, radius)) continue;
@@ -713,7 +711,10 @@ export function buildMotoStreet({ chain, terrain, config } = {}) {
   }
 
   /* ---------- припаркованные машины ---------- */
-  const carSpots = Array.isArray(config.parkedCars) ? config.parkedCars : [];
+  const carSpots = (Array.isArray(config.parkedCars) ? config.parkedCars : []).filter(car => {
+    const [x,z] = chain.lateral(Number(car.s) || 0, (Number(car.side) || 1) * (Number(car.offset) || 7));
+    return !terrain.roadIndex?.hit(x,z,{margin:2.5,drivable:true,matches:r=>/50-летия победы/i.test(r.l || '')});
+  });
   if (carSpots.length) {
     const cars = new Fleet(carSpots.length);
     const matrix = new THREE.Matrix4();
@@ -722,7 +723,7 @@ export function buildMotoStreet({ chain, terrain, config } = {}) {
       const [x, z] = chain.lateral(Number(car.s) || 0, (Number(car.side) || 1) * (Number(car.offset) || 7));
       const dir = chain.dir(Number(car.s) || 0);
       matrix.compose(
-        new THREE.Vector3(x, terrain.sampleHeight(x, z) + Y_PAVED, z),
+        new THREE.Vector3(x, Math.max(terrain.meshHeightAt(x,z) + Y_PAVED, terrain.roadSurfaceAt?.(x,z) || -Infinity), z),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(dir[0], dir[1]) + (Number(car.angle) || 0)),
         new THREE.Vector3(1, 1, 1),
       );

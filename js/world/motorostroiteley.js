@@ -3,10 +3,11 @@
  *  вывески реальных магазинов и таблички. Все параметры — data/motorostroiteley.json. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-5';
-import { buildMotoStreet } from './moto-street.js?v=2026-12-25-5';
-import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-5';
-import { makeSignTexture } from './moto-textures.js?v=2026-12-25-5';
+import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-6';
+import { buildMotoStreet } from './moto-street.js?v=2026-12-25-6';
+import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-6';
+import { makeSignTexture } from './moto-textures.js?v=2026-12-25-6';
+import { streetCrossings } from './street-intersections.js?v=2026-12-25-6';
 
 const STREET_RE = /моторостроител/i;
 /** Размер одного слота атласа вывесок. */
@@ -46,7 +47,7 @@ function findBuildings(buildings, addresses) {
 
 /** Ребро дома, на котором логично повесить вывеску: длинная наружная стена,
  *  обращённая к улице (для сложных пятен это витринный фасад, а не торец). */
-function bestSignEdge(building, chain) {
+function bestSignEdge(building, chain, maxDistance = 70) {
   const polygon = building.p;
   const center = [0, 0];
   for (const point of polygon) { center[0] += point[0]; center[1] += point[1]; }
@@ -66,7 +67,7 @@ function bestSignEdge(building, chain) {
     const projected = chain.project(mx, mz);
     const axis = chain.at(projected.s);
     if (nx * (axis[0] - mx) + nz * (axis[1] - mz) < 0) continue;
-    if (projected.distance > 70) continue;
+    if (projected.distance > maxDistance) continue;
     const score = length - projected.distance * 0.4;
     if (!best || score > best.score) {
       best = { score, s: projected.s, distance: projected.distance, edge: { a: [a[0], a[1]], b: [b[0], b[1]], mx, mz, nx, nz, length } };
@@ -93,13 +94,14 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
     const key = normalize(entry.addr);
     const record = found.get(key);
     if (!record) continue;
-    const facing = bestSignEdge(record.building, chain);
-    if (!facing || facing.distance > 70) continue;
+    const facing = bestSignEdge(record.building, chain, Number(entry.maxDistance) || 70);
+    if (!facing) continue;
     const padY = padByBuilding.get(record.building);
     const groundY = Number.isFinite(padY) ? padY : terrain.sampleHeight(facing.edge.mx, facing.edge.mz);
     placements.push({ entry, facing, groundY, buildingFloors: Number(record.building.f) || 2 });
   }
   if (placements.length === 0) return group;
+  group.userData.shops = placements.map(p => ({ address: p.entry.addr, name: p.entry.name }));
 
   // группируем по дому, чтобы несколько вывесок не наезжали друг на друга
   const byBuilding = new Map();
@@ -124,8 +126,9 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
         placement.height = 0.6;
         placement.y = placement.groundY + 2.2;
       } else {
-        placement.height = Math.min(1.0, Math.max(0.7, width * 0.22));
-        placement.y = placement.groundY + 2.78;
+        // Keep the entire sign below the first balcony slab.
+        placement.height = .58;
+        placement.y = placement.groundY + 2.36;
       }
     });
   }
@@ -164,7 +167,7 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
     const { facing } = placement;
     const height = placement.height;
     const y = placement.y;
-    const point = facadePoint(facing.edge, placement.along, 0.16);
+    const point = facadePoint(facing.edge, placement.along, 0.32);
     const width = placement.width;
     const half = width / 2;
     const ux = (facing.edge.b[0] - facing.edge.a[0]) / facing.edge.length;
@@ -203,6 +206,26 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'moto-shop-sign-faces';
   group.add(mesh);
+  const frames = [], glass = [];
+  for (const p of placements.filter(p => p.entry.frontage)) {
+    const e = p.facing.edge, angle = Math.atan2(e.nx, e.nz);
+    const add = (bucket, w, h, d, along, y, out) => {
+      const q = facadePoint(e, along, out);
+      bucket.push(new THREE.BoxGeometry(w,h,d).rotateY(angle).translate(q.x,p.groundY+y,q.z));
+    };
+    add(frames,p.width+.12,.69,.14,p.along,2.65,.23);
+    add(frames,1.35,2.27,.13,p.along,1.16,.19);
+    add(glass,1.12,2.06,.07,p.along,1.16,.27);
+    add(frames,.055,2.06,.08,p.along,1.16,.32);
+    add(frames,.07,.35,.09,p.along+.32,1.14,.36);
+    add(frames,1.65,.12,.8,p.along,.06,.36);
+  }
+  for (const [parts, color, roughness] of [[frames,0x59666c,.65],[glass,0x345563,.25]]) {
+    if (!parts.length) continue;
+    const detail = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({color,roughness}));
+    detail.castShadow = true;
+    group.add(detail);
+  }
   return group;
 }
 
@@ -285,7 +308,8 @@ export function buildMotorostroiteley({ roads = [], buildings = [], terrain, pad
 
   // покрытия, бульвар, арка, малые формы
   try {
-    group.add(buildMotoStreet({ chain, terrain, config }));
+    const crossings = streetCrossings(chain, roads, road => /50-летия победы/i.test(road.l || ''), 2);
+    group.add(buildMotoStreet({ chain, terrain, config, crossings }));
   } catch (error) {
     console.warn('Моторостроителей: уличный слой не собран', error);
   }
