@@ -1,0 +1,1420 @@
+import { elevation } from './elevation.js';
+/** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
+
+import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-2';
+
+/** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
+export const FLOOR_HEIGHT = 3.0;
+/** Горизонтальный период текстуры фасада, м: окна и двери стоят ровным шагом. */
+const FACADE_TILE = 6.0;
+/** Тёмный цоколь внизу первого этажа, м (нарисован в текстуре полосы ground). */
+const PLINTH_HEIGHT = 0.8;
+/** Насколько низ стены уходит ниже минимальной отметки рельефа под домом, м. */
+const BASE_SINK = 0.45;
+/** «Юбка» фундамента ниже цоколя: закрывает щели на склонах, м. */
+const FOUNDATION_DEPTH = 1.0;
+/**
+ * Профили крыш.
+ * historic — крутая двускатная/вальмовая крыша исторических домов;
+ * low — пологий «магазинный» скат для советских/каменных кварталов (без «избы»).
+ */
+const ROOF_HISTORIC = { pitch: 0.34, minHeight: 1.0, maxHeight: 2.9, eaveMin: 0.5, eaveMax: 0.7 };
+const ROOF_LOW = { pitch: 0.16, minHeight: 0.7, maxHeight: 1.6, eaveMin: 0.42, eaveMax: 0.58 };
+/** Плоская крыша с парапетом — для домов от 4 этажей и советских 3-этажек. */
+const PARAPET_HEIGHT = 0.7;
+const PARAPET_THICKNESS = 0.2;
+/** Затемнение вершинного цвета фундамента (в долях яркости стены). */
+const FOUNDATION_TINT = 0.55;
+/** Радиус тени/карниза между этажами в текстуре, м. */
+const TOP_LINE_HEIGHT = 0.09;
+
+/* ---------- зонирование застройки ---------- */
+
+/** Контрольная точка Борисоглебской стороны (мини-вокзал на пр. 50-летия Победы). */
+const BORISO_ANCHOR = [-963.8, 500.4];
+/** Старые деревянные улицы (по панорамам — историческая малоэтажная застройка). */
+const WOOD_STREETS = [
+  'соборная', 'луначарского', 'шитова', 'донская', 'благовещенская', 'романовская',
+  'ярославская', 'волжская набережная', 'крестовоздвиженская', '2-я овражья',
+  'первомайская', 'покровская', 'купоросный', 'осипенко',
+];
+
+const WINDOW_STYLES = {
+  brick: {
+    base: '#8f5b45',
+    plinth: '#4a4038',
+    frame: '#efe4cf',
+    glassTop: '#aec7d2',
+    glassBottom: '#5f7d89',
+    sill: '#d8cbb4',
+    doorColor: '#4a3526',
+    doorFrame: '#d9cbb2',
+    arch: true,
+    /** окна первого/верхних этажей, м */
+    window: { width: 1.15, sill: 1.0, height: 1.3 },
+  },
+  panel: {
+    base: '#a5a29a',
+    plinth: '#55534e',
+    frame: '#e6e3da',
+    glassTop: '#b9ced8',
+    glassBottom: '#6f8d99',
+    sill: '#a8a59c',
+    doorColor: '#3a4046',
+    doorFrame: '#c9c6bc',
+    balcony: true,
+    window: { width: 1.5, sill: 0.85, height: 1.45 },
+  },
+  plaster: {
+    base: '#cfc0a4',
+    plinth: '#5a5145',
+    frame: '#f2ead8',
+    glassTop: '#b3c9d2',
+    glassBottom: '#6b8794',
+    sill: '#c9b99e',
+    doorColor: '#5a4030',
+    doorFrame: '#e3d6bd',
+    window: { width: 1.35, sill: 0.9, height: 1.5 },
+  },
+  metal: {
+    base: '#8a8f92',
+    plinth: '#4f5152',
+    frame: '#b9bcbc',
+    glassTop: '#a9bdc6',
+    glassBottom: '#63797f',
+    sill: '#8f9392',
+    doorColor: '#4a4f52',
+    doorFrame: '#a7aaab',
+    industrial: true,
+    window: { width: 1.9, sill: 0.8, height: 1.4 },
+  },
+  wood: {
+    base: '#8d6a4b',
+    plinth: '#43352a',
+    frame: '#f6eddb',
+    glassTop: '#a9c0c9',
+    glassBottom: '#5c7681',
+    sill: '#c9ae8c',
+    doorColor: '#4f3826',
+    doorFrame: '#e8dcc4',
+    carved: true,
+    window: { width: 1.25, sill: 0.95, height: 1.45 },
+  },
+};
+
+/** Детерминированный псевдослучайный «шум» для разброса крыш и материалов. */
+function noise01(x, z, salt = 0) {
+  const value = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function loadImage(url) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = url;
+  });
+}
+
+/**
+ * Рисует один тайл фасада: 6 м по ширине и ровно 1 этаж (3 м) по высоте.
+ * При целом числе тайлов окна не обрезаются сверху, а карниз/цоколь стоят на месте.
+ */
+function paintFacade(baseImage, style, { ground = false, shop = false } = {}) {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const sx = size / FACADE_TILE; // пикселей на метр по горизонтали
+  const sy = size / FLOOR_HEIGHT; // пикселей на метр по вертикали
+  const X = (meters) => meters * sx;
+  const Y = (meters) => size - meters * sy; // Y(0) — низ тайла (пол), Y(3) — верх
+  /** Прямоугольник в метрах от пола: x, низ, ширина, высота. */
+  const box = (x, bottom, width, height, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(X(x), Y(bottom + height), X(width), height * sy);
+  };
+  const win = style.window;
+
+  if (baseImage) {
+    ctx.drawImage(baseImage, 0, 0, size, size);
+  } else {
+    ctx.fillStyle = style.base;
+    ctx.fillRect(0, 0, size, size);
+  }
+  // лёгкая патина: тень у пола и под карнизом
+  const gradient = ctx.createLinearGradient(0, 0, 0, size);
+  gradient.addColorStop(0, 'rgba(0,0,0,0.16)');
+  gradient.addColorStop(0.22, 'rgba(0,0,0,0)');
+  gradient.addColorStop(0.8, 'rgba(0,0,0,0)');
+  gradient.addColorStop(1, 'rgba(0,0,0,0.2)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+
+  /** Окно: центр по X в метрах, ширина/высота в метрах, низ (подоконник) в метрах. */
+  const drawWindow = (center, width, sill, height, allowBalcony = true) => {
+    const left = X(center - width / 2);
+    const top = Y(sill + height);
+    const wpx = width * sx;
+    const hpx = height * sy;
+    const frame = style.carved ? 0.1 * sx : 0.065 * sx;
+
+    // тень проёма
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(left - frame - 4, top - frame - 4, wpx + 2 * frame + 8, hpx + 2 * frame + 8);
+    // рама
+    ctx.fillStyle = style.frame;
+    ctx.fillRect(left - frame, top - frame, wpx + 2 * frame, hpx + 2 * frame);
+    // стекло
+    const glass = ctx.createLinearGradient(left, top, left + wpx, top + hpx);
+    glass.addColorStop(0, style.glassTop);
+    glass.addColorStop(1, style.glassBottom);
+    ctx.fillStyle = glass;
+    ctx.fillRect(left, top, wpx, hpx);
+    // блик неба
+    ctx.fillStyle = 'rgba(255,255,255,0.20)';
+    ctx.beginPath();
+    ctx.moveTo(left + wpx * 0.06, top + hpx * 0.08);
+    ctx.lineTo(left + wpx * 0.52, top + hpx * 0.08);
+    ctx.lineTo(left + wpx * 0.28, top + hpx * 0.92);
+    ctx.lineTo(left + wpx * 0.06, top + hpx * 0.92);
+    ctx.closePath();
+    ctx.fill();
+    // переплёт
+    ctx.fillStyle = style.frame;
+    ctx.fillRect(left + wpx / 2 - 2, top, 4, hpx);
+    ctx.fillRect(left, top + hpx * 0.45 - 2, wpx, 4);
+    // подоконник
+    ctx.fillStyle = style.sill;
+    ctx.fillRect(left - frame - 5, top + hpx + frame, wpx + 2 * frame + 10, 0.05 * sy);
+
+    if (style.arch) {
+      const frameMeters = frame / sx;
+      // арка не должна обрезаться верхней кромкой тайла
+      const fitted = Math.min(width / 2 + frameMeters, FLOOR_HEIGHT * 0.92 - (sill + height + frameMeters));
+      const radius = Math.max(0, fitted) * sx;
+      // наличник арки
+      ctx.fillStyle = style.frame;
+      ctx.beginPath();
+      ctx.arc(left + wpx / 2, top - frame, radius, Math.PI, 0);
+      ctx.fill();
+      // стекло арки
+      ctx.fillStyle = style.glassTop;
+      ctx.beginPath();
+      ctx.arc(left + wpx / 2, top - frame, Math.max(0, radius - 0.07 * sx), Math.PI, 0);
+      ctx.fill();
+    }
+    if (style.carved) {
+      // белый наличник с резным очельем
+      ctx.strokeStyle = 'rgba(250,244,230,0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(left - frame - 6, top - frame - 6, wpx + 2 * frame + 12, hpx + 2 * frame + 12);
+      ctx.fillStyle = style.frame;
+      ctx.beginPath();
+      ctx.moveTo(left - frame - 10, top - frame - 10);
+      ctx.lineTo(left + wpx / 2, top - frame - 0.26 * sy);
+      ctx.lineTo(left + wpx + frame + 10, top - frame - 10);
+      ctx.closePath();
+      ctx.fill();
+      // «серьги» по бокам наличника
+      ctx.fillRect(left - frame - 10, top - frame - 10, 6, hpx * 0.42);
+      ctx.fillRect(left + wpx + frame + 4, top - frame - 10, 6, hpx * 0.42);
+    }
+    if (style.industrial) {
+      ctx.strokeStyle = 'rgba(70,74,76,0.7)';
+      ctx.lineWidth = 3;
+      for (let bar = 14; bar < wpx; bar += 18) {
+        ctx.beginPath();
+        ctx.moveTo(left + bar, top);
+        ctx.lineTo(left + bar, top + hpx);
+        ctx.stroke();
+      }
+    }
+    if (style.balcony && allowBalcony) {
+      // балкон под окном (панельные дома)
+      const railY = top + hpx;
+      ctx.fillStyle = 'rgba(90,95,95,0.55)';
+      ctx.fillRect(left - 0.16 * sx, railY + 0.05 * sy, wpx + 0.32 * sx, 0.42 * sy);
+      ctx.fillStyle = '#cfccc2';
+      ctx.fillRect(left - 0.2 * sx, railY + 0.03 * sy, wpx + 0.4 * sx, 0.06 * sy);
+      ctx.fillStyle = '#d8d4ca';
+      ctx.fillRect(left - 0.2 * sx, railY + 0.45 * sy, wpx + 0.4 * sx, 0.05 * sy);
+    }
+  };
+
+  if (ground && shop) {
+    // первый этаж-магазин: широкие витрины, вывеска, вход с улицы
+    box(0, 0, FACADE_TILE, PLINTH_HEIGHT, style.plinth);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    for (let stone = 0.16; stone < PLINTH_HEIGHT; stone += 0.26) {
+      ctx.fillRect(0, Y(stone), size, 1.5);
+    }
+    box(0.25, 2.55, FACADE_TILE - 0.5, 0.34, '#232a26');
+    box(0.3, 2.58, FACADE_TILE - 0.6, 0.06, 'rgba(201,168,106,0.75)');
+    const shopWidth = 1.85;
+    const shopHeight = 1.55;
+    const shopSill = PLINTH_HEIGHT + 0.35;
+    for (const center of [FACADE_TILE * 0.24, FACADE_TILE * 0.76]) {
+      const left = X(center - shopWidth / 2);
+      const top = Y(shopSill + shopHeight);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(left - 5, top - 5, shopWidth * sx + 10, shopHeight * sy + 10);
+      ctx.fillStyle = '#d8d2c2';
+      ctx.fillRect(left - 2, top - 2, shopWidth * sx + 4, shopHeight * sy + 4);
+      const glass = ctx.createLinearGradient(left, top, left + shopWidth * sx, top + shopHeight * sy);
+      glass.addColorStop(0, 'rgba(170,196,208,0.95)');
+      glass.addColorStop(1, 'rgba(70,96,108,0.95)');
+      ctx.fillStyle = glass;
+      ctx.fillRect(left, top, shopWidth * sx, shopHeight * sy);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(left + 6, top + 8);
+      ctx.lineTo(left + shopWidth * sx * 0.55, top + 8);
+      ctx.lineTo(left + shopWidth * sx * 0.3, top + shopHeight * sy - 8);
+      ctx.lineTo(left + 6, top + shopHeight * sy - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(60,60,55,0.7)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(left, top, shopWidth * sx, shopHeight * sy);
+      ctx.fillStyle = 'rgba(120,90,60,0.5)';
+      for (let item = 0; item < 4; item += 1) {
+        ctx.fillRect(left + 12 + item * (shopWidth * sx / 4.4), top + shopHeight * sy - 40, 16, 26);
+      }
+    }
+    const shopDoorWidth = 1.1;
+    const shopDoorHeight = 2.15;
+    const shopDoorCenter = FACADE_TILE / 2;
+    box(shopDoorCenter - shopDoorWidth / 2 - 0.1, PLINTH_HEIGHT - 0.05, shopDoorWidth + 0.2, shopDoorHeight + 0.15, '#3a3a35');
+    box(shopDoorCenter - shopDoorWidth / 2, PLINTH_HEIGHT, shopDoorWidth, shopDoorHeight, '#4d5457');
+    const shopDoorLeft = X(shopDoorCenter - shopDoorWidth / 2);
+    const shopDoorTop = Y(PLINTH_HEIGHT + shopDoorHeight);
+    ctx.fillStyle = 'rgba(170,196,208,0.8)';
+    ctx.fillRect(shopDoorLeft + 8, shopDoorTop + 10, shopDoorWidth * sx - 16, shopDoorHeight * sy * 0.55);
+    ctx.strokeStyle = 'rgba(220,214,200,0.8)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(shopDoorLeft, shopDoorTop, shopDoorWidth * sx, shopDoorHeight * sy);
+  } else if (ground) {
+    // тёмный цоколь по всей ширине тайла
+    box(0, 0, FACADE_TILE, PLINTH_HEIGHT, style.plinth);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    for (let stone = 0.16; stone < PLINTH_HEIGHT; stone += 0.26) {
+      ctx.fillRect(0, Y(stone), size, 1.5);
+    }
+    box(0, PLINTH_HEIGHT - 0.05, FACADE_TILE, 0.05, 'rgba(220,210,190,0.35)');
+
+    const doorWidth = 1.15;
+    const doorHeight = 1.9;
+    const doorCenter = FACADE_TILE / 2;
+    // ступени перед входом
+    box(doorCenter - doorWidth / 2 - 0.3, 0.42, doorWidth + 0.6, 0.2, '#8f897d');
+    box(doorCenter - doorWidth / 2 - 0.2, 0.6, doorWidth + 0.4, 0.2, '#a19b8e');
+    // дверная коробка
+    box(doorCenter - doorWidth / 2 - 0.1, PLINTH_HEIGHT - 0.05, doorWidth + 0.2, doorHeight + 0.15, style.doorFrame);
+    // полотно двери
+    box(doorCenter - doorWidth / 2, PLINTH_HEIGHT, doorWidth, doorHeight, style.doorColor);
+    // филёнки и стекло
+    const doorLeft = X(doorCenter - doorWidth / 2);
+    const doorTop = Y(PLINTH_HEIGHT + doorHeight);
+    const doorWpx = doorWidth * sx;
+    const doorHpx = doorHeight * sy;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(doorLeft + 8, doorTop + 10, doorWpx - 16, doorHpx * 0.32);
+    ctx.strokeRect(doorLeft + 8, doorTop + doorHpx * 0.48, doorWpx - 16, doorHpx * 0.44);
+    ctx.fillStyle = 'rgba(150,180,195,0.55)';
+    ctx.fillRect(doorLeft + 10, doorTop + 14, doorWpx - 20, doorHpx * 0.16);
+    // козырёк над входом
+    ctx.fillStyle = 'rgba(48,42,34,0.92)';
+    ctx.beginPath();
+    ctx.moveTo(X(doorCenter - doorWidth / 2 - 0.3), Y(2.99));
+    ctx.lineTo(X(doorCenter + doorWidth / 2 + 0.3), Y(2.99));
+    ctx.lineTo(X(doorCenter + doorWidth / 2 + 0.18), Y(2.78));
+    ctx.lineTo(X(doorCenter - doorWidth / 2 - 0.18), Y(2.78));
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,235,200,0.2)';
+    ctx.fillRect(X(doorCenter - doorWidth / 2 - 0.28), Y(2.99), X(doorWidth + 0.56), 3);
+
+    // окна первого этажа по бокам от входа — в тех же осях, что и наверху
+    const groundWidth = Math.min(win.width, 1.3);
+    for (const center of [FACADE_TILE * 0.25, FACADE_TILE * 0.75]) {
+      drawWindow(center, groundWidth, Math.max(win.sill, PLINTH_HEIGHT + 0.25), win.height, false);
+    }
+  } else {
+    // верхние этажи: два окна на тайл
+    for (const center of [FACADE_TILE * 0.25, FACADE_TILE * 0.75]) {
+      drawWindow(center, win.width, win.sill, win.height);
+    }
+  }
+
+  // межэтажная линия / тень под карнизом
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillRect(0, 0, size, Math.max(2, TOP_LINE_HEIGHT * sy));
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(0, TOP_LINE_HEIGHT * sy, size, Math.max(1, 0.015 * sy));
+  return canvas;
+}
+
+/** Готовит материалы фасадов и первых этажей (фото + рисунок). */
+export async function createFacadeMaterials(renderer, texturesRoot = 'assets/textures') {
+  const photoFiles = {
+    brick: 'photo_brick_red.jpg',
+    panel: 'photo_panel.jpg',
+    plaster: 'photo_plaster.jpg',
+    metal: 'photo_panel.jpg',
+    wood: 'photo_wood.jpg',
+  };
+  const fallbackFiles = {
+    brick: 'building_brick.jpg',
+    panel: 'building_panel.jpg',
+    plaster: 'building_plaster.jpg',
+    metal: 'building_metal.jpg',
+    wood: 'building_plaster.jpg',
+  };
+  const materials = { upper: {}, ground: {}, shop: {} };
+  const make = (rendererRef, image, style, options) => {
+    const canvas = paintFacade(image, style, options);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = Math.min(8, rendererRef.capabilities.getMaxAnisotropy());
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({
+      map: texture,
+      vertexColors: true,
+      roughness: 0.88,
+      metalness: 0.03,
+    });
+  };
+  for (const key of Object.keys(WINDOW_STYLES)) {
+    let image = await loadImage(`${texturesRoot}/${photoFiles[key]}`);
+    if (!image) image = await loadImage(`${texturesRoot}/${fallbackFiles[key]}`);
+    const style = WINDOW_STYLES[key];
+    materials.upper[key] = make(renderer, image, style, {});
+    materials.ground[key] = make(renderer, image, style, { ground: true });
+    materials.shop[key] = make(renderer, image, style, { ground: true, shop: true });
+  }
+  const roofImage = await loadImage(`${texturesRoot}/roof.jpg`);
+  let roofMaterial;
+  if (roofImage) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    canvas.getContext('2d').drawImage(roofImage, 0, 0, 256, 256);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    roofMaterial = new THREE.MeshStandardMaterial({
+      map: texture,
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+      // мягкая подсветка: скаты в тени не должны читаться как чёрные пятна
+      emissive: new THREE.Color(0x3a322b),
+      emissiveIntensity: 0.9,
+    });
+  } else {
+    roofMaterial = new THREE.MeshStandardMaterial({
+      color: 0x4a4038,
+      roughness: 0.95,
+      side: THREE.DoubleSide,
+      emissive: new THREE.Color(0x3a322b),
+      emissiveIntensity: 0.6,
+    });
+  }
+  return { materials, roofMaterial };
+}
+
+/** Знаковая площадь полигона [[x, z], ...] (положительная — против часовой в 2D). */
+function signedArea(polygon) {
+  let sum = 0;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % polygon.length];
+    sum += a[0] * b[1] - b[0] * a[1];
+  }
+  return sum / 2;
+}
+
+/**
+ * Смещает контур наружу (distance > 0) или внутрь (distance < 0) с фаской углов.
+ * Возвращает новый контур [[x, z], ...] либо null, если получилось вырождено.
+ */
+function offsetRing(polygon, distance) {
+  const count = polygon.length;
+  if (count < 3 || Math.abs(distance) < 1e-6) return polygon.map(([x, z]) => [x, z]);
+  const sign = signedArea(polygon) >= 0 ? 1 : -1;
+  const dirs = [];
+  const normals = [];
+  for (let i = 0; i < count; i += 1) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % count];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const length = Math.hypot(dx, dz);
+    if (length < 1e-5) {
+      dirs.push([1, 0]);
+      normals.push([0, 1]);
+      continue;
+    }
+    dirs.push([dx / length, dz / length]);
+    normals.push([(sign * dz) / length, (-sign * dx) / length]);
+  }
+  const ring = [];
+  const maxMiter = Math.abs(distance) * 2.8;
+  for (let i = 0; i < count; i += 1) {
+    const prev = (i - 1 + count) % count;
+    const a0x = polygon[prev][0] + normals[prev][0] * distance;
+    const a0z = polygon[prev][1] + normals[prev][1] * distance;
+    const b0x = polygon[i][0] + normals[i][0] * distance;
+    const b0z = polygon[i][1] + normals[i][1] * distance;
+    const cross = dirs[prev][0] * dirs[i][1] - dirs[prev][1] * dirs[i][0];
+    let px;
+    let pz;
+    if (Math.abs(cross) < 1e-4) {
+      px = (a0x + b0x) / 2;
+      pz = (a0z + b0z) / 2;
+    } else {
+      const t = ((b0x - a0x) * dirs[i][1] - (b0z - a0z) * dirs[i][0]) / cross;
+      px = a0x + dirs[prev][0] * t;
+      pz = a0z + dirs[prev][1] * t;
+    }
+    const vx = polygon[i][0];
+    const vz = polygon[i][1];
+    const mx = px - vx;
+    const mz = pz - vz;
+    const miter = Math.hypot(mx, mz);
+    if (miter > maxMiter && miter > 1e-6) {
+      px = vx + (mx / miter) * maxMiter;
+      pz = vz + (mz / miter) * maxMiter;
+    }
+    if (!Number.isFinite(px) || !Number.isFinite(pz)) return null;
+    ring.push([px, pz]);
+  }
+  // проверка адекватности: контур не должен «вывернуться»
+  const areaRatio = signedArea(ring) / signedArea(polygon);
+  if (!(areaRatio > 0.35)) return null;
+  for (let i = 0; i < count; i += 1) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % count];
+    const c = ring[i];
+    const d = ring[(i + 1) % count];
+    const ex = b[0] - a[0];
+    const ez = b[1] - a[1];
+    const fx = d[0] - c[0];
+    const fz = d[1] - c[1];
+    const el = Math.hypot(ex, ez);
+    const fl = Math.hypot(fx, fz);
+    if (el < 1e-4 || fl < 1e-4) continue;
+    if ((ex * fx + ez * fz) / (el * fl) < 0.4) return null;
+  }
+  return ring;
+}
+
+/** Главная ось полигона (направление конька) через ковариацию вершин. */
+function principalAxis(polygon) {
+  const [cx, cz] = polygonCentroid(polygon);
+  let sxx = 0;
+  let szz = 0;
+  let sxz = 0;
+  for (const [x, z] of polygon) {
+    const dx = x - cx;
+    const dz = z - cz;
+    sxx += dx * dx;
+    szz += dz * dz;
+    sxz += dx * dz;
+  }
+  const angle = 0.5 * Math.atan2(2 * sxz, sxx - szz);
+  return [Math.cos(angle), Math.sin(angle)];
+}
+
+/** Кладёт в буфер четырёхугольник крыши (плоская грань + мировая UV-развёртка). */
+function pushRoofQuad(data, corners, uvs, color) {
+  const [p0, p1, p2, p3] = corners;
+  const ux = p1[0] - p0[0];
+  const uy = p1[1] - p0[1];
+  const uz = p1[2] - p0[2];
+  const vx = p2[0] - p0[0];
+  const vy = p2[1] - p0[1];
+  const vz = p2[2] - p0[2];
+  let nx = uy * vz - uz * vy;
+  let ny = uz * vx - ux * vz;
+  let nz = ux * vy - uy * vx;
+  const length = Math.hypot(nx, ny, nz);
+  if (length < 1e-6) return;
+  nx /= length;
+  ny /= length;
+  nz /= length;
+  const base = data.position.length / 3;
+  for (let i = 0; i < 4; i += 1) {
+    data.position.push(corners[i][0], corners[i][1], corners[i][2]);
+    data.normal.push(nx, ny, nz);
+    data.uv.push(uvs[i][0], uvs[i][1]);
+    data.color.push(color[0], color[1], color[2]);
+  }
+  data.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+}
+
+/**
+ * Скатная (вальмовая/двускатная) крыша: карнизное кольцо с выносом и конёк вдоль
+ * главной оси дома. Карниз приподнят над стеной, конёк сжат к центроиду.
+ */
+function addPitchedRoof(data, polygon, topY, tint, profile = ROOF_HISTORIC, eave = 0.6) {
+  const ring = offsetRing(polygon, eave);
+  if (!ring) return false;
+  const [cx, cz] = polygonCentroid(polygon);
+  const axis = principalAxis(polygon);
+  let tMin = Infinity;
+  let tMax = -Infinity;
+  let wMin = Infinity;
+  let wMax = -Infinity;
+  for (const [x, z] of ring) {
+    const dx = x - cx;
+    const dz = z - cz;
+    const along = dx * axis[0] + dz * axis[1];
+    const across = -dx * axis[1] + dz * axis[0];
+    if (along < tMin) tMin = along;
+    if (along > tMax) tMax = along;
+    if (across < wMin) wMin = across;
+    if (across > wMax) wMax = across;
+  }
+  const lengthSpan = tMax - tMin;
+  const widthSpan = wMax - wMin;
+  if (lengthSpan < 0.8 || widthSpan < 0.6) return false;
+  const roofHeight = Math.min(
+    profile.maxHeight,
+    Math.max(profile.minHeight, widthSpan * profile.pitch),
+  );
+  const ridgeInset = lengthSpan * 0.22;
+  const ridgeStart = tMin + ridgeInset;
+  const ridgeEnd = tMax - ridgeInset;
+  const eaveY = topY + 0.05;
+  const ridgeY = eaveY + roofHeight;
+  const apexes = ring.map(([x, z]) => {
+    const dx = x - cx;
+    const dz = z - cz;
+    let along = dx * axis[0] + dz * axis[1];
+    if (along < ridgeStart) along = ridgeStart;
+    else if (along > ridgeEnd) along = ridgeEnd;
+    return [cx + axis[0] * along, ridgeY, cz + axis[1] * along];
+  });
+  const tile = 5.0; // м на тайл текстуры кровли
+  let perimeter = 0;
+  for (let i = 0; i < ring.length; i += 1) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const length = Math.hypot(dx, dz);
+    if (length < 0.03) continue;
+    const dirX = dx / length;
+    const dirZ = dz / length;
+    const eaveA = [a[0], eaveY, a[1]];
+    const eaveB = [b[0], eaveY, b[1]];
+    const apexA = apexes[i];
+    const apexB = apexes[(i + 1) % ring.length];
+    const u0 = perimeter / tile;
+    const u1 = (perimeter + length) / tile;
+    const uA = u0 + ((apexA[0] - a[0]) * dirX + (apexA[2] - a[1]) * dirZ) / tile;
+    const uB = u0 + ((apexB[0] - a[0]) * dirX + (apexB[2] - a[1]) * dirZ) / tile;
+    const vRidge = roofHeight / 2.4;
+    pushRoofQuad(
+      data,
+      [eaveA, eaveB, apexB, apexA],
+      [[u0, 0], [u1, 0], [uB, vRidge], [uA, vRidge]],
+      [tint[0], tint[1], tint[2]],
+    );
+    // лобовая доска карниза: небольшая вертикальная полоса по свесу
+    const fasciaBottom = eaveY - 0.26;
+    const fasciaTint = [tint[0] * 0.62, tint[1] * 0.62, tint[2] * 0.62];
+    pushRoofQuad(
+      data,
+      [
+        [a[0], fasciaBottom, a[1]],
+        [b[0], fasciaBottom, b[1]],
+        [b[0], eaveY + 0.02, b[1]],
+        [a[0], eaveY + 0.02, a[1]],
+      ],
+      [[u0, 0.26 / tile], [u1, 0.26 / tile], [u1, 0], [u0, 0]],
+      fasciaTint,
+    );
+    // подшивка свеса (потолок карниза) — чтобы снизу не было чёрной плоскости
+    const soffit = [Math.min(1.5, tint[0] * 1.3), Math.min(1.5, tint[1] * 1.22), Math.min(1.5, tint[2] * 1.05)];
+    const wallA = [polygon[i][0], topY, polygon[i][1]];
+    const wallB = [polygon[(i + 1) % polygon.length][0], topY, polygon[(i + 1) % polygon.length][1]];
+    pushRoofQuad(
+      data,
+      [wallA, wallB, eaveB, eaveA],
+      [[u0, -eave / tile], [u1, -eave / tile], [u1, 0], [u0, 0]],
+      soffit,
+    );
+    perimeter += length;
+  }
+  return true;
+}
+
+/** Плоская крыша с тонким парапетом по периметру (дома 4+ этажей). */
+function addFlatRoof(data, polygon, topY, tint) {
+  const inner = offsetRing(polygon, -PARAPET_THICKNESS);
+  const parapetTop = topY + PARAPET_HEIGHT;
+  const tile = 5.0;
+  const bodyTint = [tint[0] * 0.9, tint[1] * 0.9, tint[2] * 0.9];
+  const capTint = tint;
+  let perimeter = 0;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % polygon.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const length = Math.hypot(dx, dz);
+    if (length < 0.03) continue;
+    const nx = -dz / length;
+    const nz = dx / length;
+    const u0 = perimeter / tile;
+    const u1 = (perimeter + length) / tile;
+    // наружная стенка парапета
+    pushRoofQuad(
+      data,
+      [
+        [a[0], topY, a[1]],
+        [b[0], topY, b[1]],
+        [b[0], parapetTop, b[1]],
+        [a[0], parapetTop, a[1]],
+      ],
+      [[u0, 0], [u1, 0], [u1, PARAPET_HEIGHT / tile], [u0, PARAPET_HEIGHT / tile]],
+      bodyTint,
+    );
+    if (inner) {
+      const ai = inner[i];
+      const bi = inner[(i + 1) % polygon.length];
+      // верхняя полка парапета
+      pushRoofQuad(
+        data,
+        [
+          [a[0], parapetTop, a[1]],
+          [b[0], parapetTop, b[1]],
+          [bi[0], parapetTop, bi[1]],
+          [ai[0], parapetTop, ai[1]],
+        ],
+        [[u0, 0], [u1, 0], [u1, PARAPET_THICKNESS / tile], [u0, PARAPET_THICKNESS / tile]],
+        capTint,
+      );
+      // внутренняя стенка парапета
+      pushRoofQuad(
+        data,
+        [
+          [bi[0], topY + 0.05, bi[1]],
+          [ai[0], topY + 0.05, ai[1]],
+          [ai[0], parapetTop, ai[1]],
+          [bi[0], parapetTop, bi[1]],
+        ],
+        [[u1, 0.05 / tile], [u0, 0.05 / tile], [u0, PARAPET_HEIGHT / tile], [u1, PARAPET_HEIGHT / tile]],
+        bodyTint,
+      );
+    } else {
+      // тонкая плоская полка-парапет без внутреннего контура
+      pushRoofQuad(
+        data,
+        [
+          [a[0], parapetTop, a[1]],
+          [b[0], parapetTop, b[1]],
+          [b[0] - nx * PARAPET_THICKNESS, parapetTop, b[1] - nz * PARAPET_THICKNESS],
+          [a[0] - nx * PARAPET_THICKNESS, parapetTop, a[1] - nz * PARAPET_THICKNESS],
+        ],
+        [[u0, 0], [u1, 0], [u1, PARAPET_THICKNESS / tile], [u0, PARAPET_THICKNESS / tile]],
+        capTint,
+      );
+    }
+    perimeter += length;
+  }
+  // плоское перекрытие: триангуляция по контуру (для П-образных школ веер из центра даёт дыры)
+  const contour = polygon.map(([x, z]) => new THREE.Vector2(x, z));
+  let faces = [];
+  try {
+    faces = THREE.ShapeUtils.triangulateShape(contour, []);
+  } catch (error) {
+    faces = [];
+  }
+  const capBase = data.position.length / 3;
+  for (const [x, z] of polygon) {
+    data.position.push(x, topY + 0.03, z);
+    data.normal.push(0, 1, 0);
+    data.uv.push(x / tile, z / tile);
+    data.color.push(capTint[0] * 0.85, capTint[1] * 0.85, capTint[2] * 0.85);
+  }
+  if (faces.length > 0) {
+    for (const triangle of faces) {
+      data.index.push(capBase + triangle[0], capBase + triangle[2], capBase + triangle[1]);
+    }
+  } else {
+    for (let i = 0; i < polygon.length; i += 1) {
+      data.index.push(capBase, capBase + ((i + 1) % polygon.length), capBase + i);
+    }
+  }
+  return true;
+}
+
+/** Этажность дома: f из данных, иначе round(h / FLOOR_HEIGHT); 1..10. */
+function resolveFloors(building) {
+  const floors = Number(building?.f);
+  if (Number.isFinite(floors) && floors > 0) return Math.max(1, Math.min(10, Math.round(floors)));
+  const height = Number(building?.h);
+  if (Number.isFinite(height) && height > 0) {
+    return Math.max(1, Math.min(10, Math.round(height / FLOOR_HEIGHT)));
+  }
+  return 1;
+}
+
+const HISTORIC_STREETS = [
+  'соборная', 'луначарского', 'шитова', 'донская', 'благовещенская', 'крестовоздвиженская',
+  'романовская', 'волжская', 'ушакова', 'ленина', 'панина', 'покровская', 'троицкая',
+  'казанская', 'ярославская', 'революционная', 'советская', 'толбухина', 'калашникова',
+];
+const MODERN_STREETS = [
+  '50-летия победы', 'проспект', 'юбилейная', 'комсомольская', 'менделеева',
+  'строителей', 'свободы', 'мира', 'дружбы',
+];
+
+function streetLower(building) {
+  return String(building?.st || '').toLowerCase().replaceAll('ё', 'е');
+}
+
+function streetMatches(street, list) {
+  if (!street) return false;
+  return list.some((item) => street.includes(item));
+}
+
+/** Индекс воды для быстрой оценки расстояния до берега. */
+function buildWaterIndex(polygons) {
+  const index = [];
+  for (const polygon of polygons || []) {
+    if (!Array.isArray(polygon) || polygon.length < 3) continue;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const [x, z] of polygon) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    if ((maxX - minX) * (maxZ - minZ) < 4000) continue;
+    index.push({ polygon, minX, maxX, minZ, maxZ });
+  }
+  return index;
+}
+
+function distanceToSegment(px, pz, ax, az, bx, bz) {
+  const abx = bx - ax;
+  const abz = bz - az;
+  const lengthSq = abx * abx + abz * abz;
+  const t = lengthSq > 0 ? Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / lengthSq)) : 0;
+  return Math.hypot(px - (ax + abx * t), pz - (az + abz * t));
+}
+
+function nearWater(x, z, waterIndex, limit) {
+  for (const item of waterIndex) {
+    if (x < item.minX - limit || x > item.maxX + limit || z < item.minZ - limit || z > item.maxZ + limit) continue;
+    const polygon = item.polygon;
+    for (let i = 0; i < polygon.length; i += 1) {
+      const a = polygon[i];
+      const b = polygon[(i + 1) % polygon.length];
+      if (distanceToSegment(x, z, a[0], a[1], b[0], b[1]) < limit) return true;
+    }
+  }
+  return false;
+}
+
+/** Современный (советский/торговый) квартал: не историческая изба. */
+function isModernBuilding(building, cx, cz, spawn) {
+  const street = streetLower(building);
+  if (streetMatches(street, MODERN_STREETS)) return true;
+  if (cx < -420 && cz > 60) return true;
+  if (spawn && Number.isFinite(spawn.x) && Number.isFinite(spawn.z)) {
+    if (Math.hypot(cx - spawn.x, cz - spawn.z) < 260) return true;
+  }
+  return false;
+}
+
+/* ---------- посадка домов на рельеф ---------- */
+
+/** Шаг выборки высот под пятном дома, м. */
+const PAD_SAMPLE_STEP = 4;
+/** Сетка точек внутри контура: 3×3 … 5×5. */
+const PAD_GRID_MIN = 3;
+const PAD_GRID_MAX = 5;
+
+/** Медиана набора высот (средний уровень пятна, а не край). */
+function medianValue(values) {
+  if (!values || values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+/** Высота рельефа под домом: сырой heightmap, без площадок (иначе площадка считалась бы сама из себя). */
+function terrainHeight(terrain, x, z) {
+  if (!terrain) return 0;
+  if (typeof terrain.rawHeight === 'function') return terrain.rawHeight(x, z);
+  return terrain.sampleHeight(x, z);
+}
+
+/**
+ * Площадка под домом: медиана высот по контуру (шаг ~4 м) и по сетке внутри контура.
+ * Дом садится на средний уровень своего пятна: на самой низкой точке вход уходил
+ * в гору, на самой высокой — дом висел над склоном.
+ * @returns {{polygon:Array, bounds:object, padY:number, min:number, max:number, slope:number, samples:number}}
+ */
+export function computeBuildingPad(terrain, polygon) {
+  const heights = [];
+  // контур: точки через ~4 м, углы входят всегда
+  for (let i = 0; i < polygon.length; i += 1) {
+    const [ax, az] = polygon[i];
+    const [bx, bz] = polygon[(i + 1) % polygon.length];
+    const edgeLength = Math.hypot(bx - ax, bz - az);
+    const steps = Math.max(2, Math.ceil(edgeLength / PAD_SAMPLE_STEP));
+    for (let s = 0; s < steps; s += 1) {
+      const t = s / steps;
+      heights.push(terrainHeight(terrain, ax + (bx - ax) * t, az + (bz - az) * t));
+    }
+  }
+  // сетка внутри контура: 3×3 … 5×5 точек
+  const bounds = polygonBounds(polygon);
+  const spanX = bounds.maxX - bounds.minX;
+  const spanZ = bounds.maxZ - bounds.minZ;
+  const nx = Math.max(PAD_GRID_MIN, Math.min(PAD_GRID_MAX, Math.round(spanX / PAD_SAMPLE_STEP)));
+  const nz = Math.max(PAD_GRID_MIN, Math.min(PAD_GRID_MAX, Math.round(spanZ / PAD_SAMPLE_STEP)));
+  for (let ix = 0; ix < nx; ix += 1) {
+    for (let iz = 0; iz < nz; iz += 1) {
+      const x = bounds.minX + ((ix + 0.5) / nx) * spanX;
+      const z = bounds.minZ + ((iz + 0.5) / nz) * spanZ;
+      if (pointInPolygon(x, z, polygon)) heights.push(terrainHeight(terrain, x, z));
+    }
+  }
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of heights) {
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  if (!Number.isFinite(min)) min = 0;
+  if (!Number.isFinite(max)) max = min;
+  return {
+    polygon,
+    bounds,
+    padY: medianValue(heights),
+    min,
+    max,
+    slope: max - min,
+    samples: heights.length,
+  };
+}
+
+/** Площадки для всех домов города (считаются до постройки меша рельефа). */
+export function buildBuildingPads({ data, terrain, excludePoints = [] }) {
+  const pads = [];
+  for (const building of data?.buildings || []) {
+    const polygon = building.p;
+    if (!Array.isArray(polygon) || polygon.length < 3) continue;
+    const [cx, cz] = polygonCentroid(polygon);
+    let excluded = false;
+    for (const point of excludePoints) {
+      const dx = cx - point.x;
+      const dz = cz - point.z;
+      if (dx * dx + dz * dz < point.r * point.r) {
+        excluded = true;
+        break;
+      }
+    }
+    if (excluded) continue;
+    pads.push({ building, ...computeBuildingPad(terrain, polygon) });
+  }
+  return pads;
+}
+
+function normalizeStreetKey(value) {
+  return String(value || '').replace(/^улица (?:П\. )?Шитова$/i,'Петра Шитова')
+    .toLowerCase()
+    .replaceAll('ё', 'е')
+    .replace(/^(улица|проспект|переулок|площадь|бульвар|шоссе)\s+/, '')
+    .replace(/\s+(улица|проспект|переулок|площадь|бульвар|шоссе)$/, '')
+    .trim();
+}
+
+function hexToColor(hex) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!match) return null;
+  const value = parseInt(match[1], 16);
+  return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
+}
+
+/** Палитры фасадов по типам застройки (цвета исторического центра и советских кварталов). */
+const FACADE_PALETTES = {
+  historic: [
+    [0.82, 0.68, 0.42], // охра
+    [0.88, 0.82, 0.66], // кремовый
+    [0.70, 0.75, 0.58], // шалфей
+    [0.74, 0.50, 0.36], // терракота
+    [0.62, 0.72, 0.75], // пыльно-голубой
+    [0.66, 0.40, 0.32], // кирпич
+    [0.92, 0.88, 0.78], // белая штукатурка
+    [0.78, 0.74, 0.62], // тёплый серый
+  ],
+  soviet: [
+    [0.80, 0.77, 0.68], // бежевый
+    [0.68, 0.68, 0.65], // серый
+    [0.84, 0.77, 0.58], // палево-жёлтый
+    [0.72, 0.48, 0.36], // красный кирпич
+    [0.86, 0.84, 0.76], // светлая панель
+  ],
+  wood: [
+    [0.56, 0.44, 0.30], // тёмное дерево
+    [0.46, 0.56, 0.60], // серо-голубая покраска
+    [0.48, 0.54, 0.40], // зелёная покраска
+    [0.62, 0.38, 0.30], // красноватое дерево
+    [0.52, 0.40, 0.32],
+  ],
+};
+
+function facadeColor(materialKey, modern, historic, cx, cz, street, facades = null) {
+  // реальные цвета улиц из data/facades.json (снятые с панорам/фотографий)
+  const palettes = facades?.streetPalettes;
+  if (palettes && street) {
+    const normalized = street.replaceAll('ё', 'е');
+    for (const [key, list] of Object.entries(palettes)) {
+      if (normalized.includes(key.replaceAll('ё', 'е')) && Array.isArray(list) && list.length > 0 && noise01(cx, cz, 9) < 0.75) {
+        const hex = list[Math.floor(noise01(cx, cz, 7) * list.length) % list.length];
+        const match = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+        if (match) {
+          const value = parseInt(match[1], 16);
+          return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
+        }
+      }
+    }
+  }
+  const list = materialKey === 'wood'
+    ? FACADE_PALETTES.wood
+    : modern || materialKey === 'panel' || materialKey === 'metal'
+      ? FACADE_PALETTES.soviet
+      : FACADE_PALETTES.historic;
+  const streetHash = street ? street.length * 31 + street.charCodeAt(0) : 0;
+  const index = Math.floor(Math.abs(streetHash + noise01(cx, cz, 5) * 1000)) % list.length;
+  const base = list[index];
+  const variation = 0.94 + noise01(cx, cz, 6) * 0.12;
+  return [base[0] * variation, base[1] * variation, base[2] * variation];
+}
+
+/** Объединяет геометрию города. */
+export function buildCityBuildings({ data, terrain, excludePoints = [], facade, waterPolygons = [], spawn = null, pads = null, shopCenters = [], facades = null }) {
+  const buckets = new Map();
+  const relief = [];
+  const cornicePositions = [];
+  const corniceNormals = [];
+  const corniceIndices = [];
+  const roofData = { position: [], normal: [], uv: [], color: [], index: [] };
+  const colliders = [];
+  const padByBuilding = new Map();
+  if (Array.isArray(pads)) for (const pad of pads) if (pad?.building) padByBuilding.set(pad.building, pad);
+  const usedPads = [];
+  const roofTints = [
+    [1.0, 0.94, 0.88], // рыже-коричневая
+    [1.0, 0.8, 0.72], // красная
+    [0.84, 0.87, 0.9], // серая
+    [0.72, 0.74, 0.76], // тёмно-серая
+    [0.84, 0.92, 0.82], // зеленоватая
+    [0.95, 0.88, 0.7], // соломенная
+  ];
+  let buildingCount = 0;
+  let woodCount = 0;
+  let shopCount = 0;
+  let pitchedCount = 0;
+  let flatCount = 0;
+
+  const waterIndex = buildWaterIndex(waterPolygons);
+
+  // для адресных override-ов выбираем самое крупное здание с этим адресом
+  const overrideChosen = new Map();
+  const keyOf = (building) => `${normalizeStreetKey(building.st)}|${String(building.hn || '').toLowerCase()}`;
+  for (const candidate of data.buildings || []) {
+    if (!Array.isArray(candidate.p) || candidate.p.length < 3) continue;
+    const key = keyOf(candidate);
+    if (!key.endsWith('|')) {
+      const area = Math.abs(signedArea(candidate.p));
+      const current = overrideChosen.get(key);
+      if (!current || area > current.area) overrideChosen.set(key, { area, polygon: candidate.p });
+    }
+  }
+
+  const getBucket = (band, key) => {
+    const name = `${band}:${key}`;
+    let bucket = buckets.get(name);
+    if (!bucket) {
+      bucket = { position: [], normal: [], uv: [], color: [], index: [] };
+      buckets.set(name, bucket);
+    }
+    return bucket;
+  };
+
+  /** Стена/фундамент: четырёхугольник от низа до верха с наружной нормалью. */
+  const pushWall = (bucket, a, b, yBottom, yTop, u0, u1, vBottom, vTop, color) => {
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const length = Math.hypot(dx, dz);
+    if (length < 0.03) return;
+    // для контуров из city.json (обход по часовой в 2D) наружная нормаль — это (-dz, dx)
+    const nx = -dz / length;
+    const nz = dx / length;
+    const base = bucket.position.length / 3;
+    bucket.position.push(
+      a[0], yBottom, a[1],
+      b[0], yBottom, b[1],
+      b[0], yTop, b[1],
+      a[0], yTop, a[1],
+    );
+    bucket.normal.push(nx, 0, nz, nx, 0, nz, nx, 0, nz, nx, 0, nz);
+    bucket.uv.push(u0, vBottom, u1, vBottom, u1, vTop, u0, vTop);
+    for (let i = 0; i < 4; i += 1) bucket.color.push(color[0], color[1], color[2]);
+    bucket.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+
+  for (const building of data.buildings || []) {
+    const polygon = building.p;
+    if (!Array.isArray(polygon) || polygon.length < 3) continue;
+    const bounds = polygonBounds(polygon);
+    const [cx, cz] = polygonCentroid(polygon);
+    let excluded = false;
+    for (const point of excludePoints) {
+      const dx = cx - point.x;
+      const dz = cz - point.z;
+      if (dx * dx + dz * dz < point.r * point.r) {
+        excluded = true;
+        break;
+      }
+    }
+    if (excluded) continue;
+
+    // посадка: ровная площадка = медиана высот под пятном (та же формула, что у рельефа).
+    // Основание стен = padY: дом не утопает в гору и не висит на пьедестале.
+    const pad = padByBuilding.get(building) || computeBuildingPad(terrain, polygon);
+    const baseY = pad.padY;
+    const padMin = Number.isFinite(pad.min) ? pad.min : baseY;
+    const padMax = Number.isFinite(pad.max) ? pad.max : baseY;
+    usedPads.push(pad);
+
+    // единая этажность: высота дома = f * FLOOR_HEIGHT
+    const floors = resolveFloors(building);
+    const height = floors * FLOOR_HEIGHT;
+    const topY = baseY + height;
+
+    // материал: дерево — только историческая малоэтажная застройка у Волги и старых улиц,
+    // а кварталы у 50-летия Победы и советские улицы — кирпич/панель/штукатурка (магазины, конторы)
+    let materialKey = building.m;
+    if (!WINDOW_STYLES[materialKey]) materialKey = 'brick';
+    const modern = isModernBuilding(building, cx, cz, spawn);
+    const historic = !modern && (streetMatches(streetLower(building), HISTORIC_STREETS) || nearWater(cx, cz, waterIndex, 340));
+    const woodRoll = noise01(cx, cz, 1) * 100;
+    if (historic && floors <= 3 && (materialKey === 'brick' || materialKey === 'plaster') && woodRoll < 46) {
+      materialKey = 'wood';
+      woodCount += 1;
+    }
+    const nearCenter = shopCenters.some((point) => point && Math.hypot(point.x - cx, point.z - cz) < 300);
+    // историческая застройка центра: часть кирпичных домов — оштукатуренные, чтобы работали цвета
+    if (!modern && floors <= 3 && materialKey === 'brick' && noise01(cx, cz, 11) < 0.45) {
+      materialKey = 'plaster';
+    }
+
+    const overrideKey = `${normalizeStreetKey(building.st)}|${String(building.hn || '').toLowerCase()}`;
+    const chosen = overrideChosen.get(overrideKey);
+    const addressOverride = facades?.buildings?.[overrideKey] && chosen && chosen.polygon === polygon ? facades.buildings[overrideKey] : null;
+    let coordinateOverride = null;
+    if (!addressOverride && Array.isArray(facades?.coordinateOverrides)) {
+      let bestDistance = Infinity;
+      for (const item of facades.coordinateOverrides) {
+        if (!item || !Number.isFinite(item.x) || !Number.isFinite(item.z)) continue;
+        const distance = Math.hypot(item.x - cx, item.z - cz);
+        const radius = Number(item.radius) || 14;
+        if (distance <= radius && distance < bestDistance) {
+          bestDistance = distance;
+          coordinateOverride = item;
+        }
+      }
+    }
+    const override = addressOverride || coordinateOverride;
+    if (override?.material && WINDOW_STYLES[override.material]) {
+      materialKey = override.material;
+    }
+    // витрины первого этажа: адресно включаются для пятиэтажек с магазинами (панорамы)
+    const shopGround = override?.shop === true
+      ? true
+      : (floors <= 3 && materialKey !== 'wood' && (modern || nearCenter));
+    if (shopGround) shopCount += 1;
+    const colorValue = hexToColor(override?.wall) || facadeColor(materialKey, modern, historic, cx, cz, streetLower(building), facades);
+
+    // полосы фасада: ground — ровно один этаж, upper — целое число этажей
+    const bands = [
+      { band: shopGround ? 'shop' : 'ground', from: baseY, to: baseY + FLOOR_HEIGHT, vTop: 1 },
+    ];
+    if (floors > 1) {
+      bands.push({ band: 'upper', from: baseY + FLOOR_HEIGHT, to: topY, vTop: floors - 1 });
+    }
+
+    // рёбра контура и развёртка: целое число тайлов по периметру,
+    // чтобы окна и двери не разрезались на углах дома
+    const edges = [];
+    let perimeterTotal = 0;
+    for (let i = 0; i < polygon.length; i += 1) {
+      const a = polygon[i];
+      const b = polygon[(i + 1) % polygon.length];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      edges.push({ a, b, length, from: perimeterTotal });
+      perimeterTotal += length;
+    }
+    const surveyed = Boolean(addressOverride?.frame);
+    const standard = !surveyed && (floors >= 4 || (materialKey === 'brick' && floors <= 3));
+    if (surveyed || standard) {
+      const profile = surveyed ? addressOverride : {
+        frame: 41 + floors, material: materialKey, wall: '#d8d6cf',
+        shop: shopGround, loggia: floors >= 5,
+      };
+      const key = surveyed ? overrideKey : [materialKey, floors, Number(shopGround)].join('-');
+      const longest = Math.max(...edges.map(e => e.length));
+      for (const edge of edges) {
+        if (edge.length < .05) continue;
+        const end = edge.length < 2.4 || (profile.loggia && edge.length < longest * .44);
+        const bucket = getBucket(surveyed ? 'pano' : 'typical', key + (end ? '-end' : ''));
+        bucket.profile ??= elevation(profile, floors, end);
+        bucket.profile.material.vertexColors = true;
+        const repeats = Math.max(1, Math.round(edge.length / bucket.profile.period));
+        const tint = surveyed ? [1,1,1] : colorValue;
+        pushWall(bucket, edge.a, edge.b, baseY, topY, 0, repeats, 0, 1, tint);
+        if (!surveyed || end) continue;
+        const dx = (edge.b[0]-edge.a[0])/edge.length;
+        const dz = (edge.b[1]-edge.a[1])/edge.length;
+        const at = (u, depth) => [edge.a[0]+dx*u-dz*depth,edge.a[1]+dz*u+dx*depth];
+        function slab(u, depth, y, width, height, thickness, color) {
+          const [x,z] = at(u,depth);
+          const matrix = new THREE.Matrix4().makeRotationY(-Math.atan2(dz,dx));
+          matrix.scale(new THREE.Vector3(width,height,thickness)).setPosition(x,y,z);
+          relief.push({matrix,color});
+        }
+        const bays = materialKey === 'wood' ? 4 : 6;
+        const bay = edge.length/(repeats*bays);
+        for (let j=0; j<repeats*bays; j++) {
+          const col = j%bays, u = bay*(j+.5);
+          if (profile.loggia && (col===1 || col===4)) {
+            const left=j*bay, right=left+bay;
+            pushWall(bucket,at(left,.72),at(right,.72),baseY+3,topY,j/bays,(j+1)/bays,1/floors,1,tint);
+            for (const sign of [-1,1]) slab(u+sign*bay*.5,.36,baseY+(height+3)/2,.095,height-3,.77,profile.wall);
+            for (let f=1; f<=floors; f++) slab(u,.39,baseY+3*f,bay+.19,.13,.86,'#aaa9a1');
+          }
+          if (profile.shop || col===2) {
+            slab(u,.33,baseY+2.55,bay,.115,.72,profile.trim||'#666764');
+          }
+          if (materialKey==='wood') for(let f=0;f<floors;f++) {
+            if(f || col!==2) slab(u,.075,baseY+3*f+.75,bay*.52,.085,.18,profile.trim||'#dbd9cd');
+          }
+        }
+      }
+    }
+    const tileCount = Math.max(1, Math.round(perimeterTotal / FACADE_TILE));
+    const uTile = perimeterTotal / tileCount;
+
+    for (const band of surveyed || standard ? [] : bands) {
+      const bucket = getBucket(band.band, materialKey);
+      for (const edge of edges) {
+        if (edge.length < 0.05) continue;
+        const u0 = 0;
+        const u1 = Math.max(1, Math.round(edge.length / uTile));
+        pushWall(bucket, edge.a, edge.b, band.from, band.to, u0, u1, 0, band.vTop, colorValue);
+      }
+    }
+
+    // «юбка» фундамента ниже цоколя: площадка ровная, но на стыке террас
+    // земля может быть чуть ниже — юбка закрывает щель под стеной
+    // цоколь — светлый камень, а не чёрная полоса
+    const foundationColor = [0.58, 0.56, 0.51];
+    const groundBucket = getBucket('ground', materialKey);
+    for (const edge of edges) {
+      if (edge.length < 0.05) continue;
+      const u0 = edge.from / uTile;
+      const u1 = (edge.from + edge.length) / uTile;
+      pushWall(
+        groundBucket,
+        edge.a,
+        edge.b,
+        baseY - FOUNDATION_DEPTH,
+        baseY,
+        u0,
+        u1,
+        (PLINTH_HEIGHT / FLOOR_HEIGHT) * 0.9,
+        0,
+        foundationColor,
+      );
+    }
+
+    // карнизная полоса: тонкий светлый пояс под крышей, читается как реальный карниз
+    for (const edge of edges) {
+      if (edge.length < 1.2) continue;
+      const dx = edge.b[0] - edge.a[0];
+      const dz = edge.b[1] - edge.a[1];
+      const len = Math.hypot(dx, dz) || 1;
+      const nx = -dz / len;
+      const nz = dx / len;
+      const off = 0.1;
+      const ax = edge.a[0] + nx * off;
+      const az = edge.a[1] + nz * off;
+      const bx = edge.b[0] + nx * off;
+      const bz = edge.b[1] + nz * off;
+      const y0 = topY - 0.3;
+      const y1 = topY;
+      const baseIndex = cornicePositions.length / 3;
+      cornicePositions.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az);
+      for (let k = 0; k < 4; k += 1) corniceNormals.push(nx, 0, nz);
+      corniceIndices.push(baseIndex, baseIndex + 1, baseIndex + 2, baseIndex, baseIndex + 2, baseIndex + 3);
+    }
+
+    // крыша: скатная для 1–3 этажей, плоская с парапетом — для 4+
+    const roofTint = hexToColor(override?.roof) || roofTints[Math.floor(noise01(cx, cz, 3) * roofTints.length) % roofTints.length];
+    const footprintArea = Math.abs(signedArea(polygon));
+    const complexRoof = polygon.length > 10 || footprintArea > 900;
+    if (floors <= 3 && !complexRoof && !override?.flat) {
+      const profile = materialKey === 'wood' || historic ? ROOF_HISTORIC : ROOF_LOW;
+      const eave = profile.eaveMin + noise01(cx, cz, 4) * (profile.eaveMax - profile.eaveMin);
+      if (addPitchedRoof(roofData, polygon, topY, roofTint, profile, eave)) pitchedCount += 1;
+      else addFlatRoof(roofData, polygon, topY, roofTint);
+    } else {
+      addFlatRoof(roofData, polygon, topY, roofTint);
+      flatCount += 1;
+    }
+
+    // padY — основание стен (для проверок посадки), padMin/padMax — разброс рельефа под пятном
+    colliders.push({ polygon, bounds, padY: baseY, padMin, padMax, floors });
+    buildingCount += 1;
+  }
+
+  const group = new THREE.Group();
+  if (relief.length) {
+    const details = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({roughness:.83}), relief.length);
+    details.name = 'panorama-balconies-and-eaves';
+    details.castShadow = details.receiveShadow = true;
+    relief.forEach(({matrix,color},i)=>{
+      details.setMatrixAt(i,matrix);
+      details.setColorAt(i,new THREE.Color(color));
+    });
+    group.add(details);
+  }
+  group.name = 'buildings';
+  if (cornicePositions.length > 0) {
+    const corniceGeometry = new THREE.BufferGeometry();
+    corniceGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cornicePositions, 3));
+    corniceGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(corniceNormals, 3));
+    corniceGeometry.setIndex(corniceIndices);
+    const corniceMaterial = new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.92, metalness: 0.02 });
+    const cornices = new THREE.Mesh(corniceGeometry, corniceMaterial);
+    cornices.name = 'cornices';
+    cornices.castShadow = false;
+    cornices.receiveShadow = true;
+    group.add(cornices);
+  }
+  let triangles = 0;
+  for (const [name, bucket] of buckets.entries()) {
+    if (bucket.position.length === 0) continue;
+    const [band, key] = name.split(':');
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(bucket.position, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(bucket.normal, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(bucket.uv, 2));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(bucket.color, 3));
+    geometry.setIndex(bucket.index);
+    geometry.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geometry, bucket.profile?.material ?? facade.materials[band][key]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = `buildings-${band}-${key}`;
+    group.add(mesh);
+    triangles += bucket.index.length / 3;
+  }
+  if (roofData.position.length > 0) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(roofData.position, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(roofData.normal, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(roofData.uv, 2));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(roofData.color, 3));
+    geometry.setIndex(roofData.index);
+    geometry.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geometry, facade.roofMaterial);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = 'roofs';
+    group.add(mesh);
+    triangles += roofData.index.length / 3;
+  }
+  return {
+    group,
+    colliders,
+    pads: usedPads,
+    stats: {
+      buildings: buildingCount,
+      wood: woodCount,
+      shops: shopCount,
+      pitchedRoofs: pitchedCount,
+      flatRoofs: flatCount,
+      pads: usedPads.length,
+      triangles,
+    },
+  };
+}
+
+/** Сетка коллайдеров для быстрого поиска зданий рядом. */
+export class ColliderGrid {
+  constructor(colliders, cellSize = 22) {
+    this.cellSize = cellSize;
+    this.cells = new Map();
+    for (const collider of colliders) {
+      const { minX, maxX, minZ, maxZ } = collider.bounds;
+      const x0 = Math.floor(minX / cellSize);
+      const x1 = Math.floor(maxX / cellSize);
+      const z0 = Math.floor(minZ / cellSize);
+      const z1 = Math.floor(maxZ / cellSize);
+      for (let x = x0; x <= x1; x += 1) {
+        for (let z = z0; z <= z1; z += 1) {
+          const key = `${x}:${z}`;
+          let list = this.cells.get(key);
+          if (!list) {
+            list = [];
+            this.cells.set(key, list);
+          }
+          list.push(collider);
+        }
+      }
+    }
+  }
+
+  query(x, z, radius) {
+    const result = [];
+    const x0 = Math.floor((x - radius) / this.cellSize);
+    const x1 = Math.floor((x + radius) / this.cellSize);
+    const z0 = Math.floor((z - radius) / this.cellSize);
+    const z1 = Math.floor((z + radius) / this.cellSize);
+    const seen = new Set();
+    for (let cx = x0; cx <= x1; cx += 1) {
+      for (let cz = z0; cz <= z1; cz += 1) {
+        const list = this.cells.get(`${cx}:${cz}`);
+        if (!list) continue;
+        for (const collider of list) {
+          if (seen.has(collider)) continue;
+          seen.add(collider);
+          result.push(collider);
+        }
+      }
+    }
+    return result;
+  }
+}

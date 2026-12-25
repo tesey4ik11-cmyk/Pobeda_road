@@ -1,0 +1,22 @@
+{
+  "note": "Улицы для детализации по панорамам: тип покрытия тротуаров, фонари, деревья, скамейки, клумбы. pattern — регулярное выражение по названию дороги в OSM.",
+  "streets": [
+    { "pattern": "соборная", "kind": "historic", "sidewalk": 2.4, "lampStep": 24, "treeStep": 12, "benchStep": 52 },
+    { "pattern": "ярославская", "kind": "historic", "sidewalk": 2.2, "lampStep": 26, "treeStep": 13, "benchStep": 60 },
+    { "pattern": "луначарского", "kind": "historic", "sidewalk": 2.2, "lampStep": 26, "treeStep": 13, "benchStep": 62 },
+    { "pattern": "шитова", "kind": "historic", "sidewalk": 2.0, "lampStep": 30, "treeStep": 14, "benchStep": 74 },
+    { "pattern": "крестовоздвиженская", "kind": "historic", "sidewalk": 2.2, "lampStep": 26, "treeStep": 13, "benchStep": 64 },
+    { "pattern": "ленина", "kind": "mixed", "sidewalk": 2.4, "lampStep": 26, "treeStep": 12, "benchStep": 50 },
+    { "pattern": "благовещенская", "kind": "historic", "sidewalk": 2.0, "lampStep": 28, "treeStep": 14, "benchStep": 70 },
+    { "pattern": "панина", "kind": "historic", "sidewalk": 2.0, "lampStep": 28, "treeStep": 15, "benchStep": 72 },
+    { "pattern": "волжская", "kind": "historic", "sidewalk": 2.2, "lampStep": 30, "treeStep": 12, "benchStep": 58 },
+    { "pattern": "толбухина", "kind": "historic", "sidewalk": 2.0, "lampStep": 28, "treeStep": 14, "benchStep": 70 },
+    { "pattern": "розы люксембург|люксембург", "kind": "mixed", "sidewalk": 2.4, "lampStep": 28, "treeStep": 13, "benchStep": 58 },
+    { "pattern": "дементьева", "kind": "modern", "sidewalk": 2.6, "lampStep": 30, "treeStep": 14, "benchStep": 76 },
+    { "pattern": "комсомольская", "kind": "modern", "sidewalk": 2.6, "lampStep": 28, "treeStep": 13, "benchStep": 66 },
+    { "pattern": "крупской", "kind": "modern", "sidewalk": 2.5, "lampStep": 30, "treeStep": 14, "benchStep": 78 },
+    { "pattern": "50-летия победы|проспект 50", "kind": "avenue", "sidewalk": 3.2, "lampStep": 26, "treeStep": 11, "benchStep": 40, "bollards": true },
+    { "pattern": "ушакова", "kind": "avenue", "sidewalk": 2.8, "lampStep": 28, "treeStep": 11, "benchStep": 44 },
+    { "pattern": "юбилейная", "kind": "avenue", "sidewalk": 3.0, "lampStep": 26, "treeStep": 12, "benchStep": 42 }
+  ]
+}

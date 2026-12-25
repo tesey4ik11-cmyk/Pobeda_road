@@ -1,0 +1,539 @@
+{
+  "street": "улица Моторостроителей",
+  "note": "Параметры детализации улицы по панорамам Яндекс.Карт (613–620, 686–693). chainage — расстояние вдоль осевой линии от северного конца улицы (у пр. 50-летия Победы), м.",
+  "sections": [
+    {
+      "kind": "asphalt",
+      "from": 0,
+      "to": 348,
+      "halfWidth": 4.6,
+      "sidewalk": 2.4,
+      "verge": 6,
+      "parking": 2.2
+    },
+    {
+      "kind": "plaza",
+      "from": 386,
+      "to": 402,
+      "halfWidth": 8,
+      "lawn": 6
+    },
+    {
+      "kind": "promenade",
+      "from": 402,
+      "to": 790,
+      "halfWidth": 7,
+      "lawn": 8.5
+    },
+    {
+      "kind": "asphalt",
+      "from": 790,
+      "to": 960,
+      "halfWidth": 4.8,
+      "sidewalk": 2.5,
+      "verge": 6.5,
+      "parking": 2.2
+    }
+  ],
+  "arch": {
+    "s": 742,
+    "width": 15.6,
+    "height": 7.4,
+    "text": "С ДНЁМ ВЕЛИКОЙ ПОБЕДЫ!",
+    "clearance": "3,0"
+  },
+  "crossings": [
+    392,
+    736
+  ],
+  "props": {
+    "bollardStep": 3.2,
+    "benchStep": 14,
+    "lampStep": 26,
+    "treeStep": 9.5,
+    "bannerStep": 26,
+    "garlandStep": 46
+  },
+  "buildings": {
+    "41": {
+      "kind": "panel5",
+      "wall": "#ded4b8",
+      "roof": "#555550"
+    },
+    "43": {
+      "kind": "panel5",
+      "wall": "#e2d8b8",
+      "roof": "#555550"
+    },
+    "45": {
+      "kind": "panel5",
+      "wall": "#d8ceac",
+      "roof": "#555550"
+    },
+    "46": {
+      "kind": "panel9",
+      "wall": "#cfc9bd",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed"
+    },
+    "47": {
+      "kind": "panel5",
+      "wall": "#e4dcc2",
+      "roof": "#555550"
+    },
+    "48": {
+      "kind": "panel5",
+      "wall": "#dcd2b2",
+      "roof": "#555550"
+    },
+    "49": {
+      "kind": "panel9",
+      "wall": "#d2ccc0",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed"
+    },
+    "50": {
+      "kind": "panel5",
+      "wall": "#ded6b8",
+      "roof": "#555550"
+    },
+    "51": {
+      "kind": "panel9",
+      "wall": "#cdc7bb",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed"
+    },
+    "52": {
+      "kind": "panel9",
+      "wall": "#d4cec2",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed"
+    },
+    "53": {
+      "kind": "panel5",
+      "wall": "#e0d6b6",
+      "roof": "#555550"
+    },
+    "54": {
+      "kind": "shop2",
+      "wall": "#b07850",
+      "roof": "#5a5a52",
+      "shopBand": true,
+      "material": "brick"
+    },
+    "55": {
+      "kind": "panel5",
+      "wall": "#dcd2b4",
+      "roof": "#555550"
+    },
+    "56": {
+      "kind": "panel5",
+      "wall": "#d8d2c0",
+      "roof": "#555550",
+      "shopBand": true
+    },
+    "57": {
+      "kind": "panel9",
+      "wall": "#d6c69a",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed",
+      "shopBand": true
+    },
+    "58": {
+      "kind": "panel5",
+      "wall": "#ded2a8",
+      "roof": "#555550"
+    },
+    "59": {
+      "kind": "panel5",
+      "wall": "#d9cfae",
+      "roof": "#555550",
+      "shopBand": true
+    },
+    "60": {
+      "kind": "shop2",
+      "wall": "#b06a4e",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "61": {
+      "kind": "panel5",
+      "wall": "#cfcbc0",
+      "roof": "#555550"
+    },
+    "63": {
+      "kind": "shop1",
+      "wall": "#d8d6d0",
+      "roof": "#a8332a",
+      "signBand": "#7a2e2a",
+      "big": true,
+      "material": "plaster"
+    },
+    "64": {
+      "kind": "panel5",
+      "wall": "#e0d8bc",
+      "roof": "#555550"
+    },
+    "66": {
+      "kind": "shop2",
+      "wall": "#c8bfae",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "67": {
+      "kind": "panel9",
+      "wall": "#cfc9bd",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed"
+    },
+    "69": {
+      "kind": "panel5",
+      "wall": "#ded4b8",
+      "roof": "#555550"
+    },
+    "70": {
+      "kind": "panel5",
+      "wall": "#d6ceb2",
+      "roof": "#555550"
+    },
+    "71": {
+      "kind": "shop2",
+      "wall": "#c8b88a",
+      "roof": "#5a5a52",
+      "shopBand": true
+    },
+    "74": {
+      "kind": "shop2",
+      "wall": "#d8cfa8",
+      "roof": "#5a5a52",
+      "shopBand": true
+    },
+    "53а": {
+      "kind": "shop2",
+      "wall": "#c8834a",
+      "roof": "#5a5a52"
+    },
+    "53б": {
+      "kind": "shop2",
+      "wall": "#c8834a",
+      "roof": "#5a5a52",
+      "shopBand": true
+    },
+    "54а": {
+      "kind": "shop2",
+      "wall": "#d9dcd4",
+      "roof": "#3f6b4a",
+      "shopBand": true,
+      "material": "plaster"
+    },
+    "56а": {
+      "kind": "shop1",
+      "wall": "#e8e6df",
+      "roof": "#6a6a62",
+      "signBand": "#c8102e",
+      "material": "plaster"
+    },
+    "57а": {
+      "kind": "shop2",
+      "wall": "#c8c4bc",
+      "roof": "#5a5a52",
+      "signBand": "#2f4a6a",
+      "shopBand": true,
+      "material": "panel"
+    },
+    "63а": {
+      "kind": "shop2",
+      "wall": "#e0ddd4",
+      "roof": "#a8332a",
+      "signBand": "#e4002b",
+      "shopBand": true,
+      "material": "plaster"
+    },
+    "63б": {
+      "kind": "shop1",
+      "wall": "#cfc8bc",
+      "roof": "#5a5a52",
+      "signBand": "#101010",
+      "shopBand": true,
+      "material": "plaster"
+    },
+    "67а": {
+      "kind": "shop2",
+      "wall": "#9c4a3a",
+      "roof": "#5a5a52"
+    },
+    "69б": {
+      "kind": "panel5",
+      "wall": "#d8d0b4",
+      "roof": "#555550"
+    },
+    "70а": {
+      "kind": "shop2",
+      "wall": "#b8b4a8",
+      "roof": "#5a5a52"
+    }
+  },
+  "shops": [
+    {
+      "addr": "58",
+      "name": "МЕГАФОН",
+      "bg": "#00a859",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "56",
+      "name": "ГАРМОНИЯ",
+      "bg": "#2f7a4a",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "56а",
+      "name": "МАГНИТ",
+      "bg": "#c8102e",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "63",
+      "name": "УЛЫБКА РАДУГИ",
+      "bg": "#e30613",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "63",
+      "name": "ЮГ",
+      "bg": "#1f4a7a",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "63а",
+      "name": "ПЯТЁРОЧКА",
+      "bg": "#e4002b",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "63а",
+      "name": "МАГИЯ ЦВЕТОВ",
+      "bg": "#2f5a3a",
+      "fg": "#f5efe0"
+    },
+    {
+      "addr": "63б",
+      "name": "БИЛАЙН",
+      "bg": "#101010",
+      "fg": "#ffd200"
+    },
+    {
+      "addr": "63б",
+      "name": "ЕИРЦ",
+      "bg": "#1f4a7a",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "57а",
+      "name": "РУСЬМЕБЕЛЬ",
+      "bg": "#2f4a6a",
+      "fg": "#f0e6d2"
+    },
+    {
+      "addr": "57а",
+      "name": "ДИКСИ",
+      "bg": "#8d512d",
+      "fg": "#f4efe2"
+    },
+    {
+      "addr": "57а",
+      "name": "SOLO",
+      "bg": "#22282c",
+      "fg": "#f0e6d2"
+    },
+    {
+      "addr": "57",
+      "name": "585 ЗОЛОТОЙ",
+      "bg": "#c90104",
+      "fg": "#f7d77a"
+    },
+    {
+      "addr": "57",
+      "name": "ЛОМБАРД",
+      "bg": "#22281f",
+      "fg": "#e8dcc2"
+    },
+    {
+      "addr": "53б",
+      "name": "ДНС",
+      "bg": "#f2c200",
+      "fg": "#003a70"
+    },
+    {
+      "addr": "53б",
+      "name": "ЗОРМАК",
+      "bg": "#8a1414",
+      "fg": "#f7e6cf"
+    },
+    {
+      "addr": "53б",
+      "name": "МАГНИТ",
+      "bg": "#e30613",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "53б",
+      "name": "7Я",
+      "bg": "#2f4a3a",
+      "fg": "#ffffff"
+    },
+    {
+      "addr": "59",
+      "name": "АПТЕКА",
+      "bg": "#c8102e",
+      "fg": "#ffffff"
+    }
+  ],
+  "kiosks": [
+    {
+      "s": 388,
+      "side": -1,
+      "offset": 14,
+      "name": "ШАУРМА",
+      "bg": "#263a55",
+      "fg": "#ffffff",
+      "width": 4.6,
+      "depth": 3.2,
+      "kind": "kiosk"
+    },
+    {
+      "s": 846,
+      "side": -1,
+      "offset": 13.5,
+      "name": "ЯРОСЛАВСКИЙ БРОЙЛЕР",
+      "bg": "#8a2f2f",
+      "fg": "#f7e6cf",
+      "width": 6.4,
+      "depth": 4.2,
+      "kind": "kiosk"
+    },
+    {
+      "s": 878,
+      "side": 1,
+      "offset": 12,
+      "name": "ЗАПЧАСТИ",
+      "bg": "#4a5a6a",
+      "fg": "#f0f0f0",
+      "width": 6,
+      "depth": 3.8,
+      "kind": "kiosk"
+    },
+    {
+      "s": 892,
+      "side": 1,
+      "offset": 12.5,
+      "name": "1000 МЕЛОЧЕЙ",
+      "bg": "#0a4bae",
+      "fg": "#ffffff",
+      "width": 6,
+      "depth": 3.8,
+      "kind": "kiosk"
+    }
+  ],
+  "parkedCars": [
+    {
+      "s": 420,
+      "side": -1,
+      "offset": 6.9,
+      "angle": 0.1,
+      "color": "#b8bcc0"
+    },
+    {
+      "s": 432,
+      "side": -1,
+      "offset": 6.9,
+      "angle": -0.05,
+      "color": "#3a4a5a"
+    },
+    {
+      "s": 447,
+      "side": -1,
+      "offset": 6.9,
+      "angle": 0.08,
+      "color": "#7a2f2f"
+    },
+    {
+      "s": 600,
+      "side": -1,
+      "offset": 7.2,
+      "angle": 0.02,
+      "color": "#cfcfcf"
+    },
+    {
+      "s": 614,
+      "side": -1,
+      "offset": 7.2,
+      "angle": -0.03,
+      "color": "#2f4a3a"
+    },
+    {
+      "s": 632,
+      "side": -1,
+      "offset": 7.2,
+      "angle": 0.05,
+      "color": "#8a8f92"
+    },
+    {
+      "s": 812,
+      "side": -1,
+      "offset": 6.3,
+      "angle": 0.03,
+      "color": "#b0602f"
+    },
+    {
+      "s": 858,
+      "side": -1,
+      "offset": 6.3,
+      "angle": -0.02,
+      "color": "#e8e8e2"
+    },
+    {
+      "s": 902,
+      "side": 1,
+      "offset": 6.3,
+      "angle": 0.04,
+      "color": "#4a5a7a"
+    }
+  ],
+  "extraBuildings": [
+    {
+      "x": -756.3,
+      "z": 282.8,
+      "radius": 22,
+      "kind": "panel9",
+      "wall": "#cfc9bd",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed"
+    },
+    {
+      "x": -640.1,
+      "z": 97.4,
+      "radius": 20,
+      "kind": "panel9",
+      "wall": "#cdc7bb",
+      "roof": "#4d4d4d",
+      "ornament": "#c8541f",
+      "balconies": "glazed"
+    },
+    {
+      "x": -1085.5,
+      "z": 590.6,
+      "radius": 20,
+      "kind": "panel5",
+      "wall": "#d6ceb2",
+      "roof": "#555550"
+    }
+  ]
+}

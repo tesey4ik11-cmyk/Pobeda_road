@@ -1,0 +1,1255 @@
+{
+  "streetPalettes": {
+    "ленина": [
+      "#c9a05a",
+      "#e8dcc0",
+      "#b5724f",
+      "#9fae8b",
+      "#a9bcc4",
+      "#9c5a44"
+    ],
+    "ромaновская": [
+      "#b5724f",
+      "#d8c9a8",
+      "#9c5a44",
+      "#c9a05a",
+      "#e8dcc0"
+    ],
+    "романовская": [
+      "#b5724f",
+      "#d8c9a8",
+      "#9c5a44",
+      "#c9a05a",
+      "#e8dcc0"
+    ],
+    "соборная": [
+      "#8a5a45",
+      "#c9a05a",
+      "#e8dcc0",
+      "#5d7a86",
+      "#9fae8b"
+    ],
+    "успенская": [
+      "#c9a05a",
+      "#e8dcc0",
+      "#b5724f",
+      "#a9bcc4"
+    ],
+    "крестовоздвиженская": [
+      "#c9a05a",
+      "#9c5a44",
+      "#e8dcc0",
+      "#b5724f"
+    ],
+    "луначарского": [
+      "#e8dcc0",
+      "#b5724f",
+      "#9fae8b",
+      "#c9a05a"
+    ],
+    "шитова": [
+      "#9c5a44",
+      "#c9a05a",
+      "#e8dcc0",
+      "#7a5a3a"
+    ],
+    "донская": [
+      "#c9a05a",
+      "#b5724f",
+      "#9fae8b",
+      "#e8dcc0"
+    ],
+    "благовещенская": [
+      "#e8dcc0",
+      "#c9a05a",
+      "#9fae8b",
+      "#a9bcc4"
+    ],
+    "волжская": [
+      "#9fae8b",
+      "#c9a05a",
+      "#e8dcc0",
+      "#5d7a86"
+    ],
+    "панина": [
+      "#c9a05a",
+      "#b5724f",
+      "#e8dcc0"
+    ],
+    "толбухина": [
+      "#e8dcc0",
+      "#a9bcc4",
+      "#c9a05a",
+      "#9c5a44"
+    ],
+    "крупской": [
+      "#c9a05a",
+      "#e8dcc0",
+      "#9fae8b"
+    ],
+    "моторостроителей": [
+      "#d8c9a8",
+      "#b9b3a4",
+      "#c9a05a"
+    ],
+    "50-летия победы": [
+      "#d8c9a8",
+      "#b9b3a4",
+      "#c9a05a",
+      "#a86a50"
+    ]
+  },
+  "buildings": {
+    "соборная|2": {
+      "wall": "#e8e4d8",
+      "roof": "#3f6b4a",
+      "material": "plaster"
+    },
+    "соборная|5": {
+      "wall": "#9c4a3a",
+      "roof": "#3a5a7a",
+      "material": "brick"
+    },
+    "соборная|5а": {
+      "wall": "#9c4a3a",
+      "roof": "#3a5a7a",
+      "material": "brick"
+    },
+    "соборная|33а": {
+      "wall": "#7a6a5a",
+      "roof": "#8a6a58",
+      "material": "wood"
+    },
+    "соборная|35": {
+      "wall": "#d8d8b8",
+      "roof": "#2f5f3a",
+      "material": "plaster"
+    },
+    "соборная|37": {
+      "wall": "#b4b0a4",
+      "roof": "#3f5a3f",
+      "material": "plaster"
+    },
+    "соборная|40": {
+      "wall": "#9aa0a6",
+      "roof": "#7a5a4a",
+      "material": "plaster",
+      "frame": 623,
+      "shop": true,
+      "shopName": "СЕРДОЛИК"
+    },
+    "соборная|41": {
+      "wall": "#9a9a92",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "соборная|49": {
+      "wall": "#a09897",
+      "roof": "#6a6a70",
+      "material": "brick",
+      "frame": 623,
+      "shop": false,
+      "trim": "#be633f"
+    },
+    "соборная|50": {
+      "wall": "#e8e6dc",
+      "roof": "#2f5f3a",
+      "material": "plaster"
+    },
+    "соборная|51а": {
+      "wall": "#7a9ab0",
+      "roof": "#3a5a6a",
+      "material": "wood"
+    },
+    "соборная|53б": {
+      "wall": "#b05a3a",
+      "roof": "#2f4f6a",
+      "material": "brick"
+    },
+    "соборная|54": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "plaster"
+    },
+    "соборная|56": {
+      "wall": "#8a9a7a",
+      "roof": "#2f5f3a",
+      "material": "wood"
+    },
+    "соборная|56а": {
+      "wall": "#e8e2d4",
+      "roof": "#3f6b4a",
+      "material": "plaster"
+    },
+    "соборная|57": {
+      "wall": "#a8503a",
+      "roof": "#2f4f6a",
+      "material": "brick"
+    },
+    "соборная|57а": {
+      "wall": "#d8c98a",
+      "roof": "#2f5f3a",
+      "material": "plaster"
+    },
+    "соборная|63": {
+      "wall": "#86533a",
+      "roof": "#7c8fb6",
+      "material": "brick",
+      "frame": 622,
+      "shop": false
+    },
+    "соборная|63а": {
+      "wall": "#a8503a",
+      "roof": "#2f4f6a",
+      "material": "brick"
+    },
+    "соборная|12": {
+      "wall": "#e8e4d8",
+      "roof": "#3f6b4a",
+      "material": "plaster"
+    },
+    "моторостроителей|41": {
+      "wall": "#ded4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|42а": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|44а": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|46а": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|49": {
+      "wall": "#bfbcb1",
+      "roof": "#4d4d4d",
+      "material": "panel",
+      "frame": 619,
+      "shop": false
+    },
+    "моторостроителей|51а": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|53а": {
+      "wall": "#c8834a",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|53б": {
+      "wall": "#c8834a",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|54": {
+      "wall": "#b07850",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|54а": {
+      "wall": "#d9dcd4",
+      "roof": "#3f6b4a",
+      "material": "plaster"
+    },
+    "моторостроителей|56": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "brick",
+      "shop": false,
+      "frame": 615
+    },
+    "моторостроителей|56а": {
+      "wall": "#e8e6df",
+      "roof": "#6a6a62",
+      "material": "plaster"
+    },
+    "моторостроителей|57": {
+      "wall": "#d6c69a",
+      "roof": "#4d4d4d",
+      "material": "panel",
+      "shop": true
+    },
+    "моторостроителей|57а": {
+      "wall": "#c8c4bc",
+      "roof": "#5a5a52",
+      "material": "panel"
+    },
+    "моторостроителей|63": {
+      "wall": "#d8d6d0",
+      "roof": "#a8332a",
+      "material": "plaster"
+    },
+    "моторостроителей|63а": {
+      "wall": "#e0ddd4",
+      "roof": "#a8332a",
+      "material": "plaster"
+    },
+    "моторостроителей|8": {
+      "wall": "#d8d2bc",
+      "roof": "#5a5a52",
+      "material": "panel"
+    },
+    "моторостроителей|8а": {
+      "wall": "#c8b88a",
+      "roof": "#5a5a52",
+      "material": "panel"
+    },
+    "моторостроителей|8б": {
+      "wall": "#d8cfa8",
+      "roof": "#5a5a52",
+      "material": "panel"
+    },
+    "моторостроителей|7а": {
+      "wall": "#e8e0c8",
+      "roof": "#5a5a52",
+      "material": "panel"
+    },
+    "моторостроителей|39": {
+      "wall": "#d8c98a",
+      "roof": "#5a5a52",
+      "material": "panel"
+    },
+    "моторостроителей|40": {
+      "wall": "#d8cfa8",
+      "roof": "#5a5a52",
+      "material": "panel"
+    },
+    "петра шитова|31": {
+      "wall": "#7a8a6a",
+      "roof": "#3f6b4a",
+      "material": "wood"
+    },
+    "петра шитова|33": {
+      "wall": "#1ca1a1",
+      "roof": "#555550",
+      "material": "wood",
+      "frame": 646,
+      "shop": false,
+      "trim": "#f7f4df"
+    },
+    "петра шитова|37": {
+      "wall": "#6a4a32",
+      "roof": "#4a4a46",
+      "material": "wood"
+    },
+    "петра шитова|40": {
+      "wall": "#e8e4d8",
+      "roof": "#555550",
+      "material": "plaster"
+    },
+    "петра шитова|42": {
+      "wall": "#3a3a38",
+      "roof": "#555550",
+      "material": "wood",
+      "frame": 648,
+      "shop": false
+    },
+    "петра шитова|44": {
+      "wall": "#d8b88a",
+      "roof": "#7a3a2a",
+      "material": "plaster"
+    },
+    "петра шитова|48": {
+      "wall": "#5a4a3a",
+      "roof": "#4a4a46",
+      "material": "wood",
+      "frame": 647,
+      "shop": false
+    },
+    "петра шитова|51": {
+      "wall": "#c8b878",
+      "roof": "#7a3a2a",
+      "material": "plaster"
+    },
+    "петра шитова|53": {
+      "wall": "#9c4a34",
+      "roof": "#7a3a2a",
+      "material": "brick"
+    },
+    "петра шитова|54": {
+      "wall": "#a05a4a",
+      "roof": "#863a32",
+      "material": "wood",
+      "frame": 645,
+      "shop": false
+    },
+    "петра шитова|56а": {
+      "wall": "#d8d4c8",
+      "roof": "#2f5f3a",
+      "material": "plaster"
+    },
+    "петра шитова|58а": {
+      "wall": "#5b584c",
+      "roof": "#555550",
+      "material": "wood",
+      "frame": 643,
+      "shop": false
+    },
+    "петра шитова|59": {
+      "wall": "#7a5a42",
+      "roof": "#555550",
+      "material": "wood",
+      "frame": 646,
+      "shop": false
+    },
+    "петра шитова|62": {
+      "wall": "#ababa3",
+      "roof": "#4a4a46",
+      "material": "plaster",
+      "frame": 642,
+      "shop": false
+    },
+    "петра шитова|66": {
+      "wall": "#5a4030",
+      "roof": "#555550",
+      "material": "wood"
+    },
+    "петра шитова|69": {
+      "wall": "#c9b98a",
+      "roof": "#555550",
+      "material": "plaster",
+      "frame": 643,
+      "shop": false
+    },
+    "комсомольская|12": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|14": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|36": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|38": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|38а": {
+      "wall": "#9a9384",
+      "roof": "#555550",
+      "material": "brick",
+      "frame": 636,
+      "shop": false
+    },
+    "комсомольская|40": {
+      "wall": "#b79597",
+      "roof": "#6a5a4a",
+      "material": "plaster",
+      "frame": 636,
+      "shop": false
+    },
+    "комсомольская|42": {
+      "wall": "#ad7b7e",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "комсомольская|46": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|48": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|50": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|52": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|54": {
+      "wall": "#b2b0a5",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|56": {
+      "wall": "#b2b0a5",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|57": {
+      "wall": "#a8a8a4",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|58": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|59": {
+      "wall": "#a8a8a4",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|61": {
+      "wall": "#7a9a8a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|63": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|65": {
+      "wall": "#c9b96f",
+      "roof": "#555550",
+      "material": "panel",
+      "frame": 681,
+      "shop": false,
+      "loggia": true,
+      "endWall": "#a8bd6b"
+    },
+    "комсомольская|66": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|67": {
+      "wall": "#c7b98a",
+      "roof": "#555550",
+      "material": "panel",
+      "frame": 681,
+      "shop": false,
+      "loggia": true,
+      "endWall": "#b9a2a3",
+      "plinth": "#4f9a94"
+    },
+    "комсомольская|68": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|69": {
+      "wall": "#b98a8c",
+      "roof": "#6a6a66",
+      "material": "brick"
+    },
+    "комсомольская|70": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|71": {
+      "wall": "#c0aa7a",
+      "roof": "#6a5a4a",
+      "material": "brick",
+      "frame": 683,
+      "shop": false,
+      "loggia": true,
+      "trim": "#adbcc8",
+      "plinth": "#deded2"
+    },
+    "комсомольская|72": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|73": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|74": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|75": {
+      "wall": "#e2d8b8",
+      "roof": "#6a5a4a",
+      "material": "plaster"
+    },
+    "комсомольская|76": {
+      "wall": "#a45a3a",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "комсомольская|77": {
+      "wall": "#b98a8c",
+      "roof": "#6a6a66",
+      "material": "brick"
+    },
+    "комсомольская|80": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "соборная|65": {
+      "wall": "#a8503a",
+      "roof": "#2f4f6a",
+      "material": "brick"
+    },
+    "соборная|69": {
+      "wall": "#a8503a",
+      "roof": "#2f4f6a",
+      "material": "brick"
+    },
+    "соборная|33": {
+      "wall": "#d8d8b8",
+      "roof": "#2f5f3a",
+      "material": "plaster"
+    },
+    "петра шитова|14": {
+      "wall": "#7a8a5a",
+      "roof": "#2f5f3a",
+      "material": "wood"
+    },
+    "петра шитова|16": {
+      "wall": "#5a5834",
+      "roof": "#3f6b4a",
+      "material": "wood",
+      "frame": 660,
+      "shop": false
+    },
+    "петра шитова|17а": {
+      "wall": "#9a9a92",
+      "roof": "#7a3a2a",
+      "material": "plaster",
+      "frame": 658,
+      "shop": false
+    },
+    "петра шитова|18": {
+      "wall": "#b8a34e",
+      "roof": "#3f6b4a",
+      "material": "wood",
+      "frame": 658,
+      "shop": false
+    },
+    "петра шитова|19": {
+      "wall": "#6f8a68",
+      "roof": "#555550",
+      "material": "wood",
+      "frame": 657,
+      "shop": false
+    },
+    "петра шитова|21/20": {
+      "wall": "#4a3524",
+      "roof": "#4a4a46",
+      "material": "wood"
+    },
+    "петра шитова|22/32": {
+      "wall": "#c87a52",
+      "roof": "#555550",
+      "material": "plaster"
+    },
+    "петра шитова|23/32": {
+      "wall": "#d89a6a",
+      "roof": "#555550",
+      "material": "plaster"
+    },
+    "петра шитова|25": {
+      "wall": "#7a9ab0",
+      "roof": "#3f6b4a",
+      "material": "wood"
+    },
+    "петра шитова|26": {
+      "wall": "#4a433b",
+      "roof": "#4a4a46",
+      "material": "wood",
+      "frame": 655,
+      "shop": false
+    },
+    "петра шитова|28/33": {
+      "wall": "#d8a8a8",
+      "roof": "#2f4f6a",
+      "material": "plaster"
+    },
+    "петра шитова|34а": {
+      "wall": "#e0dcd2",
+      "roof": "#4a4a46",
+      "material": "plaster"
+    },
+    "петра шитова|36": {
+      "wall": "#b06a58",
+      "roof": "#44614d",
+      "material": "wood",
+      "frame": 650,
+      "shop": false
+    },
+    "петра шитова|38": {
+      "wall": "#a06142",
+      "roof": "#555550",
+      "material": "wood",
+      "frame": 649,
+      "shop": false
+    },
+    "петра шитова|47": {
+      "wall": "#9a9a8e",
+      "roof": "#53657b",
+      "material": "plaster",
+      "frame": 649,
+      "shop": false
+    },
+    "розы люксембург|2": {
+      "wall": "#9c4a3a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|5": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|6": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|9": {
+      "wall": "#a8a8a4",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|18": {
+      "wall": "#d8c98a",
+      "roof": "#7a3a2a",
+      "material": "plaster"
+    },
+    "розы люксембург|19": {
+      "wall": "#7a8a5a",
+      "roof": "#2f5f3a",
+      "material": "wood"
+    },
+    "розы люксембург|21": {
+      "wall": "#d8c98a",
+      "roof": "#7a3a2a",
+      "material": "plaster"
+    },
+    "розы люксембург|23": {
+      "wall": "#9c4a3a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|27": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|29": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|31": {
+      "wall": "#a8a8a4",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|34/2": {
+      "wall": "#4a7a4a",
+      "roof": "#555550",
+      "material": "metal"
+    },
+    "розы люксембург|44": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|46": {
+      "wall": "#b08a3e",
+      "roof": "#b9bcb4",
+      "material": "brick",
+      "frame": 666,
+      "shop": false,
+      "plinth": "#4a4a45"
+    },
+    "розы люксембург|47": {
+      "wall": "#d8c98a",
+      "roof": "#7a3a2a",
+      "material": "plaster"
+    },
+    "розы люксембург|49": {
+      "wall": "#9c5a44",
+      "roof": "#555550",
+      "material": "brick"
+    },
+    "розы люксембург|50": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|5а": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|5б": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|5в": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|33а": {
+      "wall": "#e8e4d8",
+      "roof": "#7a3a2a",
+      "material": "plaster"
+    },
+    "50-летия победы|35": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|37": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|39": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|41": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|43": {
+      "wall": "#c8b88a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|45": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|47": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|49": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|51": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|53": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|55": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|57": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|59": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|61": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|63": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|65": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|67": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|69": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|71": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|73": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|75": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|77": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|79": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|81": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|83": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|85": {
+      "wall": "#b8b4a8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|87": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "50-летия победы|89": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|22/32": {
+      "wall": "#d8cfa8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "комсомольская|56а": {
+      "wall": "#d8908a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "дементьева|5": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "дементьева|14а": {
+      "wall": "#96543c",
+      "roof": "#9a9a98",
+      "material": "brick",
+      "frame": 676,
+      "shop": true
+    },
+    "дементьева|20": {
+      "wall": "#b3ada0",
+      "roof": "#555550",
+      "material": "panel",
+      "frame": 675,
+      "shop": true,
+      "loggia": true,
+      "trim": "#327557",
+      "plinth": "#3f4a3f"
+    },
+    "дементьева|24": {
+      "wall": "#c8c4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "дементьева|26": {
+      "wall": "#dfe8ee",
+      "roof": "#2f5a8a",
+      "material": "metal"
+    },
+    "комсомольская|57а": {
+      "wall": "#9c8a6a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "розы люксембург|51": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|43": {
+      "wall": "#e2d8b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|45": {
+      "wall": "#d8ceac",
+      "roof": "#555550",
+      "material": "panel",
+      "frame": 619,
+      "shop": false
+    },
+    "моторостроителей|47": {
+      "wall": "#e4dcc2",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|48": {
+      "wall": "#dcd2b2",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|50": {
+      "wall": "#ded6b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|52": {
+      "wall": "#d4cec2",
+      "roof": "#4d4d4d",
+      "material": "panel"
+    },
+    "моторостроителей|55": {
+      "wall": "#dcd2b4",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|58": {
+      "wall": "#ded2a8",
+      "roof": "#555550",
+      "material": "panel",
+      "shop": true
+    },
+    "моторостроителей|59": {
+      "wall": "#d9cfae",
+      "roof": "#555550",
+      "material": "panel",
+      "shop": true
+    },
+    "моторостроителей|61": {
+      "wall": "#cfcbc0",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|64": {
+      "wall": "#e0d8bc",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|66": {
+      "wall": "#c8bfae",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|67": {
+      "wall": "#cfc9bd",
+      "roof": "#4d4d4d",
+      "material": "panel"
+    },
+    "моторостроителей|67а": {
+      "wall": "#9c4a3a",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|69": {
+      "wall": "#ded4b8",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|69а": {
+      "wall": "#d8c98a",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|70": {
+      "wall": "#d6ceb2",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|70а": {
+      "wall": "#b8b4a8",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|71": {
+      "wall": "#c8b88a",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|74": {
+      "wall": "#d8cfa8",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|46": {
+      "wall": "#cfc9bd",
+      "roof": "#4d4d4d",
+      "material": "panel"
+    },
+    "моторостроителей|51": {
+      "wall": "#c8bfae",
+      "roof": "#4d4d4d",
+      "material": "brick"
+    },
+    "моторостроителей|53": {
+      "wall": "#e0d6b6",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "моторостроителей|60": {
+      "wall": "#b06a4e",
+      "roof": "#5a5a52",
+      "material": "brick"
+    },
+    "моторостроителей|63б": {
+      "wall": "#cfc8bc",
+      "roof": "#5a5a52",
+      "material": "plaster"
+    },
+    "моторостроителей|69б": {
+      "wall": "#d8d0b4",
+      "roof": "#555550",
+      "material": "panel"
+    },
+    "соборная|13а": {
+      "wall": "#5a7aa8",
+      "roof": "#5c6168",
+      "material": "metal"
+    },
+    "соборная|43": {
+      "wall": "#8a4a34",
+      "roof": "#8294b5",
+      "material": "brick",
+      "frame": 624,
+      "shop": false
+    },
+    "комсомольская|65а": {
+      "wall": "#e3e3df",
+      "roof": "#5a5a55",
+      "material": "panel",
+      "frame": 681,
+      "shop": true,
+      "shopName": "МАГНИТ",
+      "trim": "#bc2328",
+      "flat": true
+    },
+    "дементьева|22": {
+      "wall": "#a9b6c4",
+      "roof": "#555550",
+      "material": "panel",
+      "frame": 674,
+      "shop": false,
+      "loggia": true,
+      "endWall": "#abc1ce"
+    },
+    "дементьева|17а": {
+      "wall": "#b06a4e",
+      "roof": "#5a5a52",
+      "material": "brick",
+      "frame": 675,
+      "shop": false,
+      "trim": "#e3ded3",
+      "plinth": "#8a5a44"
+    },
+    "дементьева|6": {
+      "wall": "#a9a89b",
+      "roof": "#555550",
+      "material": "panel",
+      "frame": 678,
+      "shop": false,
+      "loggia": true,
+      "plinth": "#3f6b47"
+    },
+    "дементьева|21": {
+      "wall": "#8d5138",
+      "roof": "#555550",
+      "material": "brick"
+    },
+    "комсомольская|36а": {
+      "wall": "#a35a32",
+      "roof": "#5a5a52",
+      "material": "brick",
+      "frame": 638,
+      "shop": false
+    },
+    "петра шитова|73": {
+      "frame": 641,
+      "wall": "#8a8a86",
+      "material": "plaster",
+      "shop": false
+    },
+    "петра шитова|56": {
+      "frame": 644,
+      "wall": "#8a4a3a",
+      "material": "brick",
+      "shop": false
+    },
+    "петра шитова|61": {
+      "frame": 645,
+      "wall": "#8a8574",
+      "material": "brick",
+      "shop": false
+    },
+    "петра шитова|35": {
+      "frame": 652,
+      "wall": "#a8a8a4",
+      "material": "plaster",
+      "shop": false
+    }
+  },
+  "shopSigns": {},
+  "coordinateOverrides": [
+    {
+      "x": -756.3,
+      "z": 282.8,
+      "radius": 36,
+      "wall": "#cfc9bd",
+      "roof": "#4d4d4d",
+      "material": "panel",
+      "shop": true
+    },
+    {
+      "x": -640.1,
+      "z": 97.4,
+      "radius": 17,
+      "wall": "#cdc7bb",
+      "roof": "#4d4d4d",
+      "material": "panel"
+    },
+    {
+      "x": -1085.5,
+      "z": 590.6,
+      "radius": 20,
+      "wall": "#d6ceb2",
+      "roof": "#555550",
+      "material": "panel"
+    }
+  ]
+}

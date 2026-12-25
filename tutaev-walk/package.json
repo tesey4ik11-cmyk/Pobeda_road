@@ -1,0 +1,11 @@
+{
+  "name": "tutaev-walk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Дороги Победы: Тутаев — браузерная 3D-прогулка по местам памяти",
+  "scripts": {
+    "start": "python -m http.server 8080",
+    "test": "node tests/logic.test.mjs"
+  }
+}
