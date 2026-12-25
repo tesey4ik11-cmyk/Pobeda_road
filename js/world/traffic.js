@@ -1,7 +1,7 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-3';
-import { Fleet, MODELS } from './vehicles.js?v=2026-12-25-3';
-import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-25-3';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-4';
+import { Fleet, MODELS } from './vehicles.js?v=2026-12-25-4';
+import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-25-4';
 
 // Round the lane centreline, keeping its length in metres for continuous motion.
 function makeLane(raw,width,reverse=false) {
@@ -74,11 +74,11 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null) {
   const lanes=[];
   for(const road of roads||[]) {
     const width=Math.max(4,Number(road.w)||6.5);
-    if(!road.spawnHint&&!['primary','secondary','tertiary'].includes(String(road.k).toLowerCase())) continue;
-    if(width<7||!Array.isArray(road.p)) continue;
+    if(!road.spawnHint&&!['primary','secondary','tertiary','residential'].includes(String(road.k).toLowerCase())) continue;
+    if(width<5.5||!Array.isArray(road.p)) continue;
     const raw=road.p.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
     if(raw.length<2) continue;
-    for(const reverse of (road.oneway||road.spawnHint?[false]:[false,true])) {
+    for(const reverse of (road.oneway?[false]:[false,true])) {
       const lane=makeLane(raw,width,reverse);
       if(lane) lanes.push(lane);
     }
@@ -99,6 +99,15 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null) {
     }
     lane.links=candidates.sort((a,b)=>a.turn-b.turn).map(c=>c.next);
   }
+  // Sample local road sections so traffic can populate every district of the
+  // full city, including roads far from the original start area.
+  const spawnCells=new Map(),cellSize=160;
+  for(const lane of lanes) for(let d=0;d<lane.length;d+=70) {
+    const end=Math.min(lane.length,d+70),p=pose(lane,(d+end)/2);
+    const key=Math.floor(p.x/cellSize)+','+Math.floor(p.z/cellSize);
+    if(!spawnCells.has(key)) spawnCells.set(key,[]);
+    spawnCells.get(key).push({lane,start:d,end});
+  }
   const group=new T.Group();group.name='traffic';
   const mesh=new Fleet(count);group.add(mesh);
   const colors=[0x8a2f2f,0x2f4a6a,0xcfcfcf,0x2f3a33,0x6a6a6a,0xb8a468,0x4a2f4f];
@@ -115,8 +124,14 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null) {
   function spawn(s,i,player,yaw,physics) {
     if(!lanes.length) return false;
     const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+    const local=[];
+    for(let x=Math.floor((player.x-240)/cellSize);x<=Math.floor((player.x+240)/cellSize);x++)
+      for(let z=Math.floor((player.z-240)/cellSize);z<=Math.floor((player.z+240)/cellSize);z++)
+        local.push(...(spawnCells.get(x+','+z)||[]));
+    if(!local.length) return false;
     for(let k=0;k<75;k++) {
-      const lane=lanes[Math.floor(random()*lanes.length)],d=random()*lane.length;
+      const section=local[Math.floor(random()*local.length)],lane=section.lane;
+      const d=section.start+random()*(section.end-section.start);
       const p=pose(lane,d),dx=p.x-player.x,dz=p.z-player.z,dist=Math.hypot(dx,dz);
       if(dist<50||dist>190||(dx*fx+dz*fz)/dist<.05) continue;
       if(lane.length-d<12 || (clear&&!clear(p.x,p.z,p.yaw))) continue;

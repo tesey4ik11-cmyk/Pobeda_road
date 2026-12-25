@@ -1,51 +1,122 @@
-import { createTraffic } from './traffic.js?v=2026-12-25-3';
+import { createTraffic } from './traffic.js?v=2026-12-25-4';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-4';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-4';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-3';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-3';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-3';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-3';
-import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-3';
-import { buildInfoStands } from './infostands.js?v=2026-12-25-3';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-25-3';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-3';
-import { buildStreetscape } from './streetscape.js?v=2026-12-25-3';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-3';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-3';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-25-3';
-import { buildCommunity } from './community.js?v=2026-12-25-3';
-import { buildFences } from './fences.js?v=2026-12-25-3';
-import { createNameLabel } from './characters.js?v=2026-12-25-3';
-import { WORLD } from '../core/config.js?v=2026-12-25-3';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-3';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-4';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-4';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-4';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-4';
+import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-4';
+import { buildInfoStands } from './infostands.js?v=2026-12-25-4';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-25-4';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-4';
+import { buildStreetscape } from './streetscape.js?v=2026-12-25-4';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-4';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-4';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-25-4';
+import { buildCommunity } from './community.js?v=2026-12-25-4';
+import { buildFences } from './fences.js?v=2026-12-25-4';
+import { createNameLabel } from './characters.js?v=2026-12-25-4';
+import { WORLD } from '../core/config.js?v=2026-12-25-4';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-4';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
 
+function sitePoint(site, x, z) {
+  const c = Math.cos(site.rotation), s = Math.sin(site.rotation);
+  return [site.x + c * x + s * z, site.z - s * x + c * z];
+}
+
+function cathedralSitePad(site) {
+  const polygon = [[-21.45, -22.3], [21.45, -22.3], [21.45, 18.3], [-21.45, 18.3]]
+    .map(([x, z]) => sitePoint(site, x, z));
+  const bounds = {
+    minX: Math.min(...polygon.map(p => p[0])), maxX: Math.max(...polygon.map(p => p[0])),
+    minZ: Math.min(...polygon.map(p => p[1])), maxZ: Math.max(...polygon.map(p => p[1])),
+  };
+  return { polygon, bounds, padY: site.y };
+}
+
+function addCathedralTerrace(group, site, terrain) {
+  let bottom = Infinity;
+  for (const x of [-21.45, 0, 21.45]) for (const z of [-22.3, -2, 18.3]) {
+    bottom = Math.min(bottom, terrain.rawHeight(...sitePoint(site, x, z)) - site.y - 1.5);
+  }
+  const stone = new THREE.TextureLoader().load('assets/textures/photo_stone.jpg');
+  stone.colorSpace = THREE.SRGBColorSpace;
+  stone.wrapS = stone.wrapT = THREE.RepeatWrapping;
+  stone.repeat.set(7, 7);
+  const foundation = new THREE.Mesh(
+    new THREE.BoxGeometry(42.9, .02 - bottom, 40.6),
+    new THREE.MeshStandardMaterial({ color: 0xbcb19c, map: stone, roughness: .97 }),
+  );
+  foundation.position.set(0, (bottom + .02) / 2, -2);
+  foundation.receiveShadow = foundation.castShadow = true;
+  group.add(foundation);
+  const paving = new THREE.TextureLoader().load('assets/textures/sidewalk.jpg');
+  paving.colorSpace = THREE.SRGBColorSpace;
+  paving.wrapS = paving.wrapT = THREE.RepeatWrapping;
+  paving.repeat.set(8, 8);
+  const surface = new THREE.Mesh(
+    new THREE.BoxGeometry(42.9, .10, 40.6),
+    new THREE.MeshStandardMaterial({ color: 0xcac0a8, map: paving, roughness: .94 }),
+  );
+  surface.position.set(0, .07, -2);
+  surface.receiveShadow = true;
+  group.add(surface);
+}
+
 const SKY_VERTEX = /* glsl */ `
-  varying vec3 vWorldPosition;
+  varying vec3 direction;
   void main() {
-    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-    vWorldPosition = worldPosition.xyz;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    direction = position;
+    vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+    gl_Position = clip.xyww;
   }
 `;
 const SKY_FRAGMENT = /* glsl */ `
   uniform vec3 topColor;
   uniform vec3 horizonColor;
-  uniform vec3 sunColor;
   uniform vec3 sunDirection;
-  varying vec3 vWorldPosition;
+  uniform float skyTime;
+  varying vec3 direction;
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+      mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+  }
+  float clouds(vec2 p) {
+    float a = 0.53, v = 0.0;
+    mat2 turn = mat2(0.8,-0.6,0.6,0.8);
+    for(int i=0;i<4;i++) {
+      v += a*noise(p);
+      p = turn*p*2.03+vec2(7.1,4.3);
+      a *= 0.48;
+    }
+    return v;
+  }
   void main() {
-    vec3 dir = normalize(vWorldPosition - cameraPosition);
-    float h = clamp(dir.y, -1.0, 1.0);
-    float t = pow(max(h, 0.0), 0.46);
-    vec3 col = mix(horizonColor, topColor, t);
-    float d = max(dot(dir, normalize(sunDirection)), 0.0);
-    col += sunColor * pow(d, 220.0) * 1.2;
-    col += sunColor * pow(d, 8.0) * 0.10;
-    gl_FragColor = vec4(col, 1.0);
+    vec3 d = normalize(direction);
+    float h = max(0.0,d.y);
+    float sun = max(dot(d,normalize(sunDirection)),0.0);
+    vec3 col = mix(horizonColor,topColor,pow(h,0.42));
+    col += vec3(1.0,0.77,0.47) * (pow(sun,420.0)*2.5 + pow(sun,16.0)*0.12);
+    if(h>0.015) {
+      vec2 uv = d.xz / (h+0.16) * 2.2 + vec2(skyTime*0.0015,0.0);
+      float cloud = smoothstep(0.57,0.79,clouds(uv));
+      cloud *= smoothstep(0.015,0.19,h);
+      vec3 lit = mix(vec3(0.75,0.80,0.83),vec3(1.02,0.98,0.90),pow(sun,5.0));
+      col = mix(col,lit,cloud*0.65);
+    }
+    gl_FragColor = vec4(col,1.0);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
@@ -128,8 +199,6 @@ export class World {
 
     onProgress(0.2, 'Рельеф');
     this.terrain = new Terrain(heightmap, city.origin);
-    // горы и склоны — 15% от исходной высоты: город читается ровнее, дома и дороги садятся лучше
-    this.terrain.scaleVertical(0.15);
     this.waterPolygons = Array.isArray(city.water)
       ? city.water.map((item) => (Array.isArray(item) ? item : item?.p)).filter((polygon) => Array.isArray(polygon) && polygon.length > 3)
       : [];
@@ -157,11 +226,18 @@ export class World {
       }
     }
     this.buildingPads = buildBuildingPads({ data: city, terrain: this.terrain, excludePoints: cathedralPoints });
+      const cathedral = poi.voskresensky;
+      if (cathedral && cathedral.inBounds !== false && this.monumentDefs.some(d => d.id === 'voskresensky')) {
+        this.cathedralGround = {
+          x: cathedral.x, z: cathedral.z, rotation: cathedral.rot || 0,
+          y: this.terrain.rawHeight(cathedral.x, cathedral.z) + .02,
+        };
+        this.buildingPads.push(cathedralSitePad(this.cathedralGround));
+      }
     for (const road of city.roads || []) {
       road.spawnHint = /50-летия победы/i.test(road.l || '') && road.k !== 'footway';
-      // The avenue has two separate OSM ways, each represents one carriageway.
-      if (road.spawnHint) road.w = road.carriageway = 10.8;
-      if (/моторостроителей/i.test(road.l || '') && road.k === 'tertiary') road.w = 9.5;
+      // Separate one-way OSM ways already represent individual carriageways.
+      if (road.oneway) road.carriageway = road.w;
     }
     const terrainMesh = this.terrain.createMesh(this.waterLevel, {
       bounds: this.bounds,
@@ -235,6 +311,8 @@ export class World {
     this.buildingGroup = buildings.group;
     this.colliders = buildings.colliders;
     this.colliderGrid = new ColliderGrid(buildings.colliders);
+    this.facadeDetails = new FacadeDetails(buildings.facadeEdges);
+    scene.add(this.facadeDetails.group);
     this.stats = { ...buildings.stats, roads: Math.round(roads.distanceTotal) };
     this.stats.pads = this.buildingPads.length;
     this.stats.terrainPads = this.terrain.padStats || null;
@@ -243,11 +321,12 @@ export class World {
     const sidewalks = await buildSidewalks(city.roads || [], this.terrain, 'assets/textures', (x, z) => this.isPointBlocked(x, z, 0.4));
     scene.add(sidewalks.mesh);
     this.sidewalkPoints = sidewalks.points;
-    this.streetProps = buildStreetProps(sidewalks.points, this.terrain, this.colliders, (x, z) => this.isOnRoad(x, z));
+    this.streetProps = buildStreetProps(sidewalks.points, this.terrain, this.colliders, (x, z) => this.isOnRoad(x, z), (x,z)=>this.isPointBlocked(x,z));
     scene.add(this.streetProps);
-    this.cars = buildCars(sidewalks.points, this.terrain, this.colliders, (x, z) => this.isOnRoad(x, z));
+    this.cars = buildCars(sidewalks.points, this.terrain, this.colliders, (x, z) => this.isOnRoad(x, z), (x,z)=>this.isPointBlocked(x,z));
+    this.cars.updateVisibility(this.poi.spawn);
     this.roadDetails = buildRoadDetails({ roads: city.roads || [], terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
-    scene.add(this.roadDetails);
+    scene.add(spatializeStatic(this.roadDetails));
     this.streetscape = buildStreetscape({ roads: city.roads || [], buildings: city.buildings || [], sidewalkPoints: this.sidewalkPoints || [], terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
     scene.add(this.streetscape);
     this.motorostroiteley = buildMotorostroiteley({
@@ -268,12 +347,14 @@ export class World {
       isBlocked: (x, z, r) => this.isPointBlocked(x, z, r),
       isOnRoad: (x, z) => this.isOnRoad(x, z),
     });
-    scene.add(this.streetDetail);
+    scene.add(spatializeStatic(this.streetDetail));
+    spatializeStatic(this.streetscape);
+    spatializeStatic(this.motorostroiteley);
     scene.add(this.cars);
-    this.traffic = createTraffic(city.roads || [], this.terrain, 7, (x, z) => this.sampleHeight(x, z), (x,z,yaw)=>this.vehicleClear(x,z,yaw));
+    this.traffic = createTraffic(city.roads || [], this.terrain, 14, (x, z) => this.sampleHeight(x, z), (x,z,yaw)=>this.vehicleClear(x,z,yaw));
     scene.add(this.traffic.group);
     this.parkLamps = buildParkLamps(this.greenPolygons, this.terrain, (x, z) => this.isOnRoad(x, z));
-    scene.add(this.parkLamps);
+    scene.add(spatializeStatic(this.parkLamps));
     this.trafficLights = buildTrafficLights(city.roads || [], this.terrain);
     scene.add(this.trafficLights);
 
@@ -309,7 +390,7 @@ export class World {
       terrain: this.terrain,
       greenery: city.greenery || [],
     });
-    scene.add(this.community);
+    scene.add(spatializeStatic(this.community));
 
     onProgress(0.7, 'Деревья');
     let treeData = Array.isArray(city.trees) ? city.trees : [];
@@ -326,7 +407,7 @@ export class World {
       terrain: this.terrain,
       roads: city.roads || [],
     });
-    scene.add(this.memorialEnvironments);
+    scene.add(spatializeStatic(this.memorialEnvironments));
     onProgress(0.86, 'Заборы');
     this.fences = buildFences({
       colliders: this.colliders,
@@ -359,74 +440,15 @@ export class World {
   }
 
 
-  buildCloudsAndSun() {
-    const { scene } = this;
-    const makeCloudTexture = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-      const gradient = ctx.createRadialGradient(128, 128, 10, 128, 128, 120);
-      gradient.addColorStop(0, 'rgba(255,255,255,0.85)');
-      gradient.addColorStop(0.45, 'rgba(250,250,245,0.45)');
-      gradient.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 256, 256);
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      return texture;
-    };
-    const texture = makeCloudTexture();
-    const group = new THREE.Group();
-    group.name = 'clouds';
-    const random = mulberry32(31337);
-    for (let i = 0; i < 26; i += 1) {
-      const material = new THREE.SpriteMaterial({
-        map: texture,
-        transparent: true,
-        opacity: 0.32 + random() * 0.28,
-        depthWrite: false,
-        color: 0xf4f2ea,
-      });
-      const sprite = new THREE.Sprite(material);
-      const angle = random() * Math.PI * 2;
-      const radius = 350 + random() * 900;
-      sprite.position.set(Math.cos(angle) * radius, 110 + random() * 130, Math.sin(angle) * radius);
-      const scale = 180 + random() * 320;
-      sprite.scale.set(scale, scale * 0.45, 1);
-      group.add(sprite);
-    }
-    scene.add(group);
-    this.clouds = group;
-
-    const sunCanvas = document.createElement('canvas');
-    sunCanvas.width = 256;
-    sunCanvas.height = 256;
-    const sunContext = sunCanvas.getContext('2d');
-    const sunGradient = sunContext.createRadialGradient(128, 128, 5, 128, 128, 120);
-    sunGradient.addColorStop(0, 'rgba(255,248,225,1)');
-    sunGradient.addColorStop(0.25, 'rgba(255,235,190,0.75)');
-    sunGradient.addColorStop(1, 'rgba(255,220,160,0)');
-    sunContext.fillStyle = sunGradient;
-    sunContext.fillRect(0, 0, 256, 256);
-    const sunTexture = new THREE.CanvasTexture(sunCanvas);
-    sunTexture.colorSpace = THREE.SRGBColorSpace;
-    const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sunSprite.position.set(...WORLD.sunDirection).normalize().multiplyScalar(760);
-    sunSprite.scale.set(150, 150, 1);
-    scene.add(sunSprite);
-    this.sunSprite = sunSprite;
-  }
-
   buildSkyAndLights() {
     const { scene } = this;
     scene.fog = new THREE.Fog(0xd6dbd2, WORLD.fogNear, WORLD.fogFar);
     const skyGeometry = new THREE.SphereGeometry(1000, 32, 16);
     const skyMaterial = new THREE.ShaderMaterial({
       uniforms: {
-        topColor: { value: new THREE.Color(0x32689f) },
-        horizonColor: { value: new THREE.Color(0xd6dbd2) },
-        sunColor: { value: new THREE.Color(0xffe3b4) },
+        topColor: { value: new THREE.Color(0x4c86bd) },
+        horizonColor: { value: new THREE.Color(0xd5e1e4) },
+        skyTime: { value: 0 },
         sunDirection: { value: new THREE.Vector3(...WORLD.sunDirection).normalize() },
       },
       vertexShader: SKY_VERTEX,
@@ -437,26 +459,28 @@ export class World {
     });
     const sky = new THREE.Mesh(skyGeometry, skyMaterial);
     sky.name = 'sky';
+    sky.frustumCulled = false;
+    sky.renderOrder = -1000;
     scene.add(sky);
     this.sky = sky;
 
-    scene.add(new THREE.HemisphereLight(0xcde1ff, 0x806950, 1.48));
-    const sun = new THREE.DirectionalLight(0xffdfb5, 2.85);
+    scene.add(new THREE.HemisphereLight(0xc5ddff, 0x846d51, 1.05));
+    const sun = new THREE.DirectionalLight(0xffe4c4, 2.65);
     sun.position.set(...WORLD.sunDirection).multiplyScalar(120);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.near = 10;
     sun.shadow.camera.far = 420;
-    sun.shadow.camera.left = -95;
-    sun.shadow.camera.right = 95;
-    sun.shadow.camera.top = 95;
-    sun.shadow.camera.bottom = -95;
-    sun.shadow.bias = -0.0009;
-    sun.shadow.normalBias = 0.045;
+    sun.shadow.camera.left = -72;
+    sun.shadow.camera.right = 72;
+    sun.shadow.camera.top = 72;
+    sun.shadow.camera.bottom = -72;
+    sun.shadow.bias = -0.00018;
+    sun.shadow.normalBias = 0.025;
     scene.add(sun);
     scene.add(sun.target);
     this.sun = sun;
-    this.buildCloudsAndSun();
+
   }
 
   setFacadeMaterials(facadeMaterials) {
@@ -722,7 +746,7 @@ export class World {
         }
       }
       if (!Number.isFinite(maxGround)) maxGround = this.terrain.sampleHeight(point.x, point.z);
-      const groundY = maxGround;
+      const groundY = def.id === 'voskresensky' && this.cathedralGround ? this.cathedralGround.y : maxGround;
       let wall = null;
       if (def.model === 'plaque') {
         // The POI is the school centroid. Project from the street side,
@@ -732,15 +756,17 @@ export class World {
       const rotation = Number.isFinite(point.rot) ? point.rot : 0;
       const { group, model } = buildMonument(def, { x: point.x, z: point.z }, { groundY, wall, rotation });
       if (def.id==='voskresensky') {
-        this.cathedralGround={x:point.x,z:point.z,y:groundY};
+        addCathedralTerrace(group, this.cathedralGround, this.terrain);
         for(const rect of model.userData.enclosure) {
-          const x=point.x+rect.x,z=point.z+rect.z;
-          const minX=x-rect.w/2,maxX=x+rect.w/2,minZ=z-rect.d/2,maxZ=z+rect.d/2;
-          this.colliders.push({polygon:[[minX,minZ],[minX,maxZ],[maxX,maxZ],[maxX,minZ]],bounds:{minX,maxX,minZ,maxZ}});
+          const polygon = [[-1,-1],[-1,1],[1,1],[1,-1]].map(([u,v]) =>
+            sitePoint(this.cathedralGround, rect.x+u*rect.w/2, rect.z+v*rect.d/2));
+          const minX=Math.min(...polygon.map(p=>p[0])),maxX=Math.max(...polygon.map(p=>p[0]));
+          const minZ=Math.min(...polygon.map(p=>p[1])),maxZ=Math.max(...polygon.map(p=>p[1]));
+          this.colliders.push({polygon,bounds:{minX,maxX,minZ,maxZ},padY:groundY,floors:1});
         }
         this.colliderGrid=new ColliderGrid(this.colliders);
       }
-      if (def.model === 'cathedral') {
+      if (def.model === 'cathedral' && def.id !== 'voskresensky') {
         // холм под собором + каменная площадка: собор не висит и не утопает
         const hillBottom = Math.max(minGround - 1.2, groundY - 6);
         const hillHeight = groundY - hillBottom;
@@ -916,6 +942,12 @@ export class World {
       walkers.push(npc);
     }
     this.ambientRoadPoints = roadPoints;
+    this.ambientCells = new Map();
+    for (const point of roadPoints) {
+      const key = `${Math.floor(point[0] / 100)}:${Math.floor(point[1] / 100)}`;
+      if (!this.ambientCells.has(key)) this.ambientCells.set(key, []);
+      this.ambientCells.get(key).push(point);
+    }
     for (const walker of walkers) {
       walker.stream = { fade: 1 };
       walker.baseScale = 1;
@@ -1091,8 +1123,12 @@ export class World {
   sampleHeight(x, z) {
     if (!this.terrain) return 0;
     const site=this.cathedralGround;
-    if(site && Math.abs(x-site.x)<21 && z-site.z>=-21 && z-site.z<=18) return site.y+.14;
-    if(site && Math.abs(x-site.x)<2.33 && z-site.z>=-26.6 && z-site.z< -21) return site.y+.14;
+    if (site) {
+      const c=Math.cos(site.rotation), s=Math.sin(site.rotation);
+      const lx=c*(x-site.x)-s*(z-site.z), lz=s*(x-site.x)+c*(z-site.z);
+      if ((Math.abs(lx)<=21.45 && lz>=-22.3 && lz<=18.3)
+        || (Math.abs(lx)<=2.33 && lz>=-26.6 && lz< -22.3)) return site.y+.14;
+    }
     const padY = this.terrain.padHeightAt ? this.terrain.padHeightAt(x, z) : Number.NaN;
     const base = Number.isFinite(padY) ? padY : this.terrain.sampleHeight(x, z);
     const road = this.terrain.roadSurfaceAt?.(x, z);
@@ -1121,7 +1157,15 @@ export class World {
   updateStreamingUnsafe(dt, playerPosition, camYaw = 0) {
     const fx = -Math.sin(camYaw);
     const fz = -Math.cos(camYaw);
-    const points = this.ambientRoadPoints || [];
+    const cx = Math.floor(playerPosition.x / 100), cz = Math.floor(playerPosition.z / 100);
+    const cellKey = `${cx}:${cz}`;
+    if (this.ambientCellKey !== cellKey) {
+      this.ambientCellKey = cellKey;
+      this.ambientLocal = [];
+      for (let x = cx - 2; x <= cx + 2; x++) for (let z = cz - 2; z <= cz + 2; z++)
+        this.ambientLocal.push(...(this.ambientCells?.get(`${x}:${z}`) || []));
+    }
+    const points = this.ambientLocal || this.ambientRoadPoints || [];
     for (const walker of this.ambientWalkers || []) {
       const state = walker.stream;
       if (!state) continue;
@@ -1181,8 +1225,15 @@ export class World {
       walker.group.scale.setScalar(Math.max(0.01, state.fade));
       // дальних прохожих не рисуем вообще — город остаётся живым рядом с игроком
       walker.group.visible = state.fade > 0.05 && dist < 140;
+      this.setNpcShadow(walker, dist < 42);
     }
     if (this.traffic) this.traffic.update(dt, playerPosition, camYaw, this.vehiclePhysics);
+  }
+
+  setNpcShadow(npc, enabled) {
+    if (npc.shadowEnabled === enabled) return;
+    npc.shadowEnabled = enabled;
+    npc.group.traverse(child => { if (child.isMesh) child.castShadow = enabled; });
   }
 
   /** Находится ли точка в воде (Волга и другие водоёмы). */
@@ -1383,6 +1434,15 @@ export class World {
   }
 
   update(dt, playerPosition, camYaw = 0) {
+    if (playerPosition) this.facadeDetails?.update(playerPosition.x, playerPosition.z);
+    this.cars?.updateVisibility(playerPosition);
+    if (playerPosition) for (const npc of this.npcs) {
+      if (npc.stream) continue;
+      const distance = Math.hypot(npc.position.x - playerPosition.x, npc.position.z - playerPosition.z);
+      npc.group.visible = distance < 140 || npc.talking;
+      if (npc.label) npc.label.visible = distance < 28;
+      this.setNpcShadow(npc, distance < 42);
+    }
     this.vehiclePhysics?.stepParked(dt);
     this.updateStreaming(dt, playerPosition, camYaw);
     this.time += dt;
@@ -1411,15 +1471,15 @@ export class World {
     }
     // солнце следует за игроком (тени рядом)
     if (this.sun && playerPosition) {
-      this.sun.position.set(...WORLD.sunDirection).multiplyScalar(155).add(playerPosition);
-      this.sunSprite.position.set(...WORLD.sunDirection).normalize().multiplyScalar(760).add(playerPosition);
-      this.sun.target.position.set(playerPosition.x, playerPosition.y, playerPosition.z);
+      const grid = 144 / 2048;
+      const x = Math.round(playerPosition.x / grid) * grid;
+      const z = Math.round(playerPosition.z / grid) * grid;
+      this.sun.target.position.set(x, playerPosition.y, z);
+      this.sun.position.set(...WORLD.sunDirection).multiplyScalar(155).add(this.sun.target.position);
       this.sun.target.updateMatrixWorld();
     }
     // небо/купол следуют за камерой, чтобы не было видно край сферы
-    if (this.sky && playerPosition) {
-      this.sky.position.copy(playerPosition);
-    }
+    if (this.sky) this.sky.material.uniforms.skyTime.value = this.time;
     // подписи: показываем ближние
     for (const label of this.labels) {
       const distance = label.position.distanceTo(playerPosition);

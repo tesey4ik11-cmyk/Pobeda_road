@@ -1,6 +1,7 @@
 /** Низкополигональные персонажи: игрок и NPC. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-4';
 
 function material(color, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
@@ -97,6 +98,31 @@ export function createHumanoid(options = {}) {
   } else if(options.hat==='scarf') {
     profile(body,material(0x8f3a3a),[[.139,0],[.134,.05],[.117,.09]],.98,0,1.522,0);
   }
+
+  // Merge rigid pieces on each joint while keeping animated pivots intact.
+  function mergeJointParts(parent) {
+    for (const child of [...parent.children]) if (child.isGroup) mergeJointParts(child);
+    const byMaterial = new Map();
+    for (const child of parent.children) {
+      if (!child.isMesh || child === torso) continue;
+      if (!byMaterial.has(child.material)) byMaterial.set(child.material, []);
+      byMaterial.get(child.material).push(child);
+    }
+    for (const [mat, parts] of byMaterial) {
+      if (parts.length < 2) continue;
+      const geometries = parts.map(part => {
+        part.updateMatrix();
+        return part.geometry.clone().applyMatrix4(part.matrix);
+      });
+      const combined = mergeGeometries(geometries);
+      for (const geometry of geometries) geometry.dispose();
+      if (!combined) continue;
+      const mesh = new THREE.Mesh(combined, mat); mesh.castShadow = true;
+      for (const part of parts) { parent.remove(part); part.geometry.dispose(); }
+      parent.add(mesh);
+    }
+  }
+  mergeJointParts(body);
 
   root.scale.setScalar(scale);
   let walkPhase = 0;

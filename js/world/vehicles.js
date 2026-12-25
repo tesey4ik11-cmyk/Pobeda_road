@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-3';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-4';
 
 // Original silhouettes, in metres. Forward is local -Z.
 export const MODELS=[
@@ -142,10 +142,17 @@ export function playerCar(index) {
 
 // Keep accessories untinted. Each silhouette uses four draw calls, independent of fleet size.
 export class Fleet extends T.Group {
-  constructor(count) {
+  constructor(count, { cullRadius = 0 } = {}) {
     super();
     addReflections();
     this.count=count;
+    this.cullRadius=cullRadius;
+    if(cullRadius) {
+      this.transforms=Array.from({length:count},()=>new T.Matrix4().makeScale(0,0,0));
+      this.colors=Array.from({length:count},()=>new T.Color(0xffffff));
+      this.slots=new Int32Array(count).fill(-1);
+      this.lastCullX=this.lastCullZ=Infinity;
+    }
     this.batches=[];
     for(let i=0;i<Math.min(MODELS.length,count);i++) {
       const parts=makeParts(i),n=Math.ceil((count-i)/MODELS.length);
@@ -159,19 +166,59 @@ export class Fleet extends T.Group {
         batch.push(mesh);this.add(mesh);
       }
       this.batches.push(batch);
+      if(cullRadius) for(const mesh of batch) mesh.count=0;
     }
   }
   setMatrixAt(i,m) {
+    if(this.cullRadius) {
+      this.transforms[i].copy(m);
+      const slot=this.slots[i];
+      if(slot<0) {this.lastCullX=Infinity;return;}
+      for(const mesh of this.batches[i%MODELS.length]) {
+        mesh.setMatrixAt(slot,m);mesh.instanceMatrix.needsUpdate=true;
+      }
+      return;
+    }
     for(const mesh of this.batches[i%MODELS.length]) {
       mesh.setMatrixAt(Math.floor(i/MODELS.length),m);
       mesh.instanceMatrix.needsUpdate=true;
     }
   }
-  getMatrixAt(i,m){this.batches[i%MODELS.length][0].getMatrixAt(Math.floor(i/MODELS.length),m);}
+  getMatrixAt(i,m){
+    if(this.cullRadius) {m.copy(this.transforms[i]);return;}
+    this.batches[i%MODELS.length][0].getMatrixAt(Math.floor(i/MODELS.length),m);
+  }
   setColorAt(i,c){
+    if(this.cullRadius) {
+      this.colors[i].copy(c);
+      const slot=this.slots[i],mesh=this.batches[i%MODELS.length][0];
+      if(slot>=0) {mesh.setColorAt(slot,c);mesh.instanceColor.needsUpdate=true;}
+      return;
+    }
     const mesh=this.batches[i%MODELS.length][0];
     mesh.setColorAt(Math.floor(i/MODELS.length),c);
     mesh.instanceColor.needsUpdate=true;
   }
-  getColorAt(i,c){this.batches[i%MODELS.length][0].getColorAt(Math.floor(i/MODELS.length),c);}
+  getColorAt(i,c){
+    if(this.cullRadius) {c.copy(this.colors[i]);return;}
+    this.batches[i%MODELS.length][0].getColorAt(Math.floor(i/MODELS.length),c);
+  }
+  updateVisibility(position) {
+    if(!this.cullRadius || !position || Math.hypot(position.x-this.lastCullX,position.z-this.lastCullZ)<15) return;
+    this.lastCullX=position.x;this.lastCullZ=position.z;
+    this.slots.fill(-1);
+    const counts=new Int32Array(MODELS.length),r2=this.cullRadius**2;
+    for(let i=0;i<this.count;i++) {
+      const m=this.transforms[i],e=m.elements;
+      if(Math.hypot(e[0],e[1],e[2])<.01 || (e[12]-position.x)**2+(e[14]-position.z)**2>r2) continue;
+      const model=i%MODELS.length,slot=counts[model]++;
+      this.slots[i]=slot;
+      for(const mesh of this.batches[model]) mesh.setMatrixAt(slot,m);
+      this.batches[model][0].setColorAt(slot,this.colors[i]);
+    }
+    this.batches.forEach((batch,model)=>{
+      for(const mesh of batch) {mesh.count=counts[model];mesh.instanceMatrix.needsUpdate=true;}
+      if(batch[0].instanceColor) batch[0].instanceColor.needsUpdate=true;
+    });
+  }
 }

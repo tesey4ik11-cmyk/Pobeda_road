@@ -1,6 +1,6 @@
 /** Управление: клавиатура, мышь с pointer lock, тач-джойстик и свайп-обзор. */
 
-import { KEYMAP } from '../core/config.js?v=2026-12-25-3';
+import { KEYMAP } from '../core/config.js?v=2026-12-25-4';
 
 /** Чувствительность свайпа: полный свайп по ширине телефона ≈ 130–150°. */
 const TOUCH_LOOK_X = 2.4;
@@ -284,6 +284,13 @@ export class Input {
         window.removeEventListener('pointercancel', lookEnd);
       },
     );
+  }
+
+  axis(action) {
+    const codes = KEYMAP[action] || [];
+    if (codes.some(code => this.keys.has(code))) return 1;
+    const value = { forward: -this.touch.y, back: this.touch.y, left: -this.touch.x, right: this.touch.x }[action] || 0;
+    return Math.max(0, value);
   }
 
   isDown(action) {

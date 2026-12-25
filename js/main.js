@@ -1,22 +1,23 @@
+import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-25-4';
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-25-3';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-3';
-import { formatDistance } from './core/utils.js?v=2026-12-25-3';
-import { World } from './world/world.js?v=2026-12-25-3';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-3';
-import { Driving } from './world/driving.js?v=2026-12-25-3';
-import { Player } from './world/player.js?v=2026-12-25-3';
-import { Input } from './systems/input.js?v=2026-12-25-3';
-import { Interaction } from './systems/interaction.js?v=2026-12-25-3';
-import { QuestSystem } from './systems/quests.js?v=2026-12-25-3';
-import { AudioEngine } from './systems/audio.js?v=2026-12-25-3';
-import { HUD } from './ui/hud.js?v=2026-12-25-3';
-import { Screens } from './ui/screens.js?v=2026-12-25-3';
-import { PHOTOS } from './content/photos.js?v=2026-12-25-3';
+import { GameState } from './core/state.js?v=2026-12-25-4';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-4';
+import { formatDistance } from './core/utils.js?v=2026-12-25-4';
+import { World } from './world/world.js?v=2026-12-25-4';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-4';
+import { Driving } from './world/driving.js?v=2026-12-25-4';
+import { Player } from './world/player.js?v=2026-12-25-4';
+import { Input } from './systems/input.js?v=2026-12-25-4';
+import { Interaction } from './systems/interaction.js?v=2026-12-25-4';
+import { QuestSystem } from './systems/quests.js?v=2026-12-25-4';
+import { AudioEngine } from './systems/audio.js?v=2026-12-25-4';
+import { HUD } from './ui/hud.js?v=2026-12-25-4';
+import { Screens } from './ui/screens.js?v=2026-12-25-4';
+import { PHOTOS } from './content/photos.js?v=2026-12-25-4';
 
-const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-3';
+const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-4';
 
 const hardReload = () => {
   const url = new URL(window.location.href);
@@ -126,21 +127,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js?v=2026-12-25-3');
+    const module = await import('./content/monuments.js?v=2026-12-25-4');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js?v=2026-12-25-3');
+    const module = await import('./content/npcs.js?v=2026-12-25-4');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js?v=2026-12-25-3');
+    const module = await import('./content/quests.js?v=2026-12-25-4');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);
@@ -182,13 +183,13 @@ class App {
     let shadowSize = 1024;
     if (quality === 'hd') {
       // HD реально повышает разрешение даже на мониторах с DPR 1
-      pixelRatio = Math.min(2.5, deviceRatio * 1.5);
+      pixelRatio = Math.min(1.75, deviceRatio * 1.35);
       shadowSize = 2048;
     } else if (quality === 'low') {
       pixelRatio = Math.max(0.75, deviceRatio * 0.8);
       shadows = false;
     } else {
-      pixelRatio = Math.min(coarse ? 1.3 : 1.6, deviceRatio);
+      pixelRatio = Math.min(coarse ? 1.1 : 1.35, deviceRatio);
       shadowSize = coarse ? 1024 : 2048;
     }
     this.renderer.setPixelRatio(pixelRatio);
@@ -206,6 +207,7 @@ class App {
       }
     }
     this.renderer.shadowMap.needsUpdate = true;
+    this.pipeline?.setQuality(quality);
     this.resize();
     for (const button of document.querySelectorAll('[data-quality]')) {
       button.setAttribute('aria-pressed', String(button.dataset.quality === quality));
@@ -267,7 +269,8 @@ class App {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.0;
+    this.pipeline = new RenderPipeline(this.renderer);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x9aa8ae);
 
@@ -789,6 +792,7 @@ class App {
     const width = window.innerWidth;
     const height = window.innerHeight;
     this.renderer.setSize(width, height, false);
+    this.pipeline?.resize();
     this.player?.resize(width / height);
   }
 
@@ -846,7 +850,7 @@ class App {
         }
       }
     }
-    this.renderer.render(this.scene, this.player.camera);
+    this.pipeline.render(this.scene, this.player.camera);
     if (this.debug) this.updateDebug(dt);
   }
 
@@ -888,6 +892,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker
       .register(`./sw.js?v=${BUILD_TAG}`, { updateViaCache: 'none' })
       .then((registration) => {
+        if (!registration) return;
         registration.update().catch(() => {});
         setInterval(() => registration.update().catch(() => {}), 60000);
         registration.addEventListener('updatefound', () => {

@@ -1,6 +1,6 @@
 /** Константы игры и настройки мира. */
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'dw_tutaev_walk_v1';
 export const GAME_TITLE = 'Дороги Победы: Тутаев';
 export const GAME_SUBTITLE = 'Прогулка по местам памяти';

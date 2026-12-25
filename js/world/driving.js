@@ -1,5 +1,6 @@
-import { MODELS, playerCar, Fleet } from './vehicles.js?v=2026-12-25-3';
-import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-25-3';
+import { MODELS, playerCar, Fleet } from './vehicles.js?v=2026-12-25-4';
+import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-25-4';
+import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-4';
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
 
 export class Driving {
@@ -327,7 +328,9 @@ export class Driving {
     const hood=p.cameraMode==='first',dist=hood?-.85:6.6+Math.abs(this.speed)*.055;
     const x=pos.x+Math.sin(p.camYaw)*dist,z=pos.z+Math.cos(p.camYaw)*dist;
     const y=hood?pos.y+this.model.top+.17:Math.max(w.sampleHeight(x,z)+.8,pos.y+1.24+dist*Math.sin(Math.max(.09,p.camPitch)));
-    p.camera.position.set(x,y,z);
+    const target={x:pos.x,y:pos.y+1.24,z:pos.z};
+    const clear=hood?1:cameraClearFraction(w.colliderGrid,target,{x,y,z},.28);
+    p.camera.position.set(target.x+(x-target.x)*clear,target.y+(y-target.y)*clear,target.z+(z-target.z)*clear);
     p.camera.lookAt(pos.x-5*Math.sin(p.camYaw),pos.y+(hood?1.32:.76),pos.z-5*Math.cos(p.camYaw));
     this.meter.hidden=false;
     this.meter.textContent=this.model.name+'  ·  '+(this.speed<0?'R':'D')+'   '+Math.round(Math.abs(this.speed)*3.6)+' км/ч';

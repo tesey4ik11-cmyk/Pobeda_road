@@ -1,4 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-4';
 
 // One elevation per address, repeated in whole bays. Frame numbers refer to panoramas_ref.
 export function elevation(profile, floors, blank=false) {
@@ -100,5 +101,5 @@ export function elevation(profile, floors, blank=false) {
   map.wrapS=T.RepeatWrapping;
   map.colorSpace=T.SRGBColorSpace;
   map.anisotropy=4;
-  return {material:new T.MeshStandardMaterial({map,roughness:.86}),period:bays*3};
+  return {material:applySurface(new T.MeshStandardMaterial({map,roughness:.86}),'masonry'),period:bays*3};
 }

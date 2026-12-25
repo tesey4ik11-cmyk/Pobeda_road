@@ -1,8 +1,10 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-3';
+import { Fleet } from './vehicles.js?v=2026-12-25-4';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-4';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-4';
 /** Тротуары, фонари, скамейки, урны и припаркованные машины. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-3';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-4';
 
 function loadTexture(loader, path) {
   return new Promise((resolve) => {
@@ -56,7 +58,7 @@ function roadWidthOf(road) {
   if (road.carriageway) return road.carriageway;
   const dataWidth = Number(road?.w) || 0;
   const classWidth = ROAD_CLASS_WIDTH[road?.k] || 5;
-  return Math.max(dataWidth, classWidth);
+  return dataWidth > 0 ? dataWidth : classWidth;
 }
 
 /** Тротуары вдоль дорог. */
@@ -143,14 +145,15 @@ export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/text
     polygonOffsetFactor: -1.5,
     polygonOffsetUnits: -1.5,
   });
+  applySurface(material, 'masonry');
   const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.name = 'sidewalks';
-  return { mesh, points: sidewalks };
+  return { mesh: spatialMesh(mesh), points: sidewalks };
 }
 
 /** Уличная мебель: скамейки, урны, фонари (инстансами). */
-export function buildStreetProps(points, terrain, colliders, isOnRoad = () => false) {
+export function buildStreetProps(points, terrain, colliders, isOnRoad = () => false, isBlocked = null) {
   const random = mulberry32(4242);
   const benches = [];
   const bins = [];
@@ -162,13 +165,9 @@ export function buildStreetProps(points, terrain, colliders, isOnRoad = () => fa
   let binAcc = 0;
   for (let i = 0; i < points.length; i += 1) {
     const point = points[i];
-    if (Math.abs(point.x) > 900 || Math.abs(point.z) > 900) {
-      prev = null;
-      continue;
-    }
     const step = prev ? Math.hypot(point.x - prev.x, point.z - prev.z) : 999;
     prev = point;
-    if (benchSpotBlocked(point.x, point.z, colliders)) continue;
+    if (isBlocked ? isBlocked(point.x, point.z) : benchSpotBlocked(point.x, point.z, colliders)) continue;
     // ставим на тротуар (0,8 м от бордюра), не на асфальт
     const placeX = point.x + (point.nx || 0) * 0.8;
     const placeZ = point.z + (point.nz || 0) * 0.8;
@@ -177,17 +176,17 @@ export function buildStreetProps(points, terrain, colliders, isOnRoad = () => fa
     lampAcc += pieceClamp(step);
     benchAcc += pieceClamp(step);
     binAcc += pieceClamp(step);
-    if (lampAcc >= 10 && lamps.length < 4200) {
+    if (lampAcc >= 25) {
       lamps.push(spot);
       lampAcc = 0;
     }
     const benchX = point.x + (point.nx || 0) * 1.8;
     const benchZ = point.z + (point.nz || 0) * 1.8;
-    if (benchAcc >= 40 && benches.length < 70 && random() < 0.7 && !isOnRoad(benchX, benchZ)) {
+    if (benchAcc >= 55 && random() < 0.35 && !isOnRoad(benchX, benchZ)) {
       benches.push({ ...spot, x: benchX, z: benchZ });
       benchAcc = 0;
     }
-    if (binAcc >= 80 && bins.length < 45 && random() < 0.5) {
+    if (binAcc >= 90 && random() < 0.25) {
       bins.push(spot);
       binAcc = 0;
     }
@@ -217,7 +216,7 @@ export function buildStreetProps(points, terrain, colliders, isOnRoad = () => fa
   benchMesh.count = benches.length;
   benchMesh.castShadow = true;
   benchMesh.receiveShadow = true;
-  group.add(benchMesh);
+  group.add(spatialInstances(benchMesh));
 
   // урна
   const binGeometry = new THREE.CylinderGeometry(0.24, 0.2, 0.8, 8);
@@ -231,7 +230,7 @@ export function buildStreetProps(points, terrain, colliders, isOnRoad = () => fa
   });
   binMesh.count = bins.length;
   binMesh.castShadow = true;
-  group.add(binMesh);
+  group.add(spatialInstances(binMesh));
 
   // фонарь: столб + светильник
   const postGeometry = mergeGeometries([
@@ -257,7 +256,7 @@ export function buildStreetProps(points, terrain, colliders, isOnRoad = () => fa
   postMesh.count = lamps.length;
   globeMesh.count = lamps.length;
   postMesh.castShadow = true;
-  group.add(postMesh, globeMesh);
+  group.add(spatialInstances(postMesh), spatialInstances(globeMesh));
   return group;
 }
 
@@ -275,21 +274,26 @@ function benchSpotBlocked(x, z, colliders) {
 }
 
 /** Припаркованные машины (одна геометрия + инстансы с цветом). */
-export function buildCars(points, terrain, colliders, isOnRoad = () => false) {
+export function buildCars(points, terrain, colliders, isOnRoad = () => false, isBlocked = null) {
   const random = mulberry32(777);
   const spots = [];
+  let candidates = 0;
   for (const point of points) {
-    if (Math.abs(point.x) > 850 || Math.abs(point.z) > 850) continue;
     if (random() < 0.84) continue;
-    if (spots.length >= 64) break;
-    if (benchSpotBlocked(point.x, point.z, colliders)) continue;
+    if (isBlocked ? isBlocked(point.x, point.z) : benchSpotBlocked(point.x, point.z, colliders)) continue;
     // паркуем у самого бордюра: сдвигаем от тротуара к краю полосы
     const carX = point.x - point.nx * 1.7;
     const carZ = point.z - point.nz * 1.7;
     if (!isOnRoad(carX, carZ)) continue;
-    spots.push({ ...point, x: carX, z: carZ });
+    const spot = { ...point, x: carX, z: carZ };
+    candidates++;
+    if (spots.length < 180) spots.push(spot);
+    else {
+      const index = Math.floor(random() * candidates);
+      if (index < spots.length) spots[index] = spot;
+    }
   }
-  const cars = new Fleet(spots.length);
+  const cars = new Fleet(spots.length, { cullRadius: 260 });
   cars.name='parked-cars';
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();

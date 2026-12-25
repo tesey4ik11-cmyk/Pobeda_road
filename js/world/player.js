@@ -1,9 +1,10 @@
 /** Игрок: ходьба/бег, коллизии, камера от третьего лица, шаги. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createHumanoid } from './characters.js?v=2026-12-25-3';
-import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-25-3';
-import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-25-3';
+import { createHumanoid } from './characters.js?v=2026-12-25-4';
+import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-25-4';
+import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-25-4';
+import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-4';
 
 export class Player {
   constructor({ world, input, characterId = 'm', onStep }) {
@@ -18,11 +19,13 @@ export class Player {
     this.speedMultiplier = 1;
     this.cameraMode = 'third';
     this.velocityY = 0;
+    this.moveVelocity = { x: 0, z: 0 };
+    this.cameraArm = 1;
     this.onGround = true;
     this.unstickCooldown = 0;
     this.walkPhase = 0;
     this.position = new THREE.Vector3(0, 0, 0);
-    this.camera = new THREE.PerspectiveCamera(62, 1, 0.25, 1400);
+    this.camera = new THREE.PerspectiveCamera(62, 1, 0.25, 780);
     this.cameraTarget = new THREE.Vector3();
     this.build(characterId);
   }
@@ -51,6 +54,9 @@ export class Player {
 
   spawn(x, z, yaw = 0) {
     this.introView=0;
+    this.moveVelocity.x = this.moveVelocity.z = 0;
+    this.velocityY = 0;
+    this.cameraArm = 1;
     const ground = this.world.sampleHeight(x, z);
     this.position.set(x, ground, z);
     this.humanoid.group.position.copy(this.position);
@@ -69,8 +75,9 @@ export class Player {
     this.updateLook(dt);
     const input = this.input;
 
-    const forwardInput = (input.isDown('forward') ? 1 : 0) - (input.isDown('back') ? 1 : 0);
-    const rightInput = (input.isDown('right') ? 1 : 0) - (input.isDown('left') ? 1 : 0);
+    const axis = (key) => input.axis ? input.axis(key) : Number(input.isDown(key));
+    const forwardInput = axis('forward') - axis('back');
+    const rightInput = axis('right') - axis('left');
     let moveX = 0;
     let moveZ = 0;
     if (forwardInput !== 0 || rightInput !== 0) {
@@ -79,7 +86,7 @@ export class Player {
       // вперёд = (-sin, -cos), вправо = (cos, -sin)
       moveX = -sin * forwardInput + cos * rightInput;
       moveZ = -cos * forwardInput - sin * rightInput;
-      const length = Math.hypot(moveX, moveZ) || 1;
+      const length = Math.max(1, Math.hypot(moveX, moveZ));
       moveX /= length;
       moveZ /= length;
     }
@@ -93,27 +100,32 @@ export class Player {
     const swimming = this.world.isWaterAt(this.position.x, this.position.z);
     const effectiveSpeed = swimming ? speed * 0.55 : speed;
 
-    if (moving) {
-      const nextX = this.position.x + moveX * effectiveSpeed * dt;
-      const nextZ = this.position.z + moveZ * effectiveSpeed * dt;
+    const velocity = this.moveVelocity;
+    const response = 1 - Math.exp(-(moving ? 11 : 15) * dt);
+    velocity.x += (moveX * effectiveSpeed - velocity.x) * response;
+    velocity.z += (moveZ * effectiveSpeed - velocity.z) * response;
+    const travelSpeed = Math.hypot(velocity.x, velocity.z);
+    if (travelSpeed > .035) {
+      const nextX = this.position.x + velocity.x * dt;
+      const nextZ = this.position.z + velocity.z * dt;
       let [resolvedX, resolvedZ] = this.world.resolveCollision(nextX, nextZ, PLAYER.radius);
       if(this.world.vehiclePhysics) {
         [resolvedX,resolvedZ]=this.world.vehiclePhysics.walkClear(resolvedX,resolvedZ,this.position.y);
         [resolvedX,resolvedZ]=this.world.resolveCollision(resolvedX,resolvedZ,PLAYER.radius);
       }
       this.position.x = resolvedX; this.position.z = resolvedZ;
-      // вид от третьего лица: герой развёрнут туда, куда смотрит камера (как в GTA),
-      // а не по вектору бокового шага — иначе кажется, что он идёт боком
-      // модель «смотрит» вдоль -Z, поэтому при обзоре сзади поворот героя = camYaw
-      const targetYaw = this.cameraMode === 'third' ? this.camYaw : Math.atan2(moveX, -moveZ);
+      if (Math.abs(resolvedX - nextX) > .02) velocity.x = 0;
+      if (Math.abs(resolvedZ - nextZ) > .02) velocity.z = 0;
+      const targetYaw = this.cameraMode === 'first' ? this.camYaw : Math.atan2(-velocity.x, -velocity.z);
       const currentYaw = this.humanoid.group.rotation.y;
       this.humanoid.group.rotation.y = currentYaw + normalizeAngle(targetYaw - currentYaw) * Math.min(1, dt * 12);
-      this.stepAccumulator += effectiveSpeed * dt;
+      this.stepAccumulator += travelSpeed * dt;
       if (this.stepAccumulator >= WORLD.stepDistance) {
         this.stepAccumulator = 0;
         this.onStep?.(running);
       }
     } else {
+      velocity.x = velocity.z = 0;
       this.stepAccumulator = 0;
     }
 
@@ -201,10 +213,17 @@ export class Player {
     const targetX = this.position.x;
     const targetY = this.position.y + PLAYER.cameraHeight;
     const targetZ = this.position.z;
-    const cameraX = targetX + behindX;
-    const cameraZ = targetZ + behindZ;
+    let cameraX = targetX + behindX;
+    let cameraZ = targetZ + behindZ;
     const terrainY = this.world.sampleHeight(cameraX, cameraZ) + 0.6;
-    const cameraY = Math.max(targetY + vertical, terrainY + 0.4)-this.introView*.82;
+    let cameraY = Math.max(targetY + vertical, terrainY + 0.4)-this.introView*.82;
+    const target = { x: targetX, y: targetY, z: targetZ };
+    const desired = { x: cameraX, y: cameraY, z: cameraZ };
+    const clear = cameraClearFraction(this.world.colliderGrid, target, desired);
+    this.cameraArm = snap || clear < this.cameraArm ? clear : damp(this.cameraArm, clear, 5, dt);
+    cameraX = targetX + (cameraX - targetX) * this.cameraArm;
+    cameraY = targetY + (cameraY - targetY) * this.cameraArm;
+    cameraZ = targetZ + (cameraZ - targetZ) * this.cameraArm;
     if (snap) {
       this.camera.position.set(cameraX, cameraY, cameraZ);
     } else {
@@ -212,6 +231,13 @@ export class Player {
       this.camera.position.x += (cameraX - this.camera.position.x) * smooth;
       this.camera.position.y += (cameraY - this.camera.position.y) * smooth;
       this.camera.position.z += (cameraZ - this.camera.position.z) * smooth;
+    }
+    // Keep interpolation from carrying the camera through a wall.
+    const finalClear = cameraClearFraction(this.world.colliderGrid, target, this.camera.position);
+    if (finalClear < 1) {
+      this.camera.position.x = targetX + (this.camera.position.x - targetX) * finalClear;
+      this.camera.position.y = targetY + (this.camera.position.y - targetY) * finalClear;
+      this.camera.position.z = targetZ + (this.camera.position.z - targetZ) * finalClear;
     }
     this.cameraTarget.set(targetX, targetY + 0.15 + this.introView*.93, targetZ);
     this.camera.lookAt(this.cameraTarget);

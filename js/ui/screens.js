@@ -1,6 +1,6 @@
 /** Экраны и модальные панели: старт, выбор героя, памятники, квесты, диалоги. */
 
-import { escapeHtml } from '../core/utils.js?v=2026-12-25-3';
+import { escapeHtml } from '../core/utils.js?v=2026-12-25-4';
 
 const SCREENS = {
   loading: 'screen-loading',

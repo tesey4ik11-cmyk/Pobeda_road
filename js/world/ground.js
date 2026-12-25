@@ -1,8 +1,10 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-25-3';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-4';
+import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-4';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-4';
 /** Земля: рельеф по heightmap, Волга, дороги, деревья. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-3';
+import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-4';
 
 /** Текстура травы, сгенерированная на canvas. */
 function createGrassTexture() {
@@ -151,6 +153,8 @@ export class Terrain {
   /** Высота рельефа по heightmap, без площадок под домами. */
   rawHeight(x, z) {
     if (!this.valid) return 0;
+    x += Number(this.map.samplingOffset?.x) || 0;
+    z += Number(this.map.samplingOffset?.z) || 0;
     const u = (x - this.minX) / (this.maxX - this.minX);
     const v = (z - this.minZ) / (this.maxZ - this.minZ);
     return this.sampleClamped(clamp01(u), clamp01(v));
@@ -279,7 +283,9 @@ export class Terrain {
     const y10 = grid.y[iz * row + ix + 1];
     const y01 = grid.y[(iz + 1) * row + ix];
     const y11 = grid.y[(iz + 1) * row + ix + 1];
-    return lerp(lerp(y00, y10, tx), lerp(y01, y11, tx), tz);
+    // Match the two triangles used by the terrain mesh.
+    if (tx + tz <= 1) return y00 + (y10 - y00) * tx + (y01 - y00) * tz;
+    return y11 + (y01 - y11) * (1 - tx) + (y10 - y11) * (1 - tz);
   }
 
   sampleClamped(u, v) {
@@ -316,17 +322,19 @@ export class Terrain {
     let minZ = this.minZ;
     let maxZ = this.maxZ;
     if (bounds) {
-      const pad = 520;
-      minX = Math.max(minX, bounds.minX - pad);
-      maxX = Math.min(maxX, bounds.maxX + pad);
-      minZ = Math.max(minZ, bounds.minZ - pad);
-      maxZ = Math.min(maxZ, bounds.maxZ + pad);
+      // The playable source extends beyond the DEM in the north. Continue
+      // the edge samples so the complete city always has a ground surface.
+      const pad = 350;
+      minX = bounds.minX - pad;
+      maxX = bounds.maxX + pad;
+      minZ = bounds.minZ - pad;
+      maxZ = bounds.maxZ + pad;
     }
     this.meshBounds = { minX, maxX, minZ, maxZ };
     const spanX = maxX - minX;
     const spanZ = maxZ - minZ;
-    const segX = Math.max(120, Math.min(380, Math.round(spanX / 15)));
-    const segZ = Math.max(100, Math.min(340, Math.round(spanZ / 15)));
+    const segX = Math.max(120, Math.min(720, Math.round(spanX / 12)));
+    const segZ = Math.max(100, Math.min(820, Math.round(spanZ / 12)));
     const stepX = spanX / segX;
     const stepZ = spanZ / segZ;
 
@@ -552,7 +560,7 @@ export class Terrain {
     geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
     geometry.computeBoundingSphere();
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    const material = applySurface(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), 'grass');
     new THREE.TextureLoader().load('assets/textures/photo_grass.jpg', (texture) => {
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
@@ -574,7 +582,7 @@ export class Terrain {
       blend: Math.round(this.padBlend * 10) / 10,
     };
     mesh.userData = { ...this.padStats };
-    return mesh;
+    return spatialMesh(mesh, 650);
   }
 }
 
@@ -939,10 +947,7 @@ export function effectiveRoadWidth(road) {
   if (road.carriageway) return road.carriageway;
   const dataWidth = Number(road?.w) || 0;
   const classWidth = ROAD_CLASS_WIDTH[road?.k] || 5;
-  let width = Math.max(dataWidth, classWidth);
-  // магистраль у спавна (проспект 50-летия Победы) — не уже 14 м
-  if (road?.spawnHint) width = Math.max(width, 14);
-  return width;
+  return dataWidth > 0 ? dataWidth : classWidth;
 }
 
 export async function buildRoads(roads, terrain, materialsRoot) {
@@ -990,9 +995,9 @@ export async function buildRoads(roads, terrain, materialsRoot) {
     const name = String(road.l || '').toLowerCase();
     let style = 'lane';
     if (road.k === 'footway' || road.k === 'path' || road.k === 'pedestrian') style = 'foot';
-    else if (road.carriageway) style = 'divided';
+    else if (road.carriageway && width >= 5.5) style = 'divided';
     else if (width >= 11 || name.includes('проспект')) style = 'avenue';
-    else if (width >= 6.5) style = 'street';
+    else if (width >= 6.5 && ['primary','secondary','tertiary'].includes(road.k)) style = 'street';
     const bucket = buckets[style];
     const half = width / 2;
     let travelled = 0;
@@ -1038,18 +1043,23 @@ export async function buildRoads(roads, terrain, materialsRoot) {
           if (terrain.onArtery(mx+nx*half*side,mz+nz*half*side,1,road)) continue;
           const edgeA = [sx + nx * half * side, sz + nz * half * side];
           const edgeB = [ex + nx * half * side, ez + nz * half * side];
+          const edgeAY = terrain.sampleHeight(...edgeA) + .21;
+          const edgeBY = terrain.sampleHeight(...edgeB) + .21;
+          const bottomAY = Math.min(edgeAY - .16, terrain.meshHeightAt(...edgeA) - .08);
+          const bottomBY = Math.min(edgeBY - .16, terrain.meshHeightAt(...edgeB) - .08);
           const baseIndex = curbData.position.length / 3;
           for (const [px, pz, py] of [
-            [edgeA[0], edgeA[1], roadY + 0.02],
-            [edgeB[0], edgeB[1], roadY + 0.02],
-            [edgeB[0], edgeB[1], roadY - 0.85],
-            [edgeA[0], edgeA[1], roadY - 0.85],
+            [edgeA[0], edgeA[1], edgeAY],
+            [edgeB[0], edgeB[1], edgeBY],
+            [edgeB[0], edgeB[1], bottomBY],
+            [edgeA[0], edgeA[1], bottomAY],
           ]) {
             curbData.position.push(px, py, pz);
-            curbData.normal.push(-nx * side, 0, -nz * side);
+            curbData.normal.push(nx * side, 0, nz * side);
             curbData.uv.push(0, py / 2);
           }
-          curbData.index.push(baseIndex, baseIndex + 1, baseIndex + 2, baseIndex, baseIndex + 2, baseIndex + 3);
+          if (side > 0) curbData.index.push(baseIndex, baseIndex + 1, baseIndex + 2, baseIndex, baseIndex + 2, baseIndex + 3);
+          else curbData.index.push(baseIndex, baseIndex + 2, baseIndex + 1, baseIndex, baseIndex + 3, baseIndex + 2);
         }
         if (style !== 'foot') {
           const curbWidth = style === 'avenue' ? 0.42 : 0.32;
@@ -1091,7 +1101,7 @@ export async function buildRoads(roads, terrain, materialsRoot) {
           [px + ux * halfAlong + vx * halfAcross, pz + uz * halfAlong + vz * halfAcross],
           [px + ux * halfAlong - vx * halfAcross, pz + uz * halfAlong - vz * halfAcross],
         ],
-        [[0, 0], [1, 0], [1, 1], [0, 1]],
+        [[0, -2000], [1, -2000], [1, -2000], [0, -2000]],
         0.185,
       );
     };
@@ -1108,6 +1118,8 @@ export async function buildRoads(roads, terrain, materialsRoot) {
   const group = new THREE.Group();
   group.name = 'roads';
   let triangles = 0;
+  const asphaltMap = makeRoadTexture('plain', asphalt);
+  asphaltMap.wrapS = THREE.RepeatWrapping;
   for (const style of styles) {
     const bucket = buckets[style];
     if (bucket.position.length === 0) continue;
@@ -1118,7 +1130,7 @@ export async function buildRoads(roads, terrain, materialsRoot) {
     geometry.setIndex(bucket.index);
     geometry.computeBoundingSphere();
     const material = new THREE.MeshStandardMaterial({
-      map: makeRoadTexture(style === 'foot' ? 'lane' : style, asphalt),
+      map: asphaltMap,
       color: style === 'foot' ? 0xbdb8aa : 0xcac6bd,
       roughness: 0.94,
       metalness: 0.02,
@@ -1126,10 +1138,12 @@ export async function buildRoads(roads, terrain, materialsRoot) {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
+    applySurface(material, 'asphalt');
+    if (style !== 'foot') applyRoadMarkings(material, style);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.name = `roads-${style}`;
-    group.add(mesh);
+    group.add(spatialMesh(mesh));
     triangles += bucket.index.length / 3;
   }
   if (curbData.position.length > 0) {
@@ -1143,7 +1157,7 @@ export async function buildRoads(roads, terrain, materialsRoot) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.receiveShadow = true;
     mesh.name = 'road-curbs';
-    group.add(mesh);
+    group.add(spatialMesh(mesh));
   }
   return { mesh: group, distanceTotal, triangles };
 }
@@ -1197,6 +1211,6 @@ export function buildTrees(trees, terrain, isBlocked = () => false, isOnRoad = (
   crownTopMesh.instanceMatrix.needsUpdate = true;
   if (crownMesh.instanceColor) crownMesh.instanceColor.needsUpdate = true;
   if (crownTopMesh.instanceColor) crownTopMesh.instanceColor.needsUpdate = true;
-  group.add(trunkMesh, crownMesh, crownTopMesh);
+  group.add(spatialInstances(trunkMesh), spatialInstances(crownMesh), spatialInstances(crownTopMesh));
   return group;
 }

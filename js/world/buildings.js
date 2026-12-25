@@ -1,8 +1,9 @@
-import { elevation } from './elevation.js?v=2026-12-25-3';
+import { elevation } from './elevation.js?v=2026-12-25-4';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-4';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-3';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-4';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1015,6 +1016,7 @@ function facadeColor(materialKey, modern, historic, cx, cz, street, facades = nu
 export function buildCityBuildings({ data, terrain, excludePoints = [], facade, waterPolygons = [], spawn = null, pads = null, shopCenters = [], facades = null }) {
   const buckets = new Map();
   const relief = [];
+  const facadeEdges = [];
   const cornicePositions = [];
   const corniceNormals = [];
   const corniceIndices = [];
@@ -1194,6 +1196,9 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         const repeats = Math.max(1, Math.round(edge.length / bucket.profile.period));
         const tint = surveyed ? [1,1,1] : colorValue;
         pushWall(bucket, edge.a, edge.b, baseY, topY, 0, repeats, 0, 1, tint);
+        if (!end && !profile.school) facadeEdges.push({
+          a: edge.a, b: edge.b, baseY, floors, repeats, profile,
+        });
         if (!surveyed || end || profile.school) continue;
         const dx = (edge.b[0]-edge.a[0])/edge.length;
         const dz = (edge.b[1]-edge.a[1])/edge.length;
@@ -1308,7 +1313,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
       details.setMatrixAt(i,matrix);
       details.setColorAt(i,new THREE.Color(color));
     });
-    group.add(details);
+    group.add(spatialInstances(details));
   }
   group.name = 'buildings';
   if (cornicePositions.length > 0) {
@@ -1321,7 +1326,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     cornices.name = 'cornices';
     cornices.castShadow = false;
     cornices.receiveShadow = true;
-    group.add(cornices);
+    group.add(spatialMesh(cornices));
   }
   let triangles = 0;
   for (const [name, bucket] of buckets.entries()) {
@@ -1338,7 +1343,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.name = `buildings-${band}-${key}`;
-    group.add(mesh);
+    group.add(spatialMesh(mesh));
     triangles += bucket.index.length / 3;
   }
   if (roofData.position.length > 0) {
@@ -1353,12 +1358,13 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.name = 'roofs';
-    group.add(mesh);
+    group.add(spatialMesh(mesh));
     triangles += roofData.index.length / 3;
   }
   return {
     group,
     colliders,
+    facadeEdges,
     pads: usedPads,
     stats: {
       buildings: buildingCount,

@@ -1,7 +1,7 @@
 /** Детали дорог: лужи, люки, выбоины, заплатки. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-3';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-4';
 
 export function buildRoadDetails({ roads = [], terrain, isOnRoad } = {}) {
   const group = new THREE.Group();
@@ -15,6 +15,7 @@ export function buildRoadDetails({ roads = [], terrain, isOnRoad } = {}) {
   const patches = [];
 
   for (const road of roads) {
+    if (['footway','path','pedestrian'].includes(road.k)) continue;
     const points = road.p || [];
     if (points.length < 2) continue;
     let distance = 0;
@@ -29,7 +30,7 @@ export function buildRoadDetails({ roads = [], terrain, isOnRoad } = {}) {
         const x = a[0] + (b[0] - a[0]) * t + (random() - 0.5) * 2.2;
         const z = a[1] + (b[1] - a[1]) * t + (random() - 0.5) * 2.2;
         if (isOnRoad && !isOnRoad(x, z)) continue;
-        const y = terrain.sampleHeight(x, z) + 0.035;
+        const y = terrain.sampleHeight(x, z) + 0.235;
         const roll = random();
         if (roll < 0.16) manholes.push({ x, y, z, size: 0.34 + random() * 0.08 });
         else if (roll < 0.46) potholes.push({ x, y, z, size: 0.32 + random() * 0.5, rotation: random() * Math.PI });
@@ -61,8 +62,8 @@ export function buildRoadDetails({ roads = [], terrain, isOnRoad } = {}) {
   };
 
   addInstanced(manholes, new THREE.CircleGeometry(1, 14), new THREE.MeshStandardMaterial({ color: 0x2f2f2c, roughness: 0.8, metalness: 0.4 }));
-  addInstanced(potholes, new THREE.CircleGeometry(1, 7), new THREE.MeshStandardMaterial({ color: 0x1f1e1c, roughness: 0.95 }), 0.002);
-  addInstanced(patches, new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x2a2926, roughness: 0.95 }), 0.001);
+  addInstanced(potholes, new THREE.CircleGeometry(1, 7), new THREE.MeshStandardMaterial({ color: 0x45443f, roughness: 1 }), 0.002);
+  addInstanced(patches, new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x595852, roughness: 0.97 }), 0.001);
   addInstanced(
     puddles,
     new THREE.CircleGeometry(1, 10),
