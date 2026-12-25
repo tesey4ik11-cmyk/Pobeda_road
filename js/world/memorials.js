@@ -3,8 +3,8 @@
  *  Работает по массиву world.monuments ({id, def, position, radius}) и дорогам OSM. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-9';
-import { makePlazaTexture, makeStreetFlagTexture } from './moto-textures.js?v=2026-12-25-9';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-10';
+import { makePlazaTexture, makeStreetFlagTexture } from './moto-textures.js?v=2026-12-25-10';
 
 /** Площадка и набор элементов по типу памятника. */
 const PRESETS = {
@@ -173,15 +173,11 @@ function pathStrip(terrain, fromX, fromZ, toX, toZ, width, yOffset) {
     const z0 = fromZ + uz * length * t0;
     const x1 = fromX + ux * length * t1;
     const z1 = fromZ + uz * length * t1;
-    const y0 = terrain.sampleHeight(x0, z0) + yOffset;
-    const y1 = terrain.sampleHeight(x1, z1) + yOffset;
-    const base = positions.length / 3;
-    positions.push(
-      x0 + nx * width / 2, y0, z0 + nz * width / 2,
-      x0 - nx * width / 2, y0, z0 - nz * width / 2,
-      x1 - nx * width / 2, y1, z1 - nz * width / 2,
-      x1 + nx * width / 2, y1, z1 + nz * width / 2,
-    );
+    const points=[[x0+nx*width/2,z0+nz*width/2],[x0-nx*width/2,z0-nz*width/2],
+      [x1-nx*width/2,z1-nz*width/2],[x1+nx*width/2,z1+nz*width/2]];
+    const base=positions.length/3;
+    for(const [x,z] of points) positions.push(x,terrain.meshHeightAt(x,z)+yOffset,z);
+    terrain.walkIndex?.add(points,yOffset);
     for (let k = 0; k < 4; k += 1) normals.push(0, 1, 0);
     uvs.push(0, t0 * length / 3, 1, t0 * length / 3, 1, t1 * length / 3, 0, t1 * length / 3);
     indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
@@ -256,7 +252,9 @@ export function buildMemorialEnvironments({ monuments = [], terrain, roads = [] 
 
   for (const monument of monuments) {
     if(monument.id==='voskresensky') {
-      const path=pathStrip(terrain,monument.position.x,monument.position.z-25,monument.position.x,monument.position.z-34,4.58,.18);
+      const {x,z}=monument.position, angle=monument.group.rotation.y;
+      const dx=-Math.sin(angle), dz=-Math.cos(angle);
+      const path=pathStrip(terrain,x+25*dx,z+25*dz,x+34*dx,z+34*dz,4.58,.14);
       if(path)buckets.paving.push(path);
       continue;
     }
@@ -318,7 +316,7 @@ export function buildMemorialEnvironments({ monuments = [], terrain, roads = [] 
 
     // площадка повторяет ориентацию самого памятника (у комплексов — своя ось)
     const modelRotation = Number(monument.group?.rotation?.y);
-    const rotation = Number.isFinite(modelRotation) ? modelRotation : towardRoad;
+    const rotation = model==='plaque' ? monument.group.children[0].rotation.y : Number.isFinite(modelRotation) ? modelRotation : towardRoad;
     const halfW = preset.halfW;
     const halfD = preset.halfD;
     // мемориальные доски висят на стене — площадку выносим от стены к улице
@@ -336,6 +334,10 @@ export function buildMemorialEnvironments({ monuments = [], terrain, roads = [] 
     buckets.graniteDark.push(box(halfW * 2 + 0.9, plinthDepth, halfD * 2 + 0.9, x, yTop - plinthDepth / 2 - 0.02, z, rotation));
     const pavingBucket = preset.paving === 'red' ? buckets.pavingRed : buckets.paving;
     pavingBucket.push(box2Plane(textures, halfW * 2, halfD * 2, x, yTop + 0.02, z, rotation));
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[
+      x+u*halfW*Math.cos(rotation)+v*halfD*Math.sin(rotation),
+      z-u*halfW*Math.sin(rotation)+v*halfD*Math.cos(rotation)]);
+    terrain.walkIndex?.add(corners,0,yTop+.02);
     // у бюстов — круглая клумба-кольцо вокруг постамента, как у памятника Тутаеву
     if (model === 'bust') {
       const inner = 2.3;
@@ -350,10 +352,15 @@ export function buildMemorialEnvironments({ monuments = [], terrain, roads = [] 
         torus.translate(x, yTop + 0.2, z);
         buckets.granite.push(torus);
       }
-      for (let i = 0; i < 26; i += 1) {
-        const angle = (i / 26) * Math.PI * 2 + 0.3;
-        const radius = inner + 0.22 + random() * (outer - inner - 0.4);
-        flowerMatrices.push({ x: x + Math.cos(angle) * radius, y: yTop + 0.5, z: z + Math.sin(angle) * radius });
+      const rows = monument.id === 'tutaev-monument' ? 4 : 1;
+      for (let row=0; row<rows; row++) {
+        const count=rows===1 ? 26 : 78+row*7;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2 + row*.32;
+          const radius = inner + .22 + (rows===1 ? random()*.7 : row*.22+random()*.06);
+          flowerMatrices.push({ x: x + Math.cos(angle) * radius, y: yTop + .47+random()*.065, z: z + Math.sin(angle) * radius,
+            tint: rows===1 ? null : row===1 ? 0xffc324 : 0xe22529 });
+        }
       }
     }
     // бордюр по периметру
@@ -555,7 +562,7 @@ export function buildMemorialEnvironments({ monuments = [], terrain, roads = [] 
       stems.setMatrixAt(index, matrix);
       matrix.makeTranslation(flower.x, flower.y, flower.z);
       heads.setMatrixAt(index, matrix);
-      color.set(colors[index % colors.length]);
+      color.set(flower.tint ?? colors[index % colors.length]);
       heads.setColorAt(index, color);
     });
     stems.count = flowerMatrices.length;

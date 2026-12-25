@@ -1,20 +1,33 @@
-import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-9';
+import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-10';
 /** Процедурные памятники, мемориальные доски, соборы и цветы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-9';
+import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-10';
 
-const stoneTextureLoader = new THREE.TextureLoader();
+const grain = new Uint8Array(256*256*4);
+let seed = 193;
+for (let i=0;i<grain.length;i+=4) {
+  seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+  const v = (seed>>>24)<24 ? 65 : 158+((seed>>>12)&63)*1.5;
+  grain.set([v,v,v,255],i);
+}
+const granite = new THREE.DataTexture(grain,256,256);
+granite.generateMipmaps=true;
+granite.minFilter=THREE.LinearMipmapLinearFilter;
+granite.magFilter=THREE.LinearFilter;
 function withPhotoStone(material, repeatX = 2, repeatY = 2, tint = null) {
-  stoneTextureLoader.load('assets/textures/photo_panel.jpg', (texture) => {
+    const texture=granite.clone();
+    texture.needsUpdate=true;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(repeatX, repeatY);
     texture.colorSpace = THREE.SRGBColorSpace;
     material.map = texture;
+    material.bumpMap = texture;
+    material.bumpScale = 0.002;
+    texture.anisotropy = 4;
     if (tint) material.color.setHex(tint);
     material.needsUpdate = true;
-  }, undefined, () => {});
   return material;
 }
 
@@ -23,6 +36,12 @@ const stoneDark = withPhotoStone(new THREE.MeshStandardMaterial({ color: 0x6f6b6
 const stoneLight = withPhotoStone(new THREE.MeshStandardMaterial({ color: 0xb8b1a2, roughness: 0.82 }), 2, 2, 0xc4bdae);
 const bronze = new THREE.MeshStandardMaterial({ color: 0x8a6b42, roughness: 0.45, metalness: 0.75 });
 const bronzeLight = new THREE.MeshStandardMaterial({ color: 0xa17f52, roughness: 0.4, metalness: 0.8 });
+for (const metal of [bronze,bronzeLight]) {
+  metal.metalness=.34;
+  metal.roughness=.57;
+  metal.bumpMap=stone.map;
+  metal.bumpScale=.0006;
+}
 const gold = new THREE.MeshStandardMaterial({ color: 0xe0c27e, roughness: 0.2, metalness: 0.95 });
 const redStone = new THREE.MeshStandardMaterial({ color: 0x9b3a34, roughness: 0.7 });
 const darkMetal = new THREE.MeshStandardMaterial({ color: 0x3b3f3b, roughness: 0.55, metalness: 0.65 });
@@ -49,14 +68,28 @@ export function makePlaqueTexture(lines, width = 512, height = 320) {
   ctx.strokeStyle = 'rgba(35,25,12,.8)';
   ctx.lineWidth = 8;
   ctx.strokeRect(8, 8, width - 16, height - 16);
-  ctx.fillStyle = '#2a1f10';
+  ctx.strokeStyle = '#d7b778';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(16, 16, width - 32, height - 32);
+  for (const x of [28, width - 28]) for (const y of [28, height - 28]) {
+    const bolt = ctx.createRadialGradient(x-2,y-2,1,x,y,7);
+    bolt.addColorStop(0,'#fff0c1');
+    bolt.addColorStop(1,'#302416');
+    ctx.fillStyle = bolt;
+    ctx.beginPath();
+    ctx.arc(x,y,7,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#160f08';
+  ctx.shadowColor = '#e2bc79';
+  ctx.shadowOffsetY = 1;
   ctx.textAlign = 'center';
   const lineHeight = Math.min(58, (height - 70) / Math.max(1, lines.length));
   const startY = height / 2 - (lineHeight * (lines.length - 1)) / 2;
   lines.forEach((line, index) => {
     const big = index === 0;
     ctx.font = `${big ? 700 : 500} ${big ? Math.min(52, lineHeight * 0.82) : Math.min(34, lineHeight * 0.62)}px Georgia, serif`;
-    ctx.fillText(line, width / 2, startY + index * lineHeight + lineHeight * 0.32);
+    ctx.fillText(line, width / 2, startY + index * lineHeight + lineHeight * 0.32, width - 76);
   });
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -69,7 +102,9 @@ function plaqueMesh(lines, width, height, textureSize = [512, 320]) {
   const material = new THREE.MeshStandardMaterial({
     map: makePlaqueTexture(lines, textureSize[0], textureSize[1]),
     roughness: 0.5,
-    metalness: 0.55,
+    metalness: 0.12,
+    emissiveMap: makePlaqueTexture(lines, textureSize[0], textureSize[1]),
+    emissive: 0x888888,
   });
   return new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.08), material);
 }
@@ -175,12 +210,20 @@ function wreath(size = 0.6) {
   return group;
 }
 
-function bustGroup() {
+const sculptSphere = new THREE.SphereGeometry(1, 24, 16);
+function bustGroup(admiral = false) {
   const group = new THREE.Group();
-  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 0.6), bronze);
-  shoulders.position.y = 1.55;
-  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 0.7, 12), bronze);
-  chest.position.y = 1.42;
+  function form(x,y,z,w,h,d,mat=bronze,tilt=0) {
+    const mesh = new THREE.Mesh(sculptSphere,mat);
+    mesh.position.set(x,y,z);
+    mesh.scale.set(w,h,d);
+    mesh.rotation.z = tilt;
+    group.add(mesh);
+    return mesh;
+  }
+  const torso = [[.47,1.07],[.5,1.21],[.61,1.4],[.63,1.55],[.58,1.64],[.48,1.69],[.23,1.78],[.16,1.81]];
+  const chest = new THREE.Mesh(new THREE.LatheGeometry(torso.map(([x,y])=>new THREE.Vector2(x,y)),40),bronze);
+  chest.scale.z=.72;
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.28, 10), bronze);
   neck.position.y = 1.9;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), bronzeLight);
@@ -190,10 +233,28 @@ function bustGroup() {
   cap.position.y = 2.46;
   const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.24), bronze);
   visor.position.set(0, 2.4, 0.24);
-  const button = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 8), gold);
-  button.rotation.x = Math.PI / 2;
-  button.position.set(0, 1.5, 0.3);
-  group.add(shoulders, chest, neck, head, cap, visor, button);
+  group.add(chest, neck, head);
+  form(0,2.067,.153,.213,.183,.156,bronzeLight);
+  form(0,2.18,.315,.044,.111,.056,bronzeLight).rotation.x=-.26;
+  form(0,2.109,.35,.056,.037,.045,bronzeLight);
+  form(0,2.036,.307,.093,.012,.017,darkMetal);
+  form(0,2.012,.302,.084,.019,.022,bronzeLight);
+  for (const s of [-1,1]) {
+    form(s*.302,2.18,0,.048,.095,.051,bronzeLight);
+    form(s*.138,2.144,.247,.111,.086,.05,bronzeLight);
+    form(s*.111,2.234,.301,.073,.026,.018,darkMetal);
+    form(s*.111,2.228,.31,.046,.017,.013,bronze);
+    form(s*.119,2.276,.304,.102,.03,.032,bronzeLight,s*.1);
+    form(s*.155,1.62,.386,.076,.187,.041,bronzeLight,-s*.65).rotation.x=-.48;
+    for (let i=0;i<3;i++) form(s*.085,1.24+i*.101,[.37,.411,.446][i],.023,.023,.022,bronzeLight);
+    if (admiral) {
+      form(s*.248,2.34,-.062,.113,.202,.232);
+      form(s*.51,1.745,0,.198,.064,.26,bronzeLight,-s*.28);
+      for(let i=0;i<6;i++) form(s*(.408+i*.045),1.66-i*.012,.211,.024,.112,.032,bronzeLight);
+    }
+  }
+  if (admiral) form(0,2.473,-.075,.305,.132,.303);
+  else group.add(cap, visor);
   return group;
 }
 
@@ -562,9 +623,13 @@ function obeliskGroup(monument) {
   star.position.y = 10.6;
   star.rotation.z = Math.PI;
   star.rotation.x = Math.PI;
-  const plaque = plaqueMesh(['1941 — 1945', 'ЗЕМЛЯКАМ-ТУТАЕВЦАМ', 'ПОГИБШИМ В ВОЙНЕ'], 1.5, 0.95);
+  const repressed = monument?.id === 'repressed-memorial';
+  const plaque = plaqueMesh(repressed ? ['ЖЕРТВАМ', 'ПОЛИТИЧЕСКИХ РЕПРЕССИЙ'] :
+    ['1941 — 1945', 'ЗЕМЛЯКАМ-ТУТАЕВЦАМ', 'ПОГИБШИМ В ВОЙНЕ'], 1.5, 0.95);
   plaque.position.set(0, 2.15, 0.87);
-  group.add(step1, step2, pedestal, pedestalCap, shaft, star, plaque);
+  group.add(step1, step2, pedestal, pedestalCap, shaft, plaque);
+  if (repressed) return group;
+  group.add(star);
   // вечный огонь «Огонь Памяти» рядом
   const flameBase = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.4, 5), redStone);
   flameBase.position.set(4.6, 0.2, 0.8);
@@ -711,14 +776,33 @@ function bustMonumentGroup(monument) {
   pedestal.position.y = 1.25;
   const pedestalCap = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.18, 1.7), stoneLight);
   pedestalCap.position.y = 2.28;
-  const bust = bustGroup();
+  const bust = bustGroup(monument?.id === 'ushakov-bust');
+  const tutaev = monument?.id === 'tutaev-monument';
+  if (tutaev) {
+    const marble = new THREE.MeshStandardMaterial({
+      color:0xfff9ee, roughness:.74, bumpMap:stone.map, bumpScale:.0004,
+    });
+    bust.traverse(part=>{ if(part.isMesh) part.material=marble; });
+    pedestal.material = stoneLight;
+    for (let row=1;row<=3;row++) {
+      const joint = new THREE.Mesh(new THREE.BoxGeometry(1.454,.014,1.454),stoneDark);
+      joint.position.y=.36+row*.43;
+      group.add(joint);
+    }
+  }
   bust.scale.setScalar(1.25);
   bust.position.y = 1.03;
-  const plaque = plaqueMesh([monument?.name || 'АДМИРАЛ Ф. Ф. УШАКОВ', 'ФЛОТОВОДЕЦ'], 1.15, 0.75);
+  const plaque = plaqueMesh(monument?.id === 'tutaev-monument' ?
+    ['ТУТАЕВ', 'ИЛЬЯ ПАВЛОВИЧ'] : ['АДМИРАЛ Ф. Ф. УШАКОВ', 'ФЛОТОВОДЕЦ'], 1.15, 0.75);
   plaque.position.set(0, 1.35, 0.74);
   const flowers = new THREE.Group();
   flowers.position.set(0, 0.36, 1.15);
   group.add(base, pedestal, pedestalCap, bust, plaque, flowers);
+  for (const [width,y,h,mat] of [[1.94,.345,.09,stoneLight],[1.68,.44,.1,stoneDark],[1.56,2.135,.07,stoneDark],[1.48,2.39,.05,stoneDark]]) {
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(width,h,width),mat);
+    ledge.position.y=y;
+    group.add(ledge);
+  }
   return group;
 }
 
@@ -728,11 +812,24 @@ function memorialWallGroup(monument) {
   platform.position.y = 0.17;
   const wall = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.6, 0.5), stone);
   wall.position.set(0, 1.3, -1.3);
-  const plaque = plaqueMesh(['ЛЕНИНГРАДЦАМ-БЛОКАДНИКАМ', 'УМЕРШИМ В ТУТАЕВЕ', '1941 — 1945'], 3, 1.5, [640, 320]);
+  const plaque = plaqueMesh(monument?.id === 'bratskaya-4927' ?
+    ['ВОИНАМ, УМЕРШИМ ОТ РАН', 'В ЭВАКОГОСПИТАЛЕ № 4927', '1941 — 1945'] :
+    ['ЛЕНИНГРАДЦАМ-БЛОКАДНИКАМ', 'УМЕРШИМ В ТУТАЕВЕ', '1941 — 1945'], 3, 1.5, [640, 320]);
   plaque.position.set(0, 1.55, -1.02);
   const flowers = new THREE.Group();
   flowers.position.set(0, 0.38, 0.6);
   group.add(platform, wall, plaque);
+  for (let i=-2;i<=2;i++) {
+    const coping = new THREE.Mesh(new THREE.BoxGeometry(1.35,.105,.68),stoneLight);
+    coping.position.set(i*1.36,2.65,-1.3);
+    group.add(coping);
+  }
+  for (const s of [-1,1]) {
+    const garland = wreath(.52);
+    garland.rotation.x = Math.PI/2;
+    garland.position.set(s*2.39,1.51,-.93);
+    group.add(garland);
+  }
   return group;
 }
 

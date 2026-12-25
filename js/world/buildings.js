@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-9';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-9';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-9';
+import { elevation } from './elevation.js?v=2026-12-25-10';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-10';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-10';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-9';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-10';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;

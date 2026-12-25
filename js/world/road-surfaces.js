@@ -70,9 +70,9 @@ function inTriangle(x, z, a, b, c) {
 
 export class WalkSurfaceIndex {
   constructor(cell = 24) { this.cell = cell; this.cells = new Map(); }
-  add(points, offset) {
+  add(points, offset, level = null) {
     const xs = points.map(p => p[0]), zs = points.map(p => p[1]);
-    const item = { points, offset };
+    const item = { points, offset, level };
     for (let x = Math.floor(Math.min(...xs) / this.cell); x <= Math.floor(Math.max(...xs) / this.cell); x++) {
       for (let z = Math.floor(Math.min(...zs) / this.cell); z <= Math.floor(Math.max(...zs) / this.cell); z++) {
         const key = x + ',' + z;
@@ -81,11 +81,11 @@ export class WalkSurfaceIndex {
       }
     }
   }
-  offsetAt(x, z) {
+  offsetAt(x, z, ground = 0) {
     let offset = 0;
     const key = Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell);
-    for (const { points: p, offset: h } of this.cells.get(key) || []) {
-      if (inTriangle(x, z, p[0], p[1], p[2]) || inTriangle(x, z, p[0], p[2], p[3])) offset = Math.max(offset, h);
+    for (const { points: p, offset: h, level } of this.cells.get(key) || []) {
+      if (inTriangle(x, z, p[0], p[1], p[2]) || inTriangle(x, z, p[0], p[2], p[3])) offset = Math.max(offset, level == null ? h : level-ground);
     }
     return offset;
   }

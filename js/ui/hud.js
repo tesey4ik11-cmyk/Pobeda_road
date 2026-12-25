@@ -1,6 +1,6 @@
 /** HUD: компас-стрелка, счётчики, подсказка, мини-карта, тосты. */
 
-import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-25-9';
+import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-25-10';
 
 export class HUD {
   constructor({ state, world, quests, callbacks }) {
@@ -185,13 +185,13 @@ export class HUD {
       x: (bounds.minX + bounds.maxX) / 2 - span / 2,
       z: (bounds.minZ + bounds.maxZ) / 2 - span / 2,
     };
-    const resolution = 1024;
+    const resolution = 3072;
     this.mapResolution = resolution;
     const offscreen = document.createElement('canvas');
     offscreen.width = resolution;
     offscreen.height = resolution;
     const ctx = offscreen.getContext('2d');
-    ctx.fillStyle = '#20241b';
+    ctx.fillStyle = '#142233';
     ctx.fillRect(0, 0, resolution, resolution);
     const project = (x, z) => [
       ((x - this.mapOrigin.x) / span) * resolution,
@@ -201,7 +201,7 @@ export class HUD {
     const metersPerPixel = span / resolution;
 
     // зелёные зоны
-    ctx.fillStyle = '#2c3a24';
+    ctx.fillStyle = '#245541';
     for (const item of world?.greenPolygons || []) {
       const polygon = item.p || item;
       if (!Array.isArray(polygon) || polygon.length < 3) continue;
@@ -215,7 +215,7 @@ export class HUD {
       ctx.fill();
     }
     // вода
-    ctx.fillStyle = '#2f4550';
+    ctx.fillStyle = '#1767a0';
     for (const polygon of world?.waterPolygons || []) {
       ctx.beginPath();
       polygon.forEach(([x, z], index) => {
@@ -226,31 +226,28 @@ export class HUD {
       ctx.closePath();
       ctx.fill();
     }
-    // дороги
-    ctx.strokeStyle = '#565746';
-    for (const road of world?.city?.roads || []) {
-      if (!road.p || road.p.length < 2) continue;
-      ctx.lineWidth = Math.max(1, (road.w || 4) / metersPerPixel * 0.35);
+    // Trace actual footprints before roads, including angled blocks.
+    ctx.fillStyle = '#546579';
+    for (const {polygon} of world?.colliders || []) {
+      if (!polygon?.length) continue;
       ctx.beginPath();
-      road.p.forEach(([x, z], index) => {
-        const [px, py] = project(x, z);
-        if (index === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      });
+      polygon.forEach(([x,z],i)=>i ? ctx.lineTo(...project(x,z)) : ctx.moveTo(...project(x,z)));
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const layer of [0,1,2]) for (const road of world?.city?.roads || []) {
+      if (!road.p?.length) continue;
+      const foot = ['footway','path','pedestrian','cycleway'].includes(road.k);
+      const major = ['primary','secondary','tertiary','trunk'].includes(road.k);
+      if ((foot ? 0 : major ? 2 : 1) !== layer) continue;
+      ctx.strokeStyle = ['#647b78','#b9c9d4','#fff0bd'][layer];
+      ctx.lineWidth = Math.max([.75,1.35,2.4][layer],(road.w || 4)/metersPerPixel);
+      ctx.beginPath();
+      road.p.forEach(([x,z],i)=>i ? ctx.lineTo(...project(x,z)) : ctx.moveTo(...project(x,z)));
       ctx.stroke();
     }
-    // здания
-    ctx.fillStyle = '#4a4d3c';
-    for (const collider of world?.colliders || []) {
-      const { minX, maxX, minZ, maxZ } = collider.bounds;
-      const [x0, y0] = project(minX, minZ);
-      const [x1, y1] = project(maxX, maxZ);
-      const w = Math.max(2, x1 - x0);
-      const h = Math.max(2, y1 - y0);
-      ctx.fillRect(x0, y0, w, h);
-    }
     this.mapImage = offscreen;
-    this.viewMeters = 760;
+    this.viewMeters = 410;
   }
 
   drawMinimap(player, targetMonument) {
@@ -279,7 +276,7 @@ export class HUD {
     // памятники в поле зрения
     for (const monument of this.world.monuments) {
       const [px, py] = toScreen(monument.position.x, monument.position.z);
-      if (px < 4 || py < 4 || px > size - 4 || py > size - 4) {
+      if (Math.hypot(px-size/2,py-size/2) > size/2-12) {
         if (monument.id === targetMonument?.id) {
           const angle = Math.atan2(py - size / 2, px - size / 2);
           const radius = size / 2 - 9;
@@ -293,7 +290,7 @@ export class HUD {
           ctx.lineTo(-4, 4);
           ctx.lineTo(-4, -4);
           ctx.closePath();
-          ctx.fillStyle = '#ffe1a1';
+          ctx.strokeStyle='#101e2d'; ctx.lineWidth=4; ctx.stroke(); ctx.fillStyle = '#ffcb39';
           ctx.fill();
           ctx.restore();
         }
@@ -302,7 +299,7 @@ export class HUD {
       const visited = this.state.visited.has(monument.id);
       ctx.beginPath();
       ctx.arc(px, py, visited ? 3.4 : 2.8, 0, Math.PI * 2);
-      ctx.fillStyle = visited ? '#8fbf70' : '#c9a86a';
+      ctx.strokeStyle='#132237';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle = visited ? '#74f6a0' : '#ffba35';
       ctx.fill();
       if (monument.id === targetMonument?.id) {
         ctx.beginPath();
@@ -338,14 +335,15 @@ export class HUD {
     ctx.save();
     ctx.translate(size / 2, size / 2);
     ctx.rotate(-player.camYaw);
-    ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.lineTo(6, 7);
-    ctx.lineTo(0, 4);
-    ctx.lineTo(-6, 7);
-    ctx.closePath();
-    ctx.fillStyle = '#f4ecdc';
-    ctx.fill();
+    const cone=ctx.createRadialGradient(0,0,10,0,0,67);
+    cone.addColorStop(0,'#1fd7ffbd');cone.addColorStop(1,'#1fd7ff00');
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,67,-2.16,-.98);ctx.closePath();
+    ctx.fillStyle=cone;ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);
+    ctx.fillStyle='#061725db';ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(11,11);ctx.lineTo(0,6);ctx.lineTo(-11,11);ctx.closePath();
+    ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.fillStyle='#00dbff';ctx.fill();
     ctx.restore();
     ctx.restore();
 
@@ -355,9 +353,9 @@ export class HUD {
     ctx.beginPath();
     ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(239,231,214,.75)';
+    ctx.fillStyle='#102039';ctx.beginPath();ctx.arc(size/2,12,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';
     ctx.font = '600 11px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('С', size / 2, 14);
+    ctx.fillText('С', size / 2, 16);
   }
 }

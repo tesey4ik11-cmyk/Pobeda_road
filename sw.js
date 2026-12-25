@@ -1,6 +1,6 @@
 /* Service worker: обновления всегда из сети, кэш — только офлайн-подстраховка.
    ВАЖНО: версия кэша поднимается при каждом релизе. */
-const CACHE_NAME = 'tutaev-walk-v41';
+const CACHE_NAME = 'tutaev-walk-v42';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
