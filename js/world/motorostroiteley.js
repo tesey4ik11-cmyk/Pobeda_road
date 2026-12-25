@@ -3,11 +3,11 @@
  *  вывески реальных магазинов и таблички. Все параметры — data/motorostroiteley.json. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-6';
-import { buildMotoStreet } from './moto-street.js?v=2026-12-25-6';
-import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-6';
-import { makeSignTexture } from './moto-textures.js?v=2026-12-25-6';
-import { streetCrossings } from './street-intersections.js?v=2026-12-25-6';
+import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-7';
+import { buildMotoStreet } from './moto-street.js?v=2026-12-25-7';
+import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-7';
+import { makeSignTexture } from './moto-textures.js?v=2026-12-25-7';
+import { streetCrossings } from './street-intersections.js?v=2026-12-25-7';
 
 const STREET_RE = /моторостроител/i;
 /** Размер одного слота атласа вывесок. */
@@ -129,6 +129,12 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
         // Keep the entire sign below the first balcony slab.
         placement.height = .58;
         placement.y = placement.groundY + 2.36;
+        if (['56','58'].includes(placement.entry.addr)) {
+          const bays = Math.max(1, Math.round(list[0].facing.edge.length/18))*6;
+          placement.along = -.5*list[0].facing.edge.length/bays;
+          placement.width = 2.35;
+          placement.y = placement.groundY + 2.48;
+        }
       }
     });
   }
@@ -167,7 +173,8 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
     const { facing } = placement;
     const height = placement.height;
     const y = placement.y;
-    const point = facadePoint(facing.edge, placement.along, 0.32);
+    const entrance = ['56','58'].includes(placement.entry.addr);
+    const point = facadePoint(facing.edge, placement.along, entrance ? 1.57 : placement.entry.addr === '63а' ? .74 : .32);
     const width = placement.width;
     const half = width / 2;
     const ux = (facing.edge.b[0] - facing.edge.a[0]) / facing.edge.length;

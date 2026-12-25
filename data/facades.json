@@ -261,11 +261,14 @@
       "material": "plaster"
     },
     "моторостроителей|56": {
-      "wall": "#d8cfa8",
+      "wall": "#dbc086",
       "roof": "#555550",
       "material": "brick",
       "shop": false,
-      "frame": 615
+      "frame": 615,
+      "accent": "#b77943",
+      "plinth": "#635950",
+      "trim": "#e1ddd2"
     },
     "моторостроителей|56а": {
       "wall": "#e8e6df",
@@ -290,8 +293,11 @@
     },
     "моторостроителей|63а": {
       "wall": "#e0ddd4",
-      "roof": "#a8332a",
-      "material": "plaster"
+      "roof": "#c5222a",
+      "material": "plaster",
+      "frame": 616,
+      "shop": true,
+      "trim": "#bf2228"
     },
     "моторостроителей|8": {
       "wall": "#d8d2bc",
@@ -1051,10 +1057,14 @@
       "material": "panel"
     },
     "моторостроителей|58": {
-      "wall": "#ded2a8",
+      "wall": "#e1c898",
       "roof": "#555550",
-      "material": "panel",
-      "shop": true
+      "material": "brick",
+      "shop": false,
+      "frame": 614,
+      "accent": "#c38e49",
+      "plinth": "#635950",
+      "trim": "#e1ddd2"
     },
     "моторостроителей|59": {
       "wall": "#d9cfae",

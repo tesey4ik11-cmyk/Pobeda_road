@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-6';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-6';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-6';
+import { elevation } from './elevation.js?v=2026-12-25-7';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-7';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-7';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-6';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-7';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1199,7 +1199,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         const tint = surveyed ? [1,1,1] : colorValue;
         pushWall(bucket, edge.a, edge.b, baseY, topY, 0, repeats, 0, 1, tint);
         if (!end && !profile.school) facadeEdges.push({
-          a: edge.a, b: edge.b, baseY, floors, repeats, profile,
+          a: edge.a, b: edge.b, baseY, floors, repeats, profile, bays,
         });
         if (!surveyed || end || profile.school) continue;
         const dx = (edge.b[0]-edge.a[0])/edge.length;

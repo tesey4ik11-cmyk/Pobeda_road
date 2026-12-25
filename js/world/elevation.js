@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-6';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-7';
 
 // One elevation per address, repeated in whole bays. Frame numbers refer to panoramas_ref.
 export function elevation(profile, floors, blank=false, bayCount=null) {
@@ -19,6 +19,11 @@ export function elevation(profile, floors, blank=false, bayCount=null) {
   rect(0,0,w,h,blank&&profile.endWall||wall);
   if(profile.secondWall) rect(w/2,0,w/2,h,profile.secondWall);
   if(profile.lowerWall) rect(0,h-112,w,112,profile.lowerWall);
+  if(profile.accent && !blank) {
+    for(let i=0;i<bays;i+=3) rect(i*112,0,112,h,profile.accent);
+    rect(0,0,w,8,'#685349');
+    rect(0,h-23,w,4,'#e7d5b9');
+  }
   const step=wood?6:brick?3:112;
   for(let y=0;y<h;y+=step) {
     rect(0,y,w,wood?1:.65,'#30251955');

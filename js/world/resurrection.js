@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-6';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-7';
 
 // Proportions from ref-041, ref-049 and the public-domain Berillium photograph.
 export function resurrectionCathedral() {

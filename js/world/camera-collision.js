@@ -1,4 +1,4 @@
-import { pointInPolygon } from '../core/utils.js?v=2026-12-25-6';
+import { pointInPolygon } from '../core/utils.js?v=2026-12-25-7';
 
 function nearFootprint(x, z, polygon, radius) {
   if (pointInPolygon(x, z, polygon)) return true;

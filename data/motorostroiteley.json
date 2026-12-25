@@ -121,10 +121,11 @@
       "roof": "#555550"
     },
     "56": {
-      "kind": "panel5",
-      "wall": "#d8d2c0",
+      "kind": "brick5",
+      "wall": "#dbc086",
       "roof": "#555550",
-      "shopBand": true
+      "shopBand": true,
+      "reference": 615
     },
     "57": {
       "kind": "panel9",
@@ -135,9 +136,10 @@
       "shopBand": true
     },
     "58": {
-      "kind": "panel5",
-      "wall": "#ded2a8",
-      "roof": "#555550"
+      "kind": "brick5",
+      "wall": "#e1c898",
+      "roof": "#555550",
+      "reference": 614
     },
     "59": {
       "kind": "panel5",
@@ -279,8 +281,8 @@
     {
       "addr": "56",
       "name": "ГАРМОНИЯ",
-      "bg": "#2f7a4a",
-      "fg": "#ffffff"
+      "bg": "#f2eee3",
+      "fg": "#18497c"
     },
     {
       "addr": "56а",

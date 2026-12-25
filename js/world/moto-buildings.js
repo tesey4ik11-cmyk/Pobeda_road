@@ -18,8 +18,8 @@
  */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-25-6';
-import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-6';
+import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-25-7';
+import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-7';
 
 /** Этаж реальных домов, м. */
 const FLOOR_HEIGHT = 3.0;
@@ -531,7 +531,7 @@ export function buildMotoBuildings({ buildings = [], pads = [], chain, terrain, 
   const styleFitsFloors = (style, floors) => {
     const kind = String(style?.kind || '').toLowerCase();
     if (kind === 'panel9') return floors >= 7;
-    if (kind === 'panel5') return floors >= 4 && floors <= 6;
+    if (kind === 'panel5' || kind === 'brick5') return floors >= 4 && floors <= 6;
     if (kind.startsWith('shop')) return floors <= 3;
     return true;
   };
@@ -624,6 +624,47 @@ export function buildMotoBuildings({ buildings = [], pads = [], chain, terrain, 
       plaqueIndex: index,
     };
 
+    if (kind === 'brick5') {
+      // Match the six window bays per repeat in the address elevation.
+      const count = 6 * Math.max(1, Math.round(ctx.length / 18));
+      const bay = ctx.length / count;
+      const box = (w,h,d,x,y,z,color) => addBox(sink,ctx.facade,'frame',w,h,d,x,baseY+y,z,new THREE.Color(color));
+      box(ctx.length,.16,.36,0,15,.12,'#665448');
+      for (let i=0;i<count;i++) {
+        const x = (i+.5)*bay-ctx.length/2;
+        if (i%6===2) {
+          box(2.35,.13,1.58,x,2.58,.74,'#483b34');
+          for (let j=0;j<3;j++) box(2.1,.105,1.4-j*.35,x,.052+j*.105,.7-j*.175,'#a49d90');
+          for (const sign of [-1,1]) {
+            for(const z of [.33,1.21]) box(.05,.96,.05,x+sign*.97,.61,z,'#646568');
+            box(.055,.055,1.42,x+sign*.97,1.1,.72,'#707273');
+          }
+        }
+        if (style.reference===615 ? ![0,1,4].includes(i%6) : i%3!==1) continue;
+        const width=bay*.95;
+        for(let level=1;level<floors;level++) {
+          const y=level*3;
+          box(width,.14,1.04,x,y+.08,.49,'#b4aea1');
+          const variant=(i*7+level*5+style.reference)%9;
+          if(variant===0) { addPanelBalcony(ctx,x,level+1); continue; }
+          const frame=variant===3?'#765844':'#e2dfd5';
+          const panel=['#b5aaa0','#ddd9c8','#a7b2b7','#866956','#eeeae2','#c9aa72'][variant%6];
+          box(width,.9,.09,x,y+.58,.99,panel);
+          box(width,.095,.99,x,y+2.84,.49,'#b2aea6');
+          for(const side of [-1,1]) box(.075,2.71,1,x+side*width*.49,y+1.49,.5,panel);
+          addPlane(sink,ctx.facade,'glass',width,1.78,x,baseY+y+1.92,1.01);
+          for(let j=0;j<=4;j++) box(.045,1.82,.06,x+width*(j/4-.5),y+1.92,1.045,frame);
+          for(const h of [1.04,2.36,2.8]) box(width,.052,.065,x,y+h,1.046,frame);
+        }
+      }
+      addDrainpipes(ctx);
+      addPlaque(ctx,(2.5-count/2)*bay+1.3,baseY+2.1);
+      processed++;
+      return;
+    }
+    if (isShop && style.signBand && style.kind==='shop2') {
+      addBox(sink,ctx.facade,'frame',ctx.length,.28,.7,0,baseY+2.98,.32,new THREE.Color(style.signBand));
+    }
     // 1. оси балконов / лоджий
     let balconyPositions = glazed
       ? axisPositions(ctx.length, BALCONY_STEP_9, 1.25)

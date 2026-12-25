@@ -64,7 +64,7 @@ export class FacadeDetails {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (len < 2.4) continue;
       const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
-      const wood = profile.material === 'wood', bays = wood ? 4 : 6, bay = len / (repeats * bays);
+      const wood = profile.material === 'wood', bays = edge.bays || (wood ? 4 : 6), bay = len / (repeats * bays);
       if (bay < .45) continue;
       for (let col = 0; col < repeats * bays; col++) {
         const u = (col + .5) * bay, x = a[0] + dx * u, z = a[1] + dz * u;
