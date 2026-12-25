@@ -1,7 +1,7 @@
 /** Детали дорог: лужи, люки, выбоины, заплатки. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-7';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-8';
 
 export function buildRoadDetails({ roads = [], terrain, isOnRoad } = {}) {
   const group = new THREE.Group();

@@ -54,5 +54,5 @@ assert.equal(facadeBayCount(6), 2);
 const config = read('../data/motorostroiteley.json');
 assert.ok(!config.kiosks.some(k => ['ЗАПЧАСТИ','1000 МЕЛОЧЕЙ'].includes(k.name)));
 assert.ok(config.shops.some(s => s.name === '1000 МЕЛОЧЕЙ' && s.addr === '74в'));
-assert.equal(read('../data/poi.json').voskresensky.rot, Math.PI);
+assert.equal(read('../data/poi.json').voskresensky.rot, Math.PI/2);
 console.log('Street surfaces, facade layout and orientation tests passed');
