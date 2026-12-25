@@ -1,85 +1,347 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Дороги Победы — интерактивная игра о Великой Отечественной войне</title>
-  <meta name="description" content="Пройди путь от 22 июня 1941 года до Парада Победы. Принимай решения, проверяй знания и открывай факты, которые важно помнить.">
-  <meta name="theme-color" content="#12151a">
-  <meta name="color-scheme" content="dark">
-  <meta property="og:title" content="Дороги Победы — интерактивная игра о Великой Отечественной войне">
-  <meta property="og:description" content="Пройди путь от 22 июня 1941 года до Парада Победы. Принимай решения, проверяй знания и открывай факты, которые важно помнить.">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="assets/og-cover.png">
-  <meta property="og:locale" content="ru_RU">
-  <meta name="apple-mobile-web-app-title" content="Дороги Победы">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <script>
-    /* manifest подключаем только по HTTP(S): при открытии с file:// его загрузка
-       блокируется CORS-политикой браузера и даёт ошибку в консоли. */
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      var manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = 'manifest.webmanifest';
-      document.head.appendChild(manifestLink);
-    }
-  </script>
-  <link rel="stylesheet" href="css/style.css">
-  <script src="js/data.js" defer></script>
-  <script src="js/engine.js" defer></script>
-  <script src="js/app.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12140f">
+<title>Дороги Победы: Тутаев — прогулка по городу</title>
+<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/style.css?v=2026-12-25-2">
 </head>
 <body>
-  <a class="skip-link" href="#main">Перейти к содержанию</a>
+<canvas id="game-canvas" aria-label="3D-сцена города"></canvas>
 
-  <header class="site-header">
-    <div class="site-header__bar">
-      <div class="brand">
-        <svg class="brand__star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.3 6.1 20.4l1.2-6.5L2.5 9.3l6.6-.9z"/>
+<!-- ===================== ЗАГРУЗКА ===================== -->
+<div id="screen-loading" class="screen screen--on">
+  <div class="loading-card">
+    <div class="loading-mark">Т</div>
+    <h1>Тутаев</h1>
+    <p class="loading-sub">прогулка по местам памяти</p>
+    <div class="loading-bar"><span id="loading-fill"></span></div>
+    <p id="loading-text" class="loading-text">Загрузка города…</p>
+  </div>
+</div>
+
+<!-- ===================== ГЛАВНЫЙ ЭКРАН ===================== -->
+<div id="screen-start" class="screen">
+  <div class="start-wrap">
+    <div class="start-emblem">★</div>
+    <h1 class="start-title">Дороги Победы</h1>
+    <p class="start-subtitle">Тутаев. Прогулка по местам памяти</p>
+    <p class="start-route">Начало маршрута — проспект 50-летия Победы, 10</p>
+    <p class="start-lead">Город-госпиталь, город труженик. Пройдите по улицам Тутаева, найдите мемориалы Великой Отечественной войны, возложите цветы и узнайте истории пяти Героев Советского Союза.</p>
+    <div class="start-actions">
+      <button id="btn-new" class="btn btn--gold">Новая прогулка</button>
+      <button id="btn-continue" class="btn btn--ghost" disabled>Продолжить</button>
+      <button id="btn-about" class="btn btn--ghost">О проекте</button>
+    </div>
+    <p class="start-foot">Браузерная 3D-игра · Three.js · данные OpenStreetMap © участники OSM</p>
+  </div>
+</div>
+
+<!-- ===================== ВЫБОР ГЕРОЯ ===================== -->
+<div id="screen-character" class="screen">
+  <div class="character-wrap">
+    <h2>Кто идёт по городу?</h2>
+    <p class="muted">Герой выбирается один раз — потом его можно сменить только в новой прогулке.</p>
+    <div class="character-cards">
+      <button class="character-card" data-character="m">
+        <svg viewBox="0 0 120 200" aria-hidden="true">
+          <ellipse cx="60" cy="188" rx="30" ry="6" fill="rgba(0,0,0,.35)"/>
+          <rect x="42" y="96" width="36" height="74" rx="12" fill="#3b4a5a"/>
+          <rect x="46" y="166" width="12" height="24" rx="5" fill="#222b33"/>
+          <rect x="62" y="166" width="12" height="24" rx="5" fill="#222b33"/>
+          <rect x="28" y="102" width="12" height="58" rx="6" fill="#33414f"/>
+          <rect x="80" y="102" width="12" height="58" rx="6" fill="#33414f"/>
+          <circle cx="60" cy="66" r="24" fill="#d9b28e"/>
+          <path d="M36 62 a24 24 0 0 1 48 0 l-4 -6 a20 20 0 0 0 -40 0 z" fill="#2b2119"/>
+          <rect x="52" y="84" width="16" height="10" rx="4" fill="#c99f7d"/>
         </svg>
-        <span class="brand__name">Дороги Победы</span>
-      </div>
-      <div class="header-actions">
-        <button type="button" class="icon-button icon-button--text" data-action="open-about">Об игре</button>
-        <button type="button" class="icon-button sound-toggle" data-action="sound-toggle" aria-pressed="true" aria-label="Звук включён" title="Звук включён">
-          <span class="sound-toggle__icon" aria-hidden="true"></span>
-        </button>
+        <span class="character-name">Эдвард</span>
+        <span class="character-role">студент-краевед</span>
+      </button>
+      <button class="character-card" data-character="f">
+        <svg viewBox="0 0 120 200" aria-hidden="true">
+          <ellipse cx="60" cy="188" rx="30" ry="6" fill="rgba(0,0,0,.35)"/>
+          <path d="M38 100 h44 l8 70 h-60 z" fill="#6b2f3a"/>
+          <rect x="46" y="166" width="12" height="24" rx="5" fill="#2a2226"/>
+          <rect x="62" y="166" width="12" height="24" rx="5" fill="#2a2226"/>
+          <rect x="26" y="104" width="12" height="54" rx="6" fill="#5a2733"/>
+          <rect x="82" y="104" width="12" height="54" rx="6" fill="#5a2733"/>
+          <circle cx="60" cy="66" r="24" fill="#e6c2a2"/>
+          <path d="M34 78 a26 30 0 0 1 52 0 q-6 16 -10 2 q-16 -14 -32 0 q-4 14 -10 -2 z" fill="#4a3524"/>
+          <rect x="52" y="84" width="16" height="10" rx="4" fill="#d3ac8d"/>
+        </svg>
+        <span class="character-name">Ульяна</span>
+        <span class="character-role">экскурсовод-волонтёр</span>
+      </button>
+    </div>
+    <div class="character-actions">
+      <button id="btn-character-back" class="btn btn--ghost">Назад</button>
+      <button id="btn-character-start" class="btn btn--gold" disabled>Начать прогулку</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ИГРОВОЙ HUD ===================== -->
+<div id="game-ui" class="hidden">
+  <div class="hud-top">
+    <div class="hud-quest" id="quest-tracker">
+      <span class="hud-label">Задание</span>
+      <div id="quest-tracker-text" class="hud-quest-text">Выберите памятник и идите к нему</div>
+    </div>
+    <div class="hud-compass">
+      <div class="compass-arrow" id="compass-arrow">▲</div>
+      <div class="compass-text">
+        <div id="compass-target" class="compass-target">Цель не выбрана</div>
+        <div id="compass-distance" class="compass-distance">—</div>
       </div>
     </div>
-    <div class="progress-rail" data-progress role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-label="Пройдено глав: 0 из 6">
-      <span class="progress-rail__seg" data-chapter="1"></span>
-      <span class="progress-rail__seg" data-chapter="2"></span>
-      <span class="progress-rail__seg" data-chapter="3"></span>
-      <span class="progress-rail__seg" data-chapter="4"></span>
-      <span class="progress-rail__seg" data-chapter="5"></span>
-      <span class="progress-rail__seg" data-chapter="6"></span>
+    <div class="hud-counters">
+      <span class="hud-counter" title="Цветы"><i>✿</i><b id="count-flowers">0</b></span>
+      <span class="hud-counter" title="Медали"><i>★</i><b id="count-medals">0</b></span>
+      <span class="hud-counter" title="Осмотрено памятников"><i>⌂</i><b id="count-visited">0/12</b></span>
+      <span class="hud-counter" id="counter-ticket" title="Билет на паром" style="display:none"><i>⚓</i><b id="count-ticket">0</b></span>
     </div>
-  </header>
+  </div>
 
-  <main id="main" class="site-main" tabindex="-1">
-    <div id="screen" class="screen" data-screen="start"></div>
-    <noscript>
-      <div class="noscript">
-        <h1>Дороги Победы</h1>
-        <p>Для игры нужен JavaScript. Включите его в настройках браузера и обновите страницу.</p>
+  <div class="hud-actions" role="toolbar" aria-label="Меню игры">
+    <button type="button" class="hud-btn" id="btn-monuments" aria-label="Список памятников" title="Список памятников (M)">М</button>
+    <button type="button" class="hud-btn" id="btn-quests" aria-label="Квесты" title="Квесты (J)">J</button>
+    <button type="button" class="hud-btn" id="btn-help" aria-label="Помощь" title="Помощь (H)">?</button>
+    <button type="button" class="hud-btn" id="btn-sound" aria-label="Звук" aria-pressed="true" title="Звук (K)">♪</button>
+    <button type="button" class="hud-btn" id="btn-drive" title="Вызвать машину / сесть / выйти (F)" aria-label="Автомобиль (F)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 17v-6l2-2 2-5h10l2 5 2 2v6H3ZM5 9h14M5 13h4m6 0h4M5 17v3m14-3v3"/></svg></button>
+    <button type="button" class="hud-btn" id="btn-view" aria-label="Сменить вид" title="Вид: от глаз / сзади (V)">V</button>
+    <button type="button" class="hud-btn hud-btn--action hidden" id="btn-action" aria-label="Действие" title="Действие (E)">E</button>
+    <button type="button" class="hud-btn" id="btn-pause" aria-label="Пауза" title="Пауза (Esc)">Ⅱ</button>
+  </div>
+
+  <canvas id="minimap" width="200" height="200" aria-label="Мини-карта" aria-hidden="true"></canvas>
+
+  <output id="speedometer" hidden></output>
+  <div class="hud-bottom">
+    <div id="interaction-prompt" class="prompt hidden">
+      <kbd>E</kbd><span id="prompt-text">осмотреть</span>
+    </div>
+    <div class="hud-hint" id="hud-hint">F — автомобиль · WASD — идти · клик по сцене — обзор мышью · Esc — освободить курсор</div>
+  </div>
+
+  <div id="touch-controls" class="touch-controls hidden">
+    <div id="touch-stick" class="touch-stick" role="presentation"><div id="touch-stick-knob" class="touch-stick-knob"></div></div>
+    <button type="button" id="touch-action" class="touch-action" aria-label="Действие (E)">E</button>
+  </div>
+</div>
+
+<!-- ===================== МОДАЛКИ ===================== -->
+<div id="modal-monuments" class="modal">
+  <div class="modal-card modal-card--wide">
+    <div class="modal-head">
+      <h2>Памятники и адреса</h2>
+      <button class="modal-close" data-close="modal-monuments">×</button>
+    </div>
+    <p class="modal-lead">Выберите цель — стрелка вверху и столб света покажут дорогу.</p>
+    <div id="monuments-grid" class="monuments-grid"></div>
+  </div>
+</div>
+
+<div id="modal-monument" class="modal">
+  <div class="modal-card modal-card--detail">
+    <div class="modal-head">
+      <div>
+        <h2 id="monument-title">Памятник</h2>
+        <p id="monument-address" class="modal-address"></p>
       </div>
-    </noscript>
-  </main>
+      <button class="modal-close" data-close="modal-monument">×</button>
+    </div>
+    <p id="monument-tagline" class="modal-tagline"></p>
+    <div id="monument-photo-holder"></div>
+    <div id="monument-description" class="modal-body"></div>
+    <div id="monument-facts" class="facts"></div>
+    <div class="modal-actions">
+      <button id="btn-place-flowers" class="btn btn--gold">Возложить цветы</button>
+      <button id="btn-monument-close" class="btn btn--ghost">Закрыть</button>
+    </div>
+    <p id="monument-source" class="modal-source"></p>
+  </div>
+</div>
 
-  <footer class="site-footer">
-    <p class="site-footer__note">Образовательный проект · 2026</p>
-    <nav class="site-footer__nav" aria-label="О проекте">
-      <button type="button" class="link-button" data-action="open-about">Об игре</button>
-      <button type="button" class="link-button" data-action="open-about" data-section="sources">Источники</button>
-      <button type="button" class="link-button" data-action="open-encyclopedia">Энциклопедия</button>
-    </nav>
-  </footer>
+<div id="modal-dialogue" class="modal">
+  <div class="modal-card modal-card--dialogue">
+    <div class="dialogue-head">
+      <div class="dialogue-portrait" id="dialogue-portrait">Я</div>
+      <div>
+        <h3 id="dialogue-name">Имя</h3>
+        <p id="dialogue-role" class="muted"></p>
+      </div>
+    </div>
+    <p id="dialogue-text" class="dialogue-text"></p>
+    <div id="dialogue-actions" class="dialogue-actions"></div>
+  </div>
+</div>
 
-  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
-  <div id="modal-root" class="modal-root"></div>
+<div id="modal-quests" class="modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Квесты</h2>
+      <button class="modal-close" data-close="modal-quests">×</button>
+    </div>
+    <div id="quests-list" class="quests-list"></div>
+  </div>
+</div>
+
+<div id="modal-help" class="modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Как играть</h2>
+      <button class="modal-close" data-close="modal-help">×</button>
+    </div>
+    <ul class="help-list">
+      <li><b>F или значок машины</b> — сесть рядом с припаркованной машиной, вызвать авто на ближайшую дорогу или выйти после остановки. W/S — газ и тормоз с задним ходом, A/D — руль, пробел — ручник, V — камера.</li>
+      <li><b>WASD</b> — идти, <b>мышь</b> — смотреть (клик по сцене захватывает курсор).</li>
+      <li><b>Shift</b> — бег; скорость можно поменять в паузе. <b>Space</b> — прыжок, <b>R</b> — выбраться к точке старта.</li>
+      <li><b>E</b> — осмотреть памятник или поговорить с NPC. В воде герой плывёт.</li>
+      <li><b>M</b> — список памятников, <b>J</b> — квесты, <b>K</b> — звук, <b>Esc</b> — пауза.</li>
+      <li>В списке памятников выберите цель: компас и столб света покажут направление, мини-карта — маршрут.</li>
+      <li>Цветы можно получить у продавщицы цветов, а затем возложить у мемориала.</li>
+      <li>Телефон: джойстик слева, свайп справа — камера, кнопка <b>E</b> — действие.</li>
+    </ul>
+    <p class="muted">Данные о мемориалах — реестр военно-мемориальных объектов Тутаевского муниципального округа. Геоданные — © участники OpenStreetMap (ODbL).</p>
+  </div>
+</div>
+
+<div id="modal-pause" class="modal">
+  <div class="modal-card modal-card--narrow">
+    <div class="modal-head">
+      <h2>Пауза</h2>
+      <button type="button" class="modal-close" data-close="modal-pause" aria-label="Закрыть паузу">×</button>
+    </div>
+    <div class="pause-speed">
+      <div class="pause-section-title">Скорость героя</div>
+      <div class="speed-options" role="group" aria-label="Скорость героя">
+        <button type="button" class="speed-btn" data-speed="slow" aria-pressed="false">Медленно</button>
+        <button type="button" class="speed-btn" data-speed="normal" aria-pressed="true">Обычно</button>
+        <button type="button" class="speed-btn" data-speed="fast" aria-pressed="false">Быстро</button>
+      </div>
+    </div>
+    <div class="pause-quality">
+      <div class="pause-section-title">Графика</div>
+      <div class="speed-options" role="group" aria-label="Качество графики">
+        <button type="button" class="speed-btn" data-quality="low" aria-pressed="false">Низкая</button>
+        <button type="button" class="speed-btn" data-quality="high" aria-pressed="true">Высокая</button>
+        <button type="button" class="speed-btn" data-quality="hd" aria-pressed="false">HD</button>
+      </div>
+      <p class="muted small">HD — максимальное разрешение и тени; Низкая — для слабых телефонов.</p>
+    </div>
+    <div class="pause-actions">
+      <button id="btn-resume" class="btn btn--gold">Продолжить</button>
+      <button id="btn-pause-monuments" class="btn btn--ghost">Памятники</button>
+      <button id="btn-pause-help" class="btn btn--ghost">Помощь</button>
+      <button id="btn-restart" class="btn btn--ghost">Начать заново</button>
+    </div>
+    <p class="muted small">Прогресс сохраняется автоматически. Можно закрыть вкладку и вернуться позже.</p>
+  </div>
+</div>
+
+<div id="modal-about" class="modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>О проекте</h2>
+      <button class="modal-close" data-close="modal-about">×</button>
+    </div>
+    <div class="about-wrap">
+      <section class="about-block about-author">
+        <h3>Автор и руководитель</h3>
+        <p><b>Проект студента</b> по дисциплине «Проектная деятельность».</p>
+        <p>Тутаевский филиал федерального государственного бюджетного образовательного учреждения высшего образования «Рыбинский государственный авиационный технический университет имени П. А. Соловьёва», машиностроительный факультет, кафедра технологии машиностроения и двигателей внутреннего сгорания.</p>
+        <p><b>Автор:</b> Тягунов Эдвард Станиславович, группа ТСН-26.<br>
+        <b>Руководитель:</b> Капралова С. А.<br>
+        <b>Город и год:</b> Тутаев, 2026.</p>
+      </section>
+
+      <section class="about-block">
+        <h3>Что это за проект</h3>
+        <p>«Дороги Победы: Тутаев» — браузерная 3D-игра-прогулка по городу Тутаеву Ярославской области, посвящённая памяти Великой Отечественной войны. В годы войны Тутаев был городом-госпиталем, а на фронт из района ушли более 22 тысяч человек.</p>
+        <p>Вы ходите по реконструированному по данным OpenStreetMap центру города от третьего лица, находите военно-мемориальные объекты, читаете их историю, возлагаете цветы, разговариваете с горожанами и выполняете небольшие поручения. Игра состоит из двух глав — по двум берегам Волги, между которыми ходит паром (моста в городе нет).</p>
+        <p>Проект вырос из ранее выполненной 3D-визуализации Тутаева: из неё взяты геоданные и координатная система, а игровая логика, рендеринг и контент сделаны заново для браузера. Игра не заменяет учебник или экскурсию — это дополнительный краеведческий инструмент, который открывается по ссылке без установки.</p>
+      </section>
+
+      <section class="about-block">
+        <h3>Что внутри</h3>
+        <ul class="about-list">
+          <li>20 мемориальных объектов и памятников с адресами, описанием, разделом «История» и фактами;</li>
+          <li>две главы — Борисоглебская и Романовская стороны, переправа на пароме;</li>
+          <li>выбор героя: Эдвард, студент-краевед, или Ульяна, экскурсовод-волонтёр;</li>
+          <li>квесты, диалоги с горожанами, возложение цветов, медали и сохранение прогресса;</li>
+          <li>живой город: прохожие, машины, светофоры, заборы у школ, парки и Волга с плаванием;</li>
+          <li>фотографии объектов со свободных лицензий в карточках и на информационных стендах;</li>
+          <li>мини-карта и компас, настройка скорости, мобильное управление.</li>
+        </ul>
+      </section>
+
+      <section class="about-block">
+        <h3>Как играть</h3>
+        <p><b>На компьютере:</b> WASD — идти, Shift — бег, мышь (клик по сцене) — обзор, E — осмотреть или поговорить, M — памятники, J — квесты, K — звук, Esc — пауза, Space — прыжок, R — выбраться к точке старта.</p>
+        <p><b>На телефоне:</b> джойстик слева — движение, свайп по экрану — обзор, кнопка E — действие, кнопки меню справа сверху. Скорость и звук настраиваются в паузе.</p>
+      </section>
+
+      <section class="about-block">
+        <h3>Как это сделано</h3>
+        <p>Приложение работает целиком в браузере: JavaScript (ES-модули), Three.js r160 и WebGL 2.0, без игрового движка и серверной части. Город строится процедурно из открытых данных: 2240 зданий, 597 участков дорог, 1731 дерево, рельеф по heightmap. Стены домов получают фото-фактуры и нарисованные окна, у исторических улиц — деревянная застройка с двускатными крышами, у советских кварталов — кирпич и панель. Поддерживается режим PWA: сайт можно установить на телефон и открывать офлайн.</p>
+      </section>
+
+      <section class="about-block">
+        <h3>Источники и лицензии</h3>
+        <p><b>Источники:</b> реестр военно-мемориальных объектов Тутаевского муниципального округа; страница «Герои Советского Союза Тутаевского района»; портал «Память народа»; краеведческие публикации.</p>
+        <p><b>Геоданные:</b> © участники OpenStreetMap, лицензия ODbL. <b>Фотографии:</b> Wikimedia Commons (свободные лицензии, авторы и лицензии указаны в <code>assets/photos/CREDITS.md</code> и на информационных стендах).</p>
+      </section>
+
+      <div class="about-update">
+        <button type="button" id="btn-force-update" class="btn">Обновить игру до последней версии</button>
+        <p class="muted small">Если видите старую версию (нет новых кнопок или объектов) — нажмите кнопку: очистятся кэш и service worker, страница перезагрузится.</p>
+      </div>
+      <p class="muted small about-version">Версия сборки: <span id="build-version">—</span>. Если номер версии старый — сайт открыт из кэша или со старого хостинга.</p>
+      <p class="muted small">Проект создан в образовательных целях, без сцен насилия и нацистской символики. Прогресс сохраняется автоматически в браузере.</p>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+<div id="debug" class="debug hidden"></div>
+
+<script>
+  /* version guard: сверяем сборку с version.json и чистим старый кэш/SW */
+  (function () {
+    var BUILD = '2026-12-25-2';
+    var reloadOnce = function () {
+      try {
+        var key = 'dw_reload_' + BUILD;
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+      } catch (e) {}
+      var done = function () {
+        var url = new URL(location.href);
+        url.searchParams.set('v', BUILD);
+        location.replace(url.toString());
+      };
+      var jobs = [];
+      if (window.caches) jobs.push(caches.keys().then(function (keys) { return Promise.all(keys.filter(function(k){return k.startsWith('tutaev-walk-v');}).map(function (k) { return caches.delete(k); })); }));
+      if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.filter(function(r){return r.scope===new URL('./',location.href).href;}).map(function (r) { return r.unregister(); })); }));
+      Promise.all(jobs).then(done).catch(done);
+    };
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { if (data && data.build && data.build !== BUILD) reloadOnce(); })
+      .catch(function () {});
+    try {
+      var key = 'dw_inline_version';
+      var stored = localStorage.getItem(key);
+      localStorage.setItem(key, BUILD);
+      if (stored && stored !== BUILD) reloadOnce();
+    } catch (e) {}
+  })();
+</script>
+<script type="module" src="js/main.js?v=2026-12-25-2"></script>
 </body>
 </html>

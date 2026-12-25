@@ -1,34 +1,17 @@
 {
-  "name": "Дороги Победы — интерактивная игра о Великой Отечественной войне",
-  "short_name": "Дороги Победы",
-  "description": "Интерактивная игра-путешествие по ключевым битвам Великой Отечественной войны: шесть глав, исторические решения, викторины и 24 факта, которые важно помнить.",
+  "name": "Дороги Победы: Тутаев — прогулка по местам памяти",
+  "short_name": "Тутаев",
+  "description": "Браузерная 3D-прогулка по Тутаеву: памятники Великой Отечественной войны, истории, квесты и паромная переправа.",
   "lang": "ru",
-  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#12151a",
-  "theme_color": "#12151a",
-  "categories": ["education", "games", "history"],
+  "orientation": "landscape",
+  "background_color": "#12140f",
+  "theme_color": "#12140f",
   "icons": [
-    {
-      "src": "assets/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "assets/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -28,13 +28,13 @@ async function clearOldCaches() {
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
-      await Promise.all(keys.map((key) => caches.delete(key)));
+      await Promise.all(keys.filter(key => key.startsWith('tutaev-walk-v')).map((key) => caches.delete(key)));
     }
   } catch { /* ignore */ }
   try {
     if (navigator.serviceWorker) {
       const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map((registration) => registration.unregister()));
+      await Promise.all(registrations.filter(r => r.scope === new URL('./',location.href).href).map((registration) => registration.unregister()));
     }
   } catch { /* ignore */ }
 }
