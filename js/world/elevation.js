@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-8';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-9';
 
 // One elevation per address, repeated in whole bays. Frame numbers refer to panoramas_ref.
 export function elevation(profile, floors, blank=false, bayCount=null) {
@@ -97,6 +97,25 @@ export function elevation(profile, floors, blank=false, bayCount=null) {
     c.font='bold 14px Arial';
     c.textAlign='center';
     c.fillText(shopName,w/2,h-89);
+  }
+  if(profile.fascia && !blank) {
+    rect(0,h-124,w,13,profile.fascia);
+    rect(0,h-111,w,3,'#49362b88');
+  }
+  if(profile.frieze) {
+    rect(0,2,w,14,profile.frieze);
+    for(let i=0;i<w;i+=16) {
+      rect(i,4,8,4,'#f3d9b688');rect(i+8,9,8,4,'#f3d9b688');
+    }
+    rect(0,16,w,2,'#ede3ce');
+  }
+  if(profile.mosaic) {
+    // Orange ceramic diamonds on the projecting stair towers, panorama 686.
+    rect(16,0,80,h-112,'#c7ae94');
+    for(let y=0;y<h-112;y+=4) for(let x=16;x<96;x+=4) {
+      const d=Math.abs((x-16)%40-20)+Math.abs(y%40-20);
+      rect(x,y,3.8,3.8,d===20||d<=4?'#eee0cc':rand()<.4?'#ac5934':'#c8794c');
+    }
   }
   const shade=c.createLinearGradient(0,0,0,22);
   shade.addColorStop(0,'#1c1b19aa');

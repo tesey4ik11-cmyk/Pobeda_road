@@ -1,23 +1,23 @@
-import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-25-8';
+import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-25-9';
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-25-8';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-8';
-import { formatDistance } from './core/utils.js?v=2026-12-25-8';
-import { World } from './world/world.js?v=2026-12-25-8';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-8';
-import { Driving } from './world/driving.js?v=2026-12-25-8';
-import { Player } from './world/player.js?v=2026-12-25-8';
-import { Input } from './systems/input.js?v=2026-12-25-8';
-import { Interaction } from './systems/interaction.js?v=2026-12-25-8';
-import { QuestSystem } from './systems/quests.js?v=2026-12-25-8';
-import { AudioEngine } from './systems/audio.js?v=2026-12-25-8';
-import { HUD } from './ui/hud.js?v=2026-12-25-8';
-import { Screens } from './ui/screens.js?v=2026-12-25-8';
-import { PHOTOS } from './content/photos.js?v=2026-12-25-8';
+import { GameState } from './core/state.js?v=2026-12-25-9';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-9';
+import { formatDistance } from './core/utils.js?v=2026-12-25-9';
+import { World } from './world/world.js?v=2026-12-25-9';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-9';
+import { Driving } from './world/driving.js?v=2026-12-25-9';
+import { Player } from './world/player.js?v=2026-12-25-9';
+import { Input } from './systems/input.js?v=2026-12-25-9';
+import { Interaction } from './systems/interaction.js?v=2026-12-25-9';
+import { QuestSystem } from './systems/quests.js?v=2026-12-25-9';
+import { AudioEngine } from './systems/audio.js?v=2026-12-25-9';
+import { HUD } from './ui/hud.js?v=2026-12-25-9';
+import { Screens } from './ui/screens.js?v=2026-12-25-9';
+import { PHOTOS } from './content/photos.js?v=2026-12-25-9';
 
-const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-8';
+const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-9';
 
 const hardReload = () => {
   const url = new URL(window.location.href);
@@ -127,21 +127,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js?v=2026-12-25-8');
+    const module = await import('./content/monuments.js?v=2026-12-25-9');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js?v=2026-12-25-8');
+    const module = await import('./content/npcs.js?v=2026-12-25-9');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js?v=2026-12-25-8');
+    const module = await import('./content/quests.js?v=2026-12-25-9');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);

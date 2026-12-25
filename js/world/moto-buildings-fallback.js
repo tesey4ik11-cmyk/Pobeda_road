@@ -3,8 +3,8 @@
  *  если основной модуль недоступен; интерфейс совпадает с moto-buildings.js. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-8';
-import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-8';
+import { streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-9';
+import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-9';
 
 const STREET_RE = /моторостроител/i;
 

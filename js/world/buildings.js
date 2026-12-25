@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-8';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-8';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-8';
+import { elevation } from './elevation.js?v=2026-12-25-9';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-9';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-9';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-8';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-9';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1135,7 +1135,8 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
 
     const overrideKey = `${normalizeStreetKey(building.st)}|${String(building.hn || '').toLowerCase()}`;
     const chosen = overrideChosen.get(overrideKey);
-    const addressOverride = facades?.buildings?.[overrideKey] && chosen && chosen.polygon === polygon ? facades.buildings[overrideKey] : null;
+    const address = facades?.buildings?.[overrideKey];
+    const addressOverride = address?.byFloor?.[floors] ?? (chosen?.polygon === polygon ? address : null);
     let coordinateOverride = null;
     if (!addressOverride && Array.isArray(facades?.coordinateOverrides)) {
       let bestDistance = Infinity;
@@ -1186,16 +1187,17 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         frame: 41 + floors, material: materialKey, wall: '#d8d6cf',
         shop: shopGround, loggia: floors >= 5,
       };
-      const key = surveyed ? overrideKey : [materialKey, floors, Number(shopGround)].join('-');
+      const key = surveyed ? overrideKey + "-f" + floors : [materialKey, floors, Number(shopGround)].join('-');
       const dominant = dominantFacadeEdge(edges);
       for (const edge of edges) {
         if (edge.length < .05) continue;
-        const end = isBlankFacadeEdge(edge, dominant, profile.loggia);
+        const tower = profile.mosaicEdges?.includes(edges.indexOf(edge));
+        const end = tower || isBlankFacadeEdge(edge, dominant, profile.loggia);
         const bays = end ? 1 : facadeBayCount(edge.length, materialKey === 'wood');
-        const bucket = getBucket(surveyed ? 'pano' : 'typical', key + (end ? '-end' : '-b' + bays));
-        bucket.profile ??= elevation(profile, floors, end, bays);
+        const bucket = getBucket(surveyed ? 'pano' : 'typical', key + (tower ? '-tower' : end ? '-end' : '-b' + bays));
+        bucket.profile ??= elevation(tower ? {...profile, mosaic:true} : profile, floors, end, bays);
         bucket.profile.material.vertexColors = true;
-        const repeats = Math.max(1, Math.round(edge.length / bucket.profile.period));
+        const repeats = tower ? 1 : Math.max(1, Math.round(edge.length / bucket.profile.period));
         const tint = surveyed ? [1,1,1] : colorValue;
         pushWall(bucket, edge.a, edge.b, baseY, topY, 0, repeats, 0, 1, tint);
         if (!end && !profile.school) facadeEdges.push({

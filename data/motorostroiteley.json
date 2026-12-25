@@ -235,7 +235,7 @@
       "kind": "shop2",
       "wall": "#c8c4bc",
       "roof": "#5a5a52",
-      "signBand": "#2f4a6a",
+      "signBand": "#cc3e20",
       "shopBand": true,
       "material": "panel"
     },
@@ -467,16 +467,6 @@
     }
   ],
   "extraBuildings": [
-    {
-      "x": -756.3,
-      "z": 282.8,
-      "radius": 22,
-      "kind": "panel9",
-      "wall": "#cfc9bd",
-      "roof": "#4d4d4d",
-      "ornament": "#c8541f",
-      "balconies": "glazed"
-    },
     {
       "x": -640.1,
       "z": 97.4,

@@ -241,9 +241,14 @@
       "material": "panel"
     },
     "моторостроителей|53а": {
-      "wall": "#c8834a",
+      "wall": "#d3b694",
       "roof": "#5a5a52",
-      "material": "brick"
+      "material": "brick",
+      "frame": 687,
+      "trim": "#9f4b35",
+      "fascia": "#ac5036",
+      "frieze": "#a04e37",
+      "shop": false
     },
     "моторостроителей|53б": {
       "wall": "#c8834a",
@@ -282,14 +287,40 @@
       "shop": true
     },
     "моторостроителей|57а": {
-      "wall": "#c8c4bc",
+      "wall": "#e2d3ac",
       "roof": "#5a5a52",
-      "material": "panel"
+      "material": "plaster",
+      "frame": 686,
+      "lowerWall": "#c64b27",
+      "trim": "#bc341e",
+      "shop": true,
+      "fascia": "#49789c"
     },
     "моторостроителей|63": {
-      "wall": "#d8d6d0",
-      "roof": "#a8332a",
-      "material": "plaster"
+      "byFloor": {
+        "1": {
+          "frame": 616,
+          "material": "plaster",
+          "wall": "#e2dcd1",
+          "trim": "#be2427",
+          "roof": "#a32224",
+          "shop": true
+        },
+        "9": {
+          "wall": "#c6c1b9",
+          "roof": "#615e58",
+          "material": "panel",
+          "frame": 686,
+          "frieze": "#ac6747",
+          "shop": false,
+          "mosaicEdges": [
+            5,
+            9,
+            13,
+            17
+          ]
+        }
+      }
     },
     "моторостроителей|63а": {
       "wall": "#e0ddd4",
@@ -1052,9 +1083,13 @@
       "material": "panel"
     },
     "моторостроителей|55": {
-      "wall": "#dcd2b4",
+      "wall": "#cec8b6",
       "roof": "#555550",
-      "material": "panel"
+      "material": "brick",
+      "frame": 687,
+      "frieze": "#b86b43",
+      "shop": false,
+      "loggia": true
     },
     "моторостроителей|58": {
       "wall": "#e1c898",
@@ -1067,10 +1102,13 @@
       "trim": "#e1ddd2"
     },
     "моторостроителей|59": {
-      "wall": "#d9cfae",
+      "wall": "#c4b8aa",
       "roof": "#555550",
-      "material": "panel",
-      "shop": true
+      "material": "brick",
+      "shop": false,
+      "frame": 687,
+      "plinth": "#776c5e",
+      "endWall": "#b9aa9f"
     },
     "моторостроителей|61": {
       "wall": "#cfcbc0",

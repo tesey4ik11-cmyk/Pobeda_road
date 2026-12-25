@@ -42,7 +42,7 @@ export class FacadeDetails {
     const glassMat = new T.MeshStandardMaterial({
       color: 0xffffff, metalness: .28, roughness: .21, envMap: reflectionMap(), envMapIntensity: .75,
     });
-    this.frames = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), frameMat, limit * 7);
+    this.frames = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), frameMat, limit * 9);
     this.glass = new T.InstancedMesh(new T.PlaneGeometry(1, 1), glassMat, limit);
     this.frames.count = this.glass.count = 0;
     this.frames.frustumCulled = this.glass.frustumCulled = false;
@@ -74,12 +74,12 @@ export class FacadeDetails {
         for (let row = 0; row < floors; row++) {
           const bottom = row === floors - 1, shop = bottom && profile.shop;
           const balcony = profile.loggia && !bottom && (c === 1 || c === 4);
-          if (balcony || (bottom && !shop && c === 2 && !profile.school)) continue;
+          if (balcony || (bottom && c === 2 && !profile.school)) continue;
           const wide = shop, width = wide ? 100 : wood ? 40 : 54, height = wide ? 66 : wood ? 59 : 54;
           const top = shop ? 28 : 21;
           const y = baseY + (floors - row - (top + height / 2) / 112) * 3;
           windows.push({ x, y, z, dx, dz, w: bay * width / 112, h: 3 * height / 112,
-            dist, frame: profile.trim || (wood ? '#e5dfcd' : '#d6d3c7'), shade: (col + row * 3) % 4 });
+            dist, divisions: shop ? 5 : wood ? 2 : 3, frame: profile.classic && profile.trim || (wood ? '#e5dfcd' : '#d6d3c7'), shade: (col + row * 3) % 4 });
         }
       }
     }
@@ -99,7 +99,9 @@ export class FacadeDetails {
       put(this.frames, fi++, w / 2, 0, .07, t, h + t, .1, win.frame);
       put(this.frames, fi++, 0, h / 2, .07, w + t, t, .1, win.frame);
       put(this.frames, fi++, 0, -h / 2, .10, w + .16, t * 1.4, .22, win.frame);
-      put(this.frames, fi++, 0, 0, .065, t * .65, h, .07, win.frame);
+      for(let k=1;k<win.divisions;k++) {
+        put(this.frames, fi++, w*(k/win.divisions-.5), 0, .065, t*.65, h, .07, win.frame);
+      }
       if (w > .65) put(this.frames, fi++, 0, h * .22, .065, w, t * .55, .07, win.frame);
     }
     this.frames.count = fi; this.glass.count = gi;

@@ -1,12 +1,12 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-8';
-import { canopy } from './foliage.js?v=2026-12-25-8';
-import { subtractCrossings } from './street-intersections.js?v=2026-12-25-8';
+import { Fleet } from './vehicles.js?v=2026-12-25-9';
+import { canopy } from './foliage.js?v=2026-12-25-9';
+import { subtractCrossings } from './street-intersections.js?v=2026-12-25-9';
 /** Улица Моторостроителей: покрытия, бульвар, арка, малые формы, деревья, транспорт.
  *  Всё строится по осевой линии из OSM и параметрам data/motorostroiteley.json.
  *  Ничего не меняет в существующих мешах — только добавляет детализацию поверх. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-8';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-9';
 import {
   makePromenadeTexture,
   makePlazaTexture,
@@ -16,7 +16,7 @@ import {
   makeStreetFlagTexture,
   makeClearanceTexture,
   makeGarlandTexture,
-} from './moto-textures.js?v=2026-12-25-8';
+} from './moto-textures.js?v=2026-12-25-9';
 
 /* Высоты над рельефом: дорога в игре лежит на +0.2, площадки — чуть выше. */
 const Y_PAVED = 0.12;
