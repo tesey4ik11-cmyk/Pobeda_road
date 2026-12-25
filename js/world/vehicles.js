@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-10';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-11';
 
 // Original silhouettes, in metres. Forward is local -Z.
 export const MODELS=[

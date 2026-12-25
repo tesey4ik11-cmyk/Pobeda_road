@@ -1,28 +1,28 @@
-import { createTraffic } from './traffic.js?v=2026-12-25-10';
-import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-10';
-import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-10';
+import { createTraffic } from './traffic.js?v=2026-12-25-11';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-11';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-11';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-10';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-10';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-10';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-10';
-import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-10';
-import { buildInfoStands } from './infostands.js?v=2026-12-25-10';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-25-10';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-10';
-import { buildStreetscape } from './streetscape.js?v=2026-12-25-10';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-10';
-import { makeStreetChain } from './street-arc.js?v=2026-12-25-10';
-import { roadsWithPromenade } from './promenade-roads.js?v=2026-12-25-10';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-10';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-25-10';
-import { buildCommunity } from './community.js?v=2026-12-25-10';
-import { buildFences } from './fences.js?v=2026-12-25-10';
-import { createNameLabel } from './characters.js?v=2026-12-25-10';
-import { WORLD } from '../core/config.js?v=2026-12-25-10';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-10';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-11';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-11';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-11';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-11';
+import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-11';
+import { buildInfoStands } from './infostands.js?v=2026-12-25-11';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-25-11';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-11';
+import { buildStreetscape } from './streetscape.js?v=2026-12-25-11';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-11';
+import { makeStreetChain } from './street-arc.js?v=2026-12-25-11';
+import { roadsWithPromenade } from './promenade-roads.js?v=2026-12-25-11';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-11';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-25-11';
+import { buildCommunity } from './community.js?v=2026-12-25-11';
+import { buildFences } from './fences.js?v=2026-12-25-11';
+import { createNameLabel } from './characters.js?v=2026-12-25-11';
+import { WORLD } from '../core/config.js?v=2026-12-25-11';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-11';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -1464,7 +1464,8 @@ export class World {
       for (const flame of flames) {
         const flicker = 1 + Math.sin(this.time * 9 + flame.base) * 0.12 + Math.sin(this.time * 17.3) * 0.06;
         flame.flame.scale.set(1, flicker, 1);
-        flame.inner.scale.set(1, 1 + Math.sin(this.time * 13.7) * 0.16, 1);
+        flame.flame.rotation.z = .1*Math.sin(this.time*5.7);
+        flame.inner.scale.y = .62 + Math.sin(this.time * 13.7) * 0.12;
         if (flame.light) flame.light.intensity = 1.2 + Math.sin(this.time * 11) * 0.35;
       }
     }

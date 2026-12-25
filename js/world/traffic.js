@@ -1,7 +1,7 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-10';
-import { Fleet, MODELS } from './vehicles.js?v=2026-12-25-10';
-import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-25-10';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-11';
+import { Fleet, MODELS } from './vehicles.js?v=2026-12-25-11';
+import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-25-11';
 
 // Round the lane centreline, keeping its length in metres for continuous motion.
 function makeLane(raw,width,reverse=false) {

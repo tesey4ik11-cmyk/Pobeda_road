@@ -1,8 +1,8 @@
-import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-10';
+import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-11';
 /** Процедурные памятники, мемориальные доски, соборы и цветы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-10';
+import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-11';
 
 const grain = new Uint8Array(256*256*4);
 let seed = 193;
@@ -131,7 +131,13 @@ function starMesh(size = 1, depth = 0.16, material = redStone) {
 }
 
 function addFlame(group) {
-  const flameGeometry = new THREE.ConeGeometry(0.42, 1.5, 8, 1, true);
+  const flameGeometry = new THREE.LatheGeometry(
+    [[.11,0],[.26,.12],[.21,.32],[.09,.55],[.05,.72],[0,.94]].map(([r,y])=>new THREE.Vector2(r,y)),12);
+  const points=flameGeometry.attributes.position;
+  for(let i=0;i<points.count;i++){
+    const y=points.getY(i);
+    points.setX(i,points.getX(i)+Math.sin(y*7)*y*.12);
+  }
   const flameMaterial = new THREE.MeshBasicMaterial({
     color: 0xff7a26,
     transparent: true,
@@ -141,15 +147,22 @@ function addFlame(group) {
     side: THREE.DoubleSide,
   });
   const flame = new THREE.Mesh(flameGeometry, flameMaterial);
-  flame.position.y = 0.75;
+  for(let i=0;i<5;i++){
+    const tongue=new THREE.Mesh(flameGeometry,flameMaterial);
+    const a=i*Math.PI*.4;
+    tongue.position.set(.16*Math.cos(a),0,.16*Math.sin(a));
+    tongue.scale.set(.42,.46+.19*Math.sin(i*4),.42);
+    tongue.rotation.y=a;
+    flame.add(tongue);
+  }
   const inner = new THREE.Mesh(
-    new THREE.ConeGeometry(0.2, 0.95, 8, 1, true),
+    flameGeometry,
     new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
   );
-  inner.position.y = 0.52;
+  inner.scale.set(.66,.62,.66);
   flame.add(inner);
   const light = new THREE.PointLight(0xff9a3c, 1.6, 12, 2);
-  light.position.y = 1.1;
+  light.position.y = .42;
   flame.add(light);
   group.add(flame);
   group.userData.flames = group.userData.flames || [];
@@ -158,6 +171,17 @@ function addFlame(group) {
 
 function antiTankGun(scale = 1) {
   const gun = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({color:0x51663c,roughness:.63,metalness:.18});
+  const plinth = new THREE.MeshStandardMaterial({color:0x242729,roughness:.38,bumpMap:stone.map,bumpScale:.001});
+  const slab = new THREE.BoxGeometry(2.94,.48,5.1);
+  const vertices = slab.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    if(vertices.getY(i)>0) vertices.setXYZ(i,vertices.getX(i)*.89,.24,vertices.getZ(i)*.92);
+  }
+  slab.computeVertexNormals();
+  const base = new THREE.Mesh(slab,plinth);
+  base.position.set(0,-.24,.58);
+  gun.add(base);
   // станина и колёса
   const carriage = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.42, 2.3), darkMetal);
   carriage.position.y = 0.62;
@@ -166,12 +190,16 @@ function antiTankGun(scale = 1) {
   shield.rotation.x = -0.16;
   const shieldLip = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 0.28), darkMetal);
   shieldLip.position.set(0, 1.5, -0.5);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3.4, 10), darkMetal);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.069, 5.2, 20), paint);
   barrel.rotation.x = Math.PI / 2;
-  barrel.position.set(0, 1.1, -1.9);
+  barrel.position.set(0, 1.1, -2.65);
   const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.34, 10), darkMetal);
   muzzle.rotation.x = Math.PI / 2;
-  muzzle.position.set(0, 1.1, -3.65);
+  muzzle.position.set(0, 1.1, -5.3);
+  const bore = new THREE.Mesh(new THREE.CircleGeometry(.078,20),new THREE.MeshBasicMaterial({color:0x080908}));
+  bore.rotation.y=Math.PI;
+  bore.position.set(0,1.1,-5.471);
+  gun.add(bore);
   const wheelGeometry = new THREE.CylinderGeometry(0.48, 0.48, 0.25, 14);
   const tyreMaterial = new THREE.MeshStandardMaterial({ color: 0x22241f, roughness: 0.92 });
   const rimMaterial = new THREE.MeshStandardMaterial({ color: 0x6b5a42, roughness: 0.6, metalness: 0.4 });
@@ -179,10 +207,18 @@ function antiTankGun(scale = 1) {
   for (const side of [-1, 1]) {
     const tyre = new THREE.Mesh(wheelGeometry, tyreMaterial);
     tyre.rotation.z = Math.PI / 2;
-    tyre.position.set(side * 0.72, 0.5, 0.15);
+    tyre.position.set(side * .91, .48, .15);
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.28, 8), rimMaterial);
     rim.rotation.z = Math.PI / 2;
-    rim.position.set(side * 0.73, 0.5, 0.15);
+    rim.position.copy(tyre.position);
+    rim.material=paint;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(.24,.035,8,24),paint);
+    lip.rotation.y=Math.PI/2;
+    lip.position.set(side*1.04,.48,.15);
+    const trail = new THREE.Mesh(new THREE.BoxGeometry(.17,.18,2.52),paint);
+    trail.position.set(side*.58,.32,1.54);
+    trail.rotation.set(.19,side*.26,0);
+    gun.add(lip,trail);
     gun.add(tyre, rim);
     wheels.push(tyre);
   }
@@ -190,7 +226,8 @@ function antiTankGun(scale = 1) {
   legs.position.set(0, 0.18, 1.05);
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.5), darkMetal);
   handle.position.set(0.55, 0.85, 0.85);
-  gun.add(carriage, shield, shieldLip, barrel, muzzle, legs, handle);
+  for(const part of [carriage,shield,shieldLip,muzzle,handle]) part.material=paint;
+  gun.add(carriage, shield, shieldLip, barrel, muzzle, handle);
   gun.scale.setScalar(scale);
   return gun;
 }
@@ -685,11 +722,11 @@ function complexGroup(monument) {
   flameGroup.userData.flames[0].base = 1.4;
   flameGroup.scale.setScalar(1.05);
   const gunLeft = antiTankGun(1.0);
-  gunLeft.position.set(-8.4, 0.6, 2.8);
-  gunLeft.rotation.y = -0.3;
+  gunLeft.position.set(-8.4, 1.04, 1.4);
+  gunLeft.rotation.y = .3;
   const gunRight = antiTankGun(1.0);
-  gunRight.position.set(8.4, 0.6, 2.8);
-  gunRight.rotation.y = 0.3;
+  gunRight.position.set(8.4, 1.04, 1.4);
+  gunRight.rotation.y = -.3;
   group.add(platform, platformTop, wall, wallCap, inscription, flameBase, flameStar, flameGroup, gunLeft, gunRight);
   // аллея героев: стелы с именами и звёздами
   const names = ['ТОЛБУХИН', 'ЕГОРОВ', 'ЗИНОВЬЕВ', 'СТАРОСТИН', 'БЕРЕНДЕЕВ'];
@@ -699,7 +736,8 @@ function complexGroup(monument) {
     const plate = plaqueMesh([name], 1.05, 0.42, [384, 160]);
     plate.position.set(-8.5 + index * 4.25, 1.85, 5.78);
     const badge = starMesh(0.2, 0.06, gold);
-    badge.position.set(-8.5 + index * 4.25, 2.15, 5.8);
+    badge.rotation.x = Math.PI/2;
+    badge.position.set(-8.5 + index * 4.25, 2.2, 5.83);
     group.add(stele, plate, badge);
   });
   // венки у огня
@@ -721,6 +759,8 @@ function complexGroup(monument) {
   if (monument.id === 'yubileynaya') {
     // по фото: чёрный мраморный постамент Вечного огня с золотой звездой и шарами
     const marble = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.35, metalness: 0.25 });
+    flameStar.material=gold;
+    group.remove(flameBase);
     const platformMarble = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, 3.5), marble);
     platformMarble.position.set(0, 0.72, 0.9);
     group.add(platformMarble);
@@ -747,7 +787,16 @@ function complexGroup(monument) {
     cap.scale.set(1, 0.7, 1.05);
     const bustPlaque = plaqueMesh(['МАРШАЛ СОВЕТСКОГО СОЮЗА', 'ТОЛБУХИН', 'ФЁДОР ИВАНОВИЧ'], 1.05, 0.85);
     bustPlaque.position.set(0, 1.62, -3.06);
-    group.add(bustPedestal, bustBase, shoulders, chest, head, cap, bustPlaque);
+    const marshal = bustGroup();
+    marshal.scale.setScalar(.91);
+    marshal.position.set(0,1.43,-3.6);
+    for (const side of [-1,1]) {
+      const shoulderBoard = new THREE.Mesh(new THREE.BoxGeometry(.29,.038,.15),bronzeLight);
+      shoulderBoard.position.set(side*.39,1.735,0);
+      shoulderBoard.rotation.z=-side*.29;
+      marshal.add(shoulderBoard);
+    }
+    group.add(bustPedestal, bustBase, marshal, bustPlaque);
     // ели за мемориалом, как на фото
     for (const [dx, dz, scale] of [[-7.2, -7.4, 0.9], [-3.9, -8.6, 1.05], [4.2, -8.4, 1.0], [7.6, -7.0, 0.85]]) {
       const spruce = new THREE.Group();
@@ -1211,6 +1260,9 @@ export function buildMonument(def, position, options = {}) {
       break;
   }
   group.add(model);
+  const flames=[];
+  model.traverse(part=>{ if(part.userData.flames) flames.push(...part.userData.flames); });
+  if(flames.length) group.userData.flames=flames;
   group.position.set(position.x, options.groundY || 0, position.z);
   if (options.rotation) group.rotation.y = options.rotation;
   group.traverse((child) => {
