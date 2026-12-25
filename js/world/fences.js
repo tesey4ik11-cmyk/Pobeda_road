@@ -19,7 +19,7 @@ import {
   polygonArea,
   polygonBounds,
   polygonCentroid,
-} from '../core/utils.js?v=2026-12-25-2';
+} from '../core/utils.js?v=2026-12-25-3';
 
 /** Памятники, рядом с которыми находятся школы № 2 и № 4. */
 const SCHOOL_MONUMENT_IDS = ['shkola-2', 'shitov', 'egorov'];
@@ -566,6 +566,9 @@ export function buildFences({ colliders = [], terrain, monuments = [], poi = {},
         anchorId = anchor.id;
       }
     }
+    // School 4 has an aligned fence in community.js. Proximity alone
+    // must not enclose unrelated houses in this block.
+    if (anchorId === 'shitov' && distance <= FENCE.schoolRadius) continue;
     const nearSchool = anchors.length > 0 && distance <= FENCE.schoolRadius;
     const large = area > FENCE.largeArea;
     if (!nearSchool && !large) continue;

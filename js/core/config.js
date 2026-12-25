@@ -64,7 +64,7 @@ export const WORLD = {
   /** Радиус прорисовки: дальние здания скрываются туманом. */
   fogNear: 90,
   fogFar: 640,
-  sunDirection: [-0.55, 0.42, 0.72],
+  sunDirection: [0.62, 0.71, -0.51],
   /** Размер шага для звука шагов, м. */
   stepDistance: 1.55,
 };
@@ -103,6 +103,7 @@ export const KEYMAP = {
   run: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
   drive: ['KeyF'],
+  chooseCar: ['KeyC'],
   view: ['KeyV'],
   unstuck: ['KeyR'],
   interact: ['KeyE'],

@@ -16,6 +16,8 @@ export function elevation(profile, floors, blank=false) {
     c.fillRect(x,y,a,b);
   }
   rect(0,0,w,h,blank&&profile.endWall||wall);
+  if(profile.secondWall) rect(w/2,0,w/2,h,profile.secondWall);
+  if(profile.lowerWall) rect(0,h-112,w,112,profile.lowerWall);
   const step=wood?6:brick?3:112;
   for(let y=0;y<h;y+=step) {
     rect(0,y,w,wood?1:.65,'#30251955');
@@ -38,8 +40,8 @@ export function elevation(profile, floors, blank=false) {
     const width=wide?100:wood?40:54;
     const height=wide?66:wood?59:54;
     const x=col*112+(112-width)/2,y=row*112+(shop?28:balcony?10:21);
-    const frameColor=wood?(trim||'#ece7d9'):rand()<.17?'#b8b2a1':'#ebeae3';
-    if(bottom&&!shop&&col===2) {
+    const frameColor=profile.classic?(trim||"#f4eee0"):wood?(trim||'#ece7d9'):rand()<.17?'#b8b2a1':'#ebeae3';
+    if(bottom&&!shop&&col===2&&!profile.school) {
       rect(x+3,y+1,width-6,75,trim||'#444b47');
       rect(x+8,y+7,width-16,38,'#263b44');
       rect(x-8,y-5,width+16,8,trim||'#525952');
@@ -63,6 +65,13 @@ export function elevation(profile, floors, blank=false) {
     rect(x,y+height*.28,width,2,frameColor);
     rect(x,y,width,5,'#12171c55');
     rect(x-5,y+height+2,width+10,3,'#d7d4ca');
+    if(profile.classic) {
+      rect(col*112,y-20,6,112,frameColor);
+      rect(0,row*112+2,w,5,frameColor);
+      rect(x-8,y-7,width+16,4,frameColor);
+      c.strokeStyle=frameColor;c.lineWidth=3;
+      c.beginPath();c.ellipse(x+width/2,y-7,width*.56,9,0,Math.PI,2*Math.PI);c.stroke();
+    }
     if(wood) rect(x-8,y-7,width+16,5,frameColor);
     if(balcony) {
       rect(x-4,y+height,width+8,29,rand()<.4?'#d2d3cb':trim||'#939b9e');

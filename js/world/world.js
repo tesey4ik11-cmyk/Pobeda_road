@@ -1,23 +1,24 @@
+import { createTraffic } from './traffic.js?v=2026-12-25-3';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-2';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-2';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-2';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-2';
-import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps, createTraffic } from './streetprops.js?v=2026-12-25-2';
-import { buildInfoStands } from './infostands.js?v=2026-12-25-2';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-25-2';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-2';
-import { buildStreetscape } from './streetscape.js?v=2026-12-25-2';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-2';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-2';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-25-2';
-import { buildCommunity } from './community.js?v=2026-12-25-2';
-import { buildFences } from './fences.js?v=2026-12-25-2';
-import { createNameLabel } from './characters.js?v=2026-12-25-2';
-import { WORLD } from '../core/config.js?v=2026-12-25-2';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-2';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-3';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-3';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-3';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-3';
+import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-3';
+import { buildInfoStands } from './infostands.js?v=2026-12-25-3';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-25-3';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-3';
+import { buildStreetscape } from './streetscape.js?v=2026-12-25-3';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-3';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-3';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-25-3';
+import { buildCommunity } from './community.js?v=2026-12-25-3';
+import { buildFences } from './fences.js?v=2026-12-25-3';
+import { createNameLabel } from './characters.js?v=2026-12-25-3';
+import { WORLD } from '../core/config.js?v=2026-12-25-3';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-3';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -269,7 +270,7 @@ export class World {
     });
     scene.add(this.streetDetail);
     scene.add(this.cars);
-    this.traffic = createTraffic(city.roads || [], this.terrain, 7, (x, z) => this.sampleHeight(x, z));
+    this.traffic = createTraffic(city.roads || [], this.terrain, 7, (x, z) => this.sampleHeight(x, z), (x,z,yaw)=>this.vehicleClear(x,z,yaw));
     scene.add(this.traffic.group);
     this.parkLamps = buildParkLamps(this.greenPolygons, this.terrain, (x, z) => this.isOnRoad(x, z));
     scene.add(this.parkLamps);
@@ -724,10 +725,21 @@ export class World {
       const groundY = maxGround;
       let wall = null;
       if (def.model === 'plaque') {
-        wall = this.findNearestWall(point);
+        // The POI is the school centroid. Project from the street side,
+        // otherwise the plaque ends up on the wall of an inner courtyard.
+        wall = this.findNearestWall(def.id==='shitov' ? {x:-377.7,z:-440.4} : point);
       }
       const rotation = Number.isFinite(point.rot) ? point.rot : 0;
-      const { group } = buildMonument(def, { x: point.x, z: point.z }, { groundY, wall, rotation });
+      const { group, model } = buildMonument(def, { x: point.x, z: point.z }, { groundY, wall, rotation });
+      if (def.id==='voskresensky') {
+        this.cathedralGround={x:point.x,z:point.z,y:groundY};
+        for(const rect of model.userData.enclosure) {
+          const x=point.x+rect.x,z=point.z+rect.z;
+          const minX=x-rect.w/2,maxX=x+rect.w/2,minZ=z-rect.d/2,maxZ=z+rect.d/2;
+          this.colliders.push({polygon:[[minX,minZ],[minX,maxZ],[maxX,maxZ],[maxX,minZ]],bounds:{minX,maxX,minZ,maxZ}});
+        }
+        this.colliderGrid=new ColliderGrid(this.colliders);
+      }
       if (def.model === 'cathedral') {
         // холм под собором + каменная площадка: собор не висит и не утопает
         const hillBottom = Math.max(minGround - 1.2, groundY - 6);
@@ -750,10 +762,10 @@ export class World {
         this.scene.add(pad);
         // фундаментная терраса: собор и звонница не висят над склоном
         const plinth = new THREE.Mesh(
-          new THREE.BoxGeometry(38, 2.2, 30),
+          new THREE.BoxGeometry(def.id==='voskresensky'?42:38, 2.2, def.id==='voskresensky'?39:30),
           new THREE.MeshStandardMaterial({ color: 0xa39a88, roughness: 0.97 }),
         );
-        plinth.position.set(point.x, groundY - 1.0, point.z);
+        plinth.position.set(point.x, groundY - 1.0, point.z-(def.id==='voskresensky'?1.5:0));
         plinth.rotation.y = rotation;
         plinth.receiveShadow = true;
         plinth.castShadow = true;
@@ -773,7 +785,7 @@ export class World {
         def,
         group,
         position: { x: group.position.x, y: group.position.y, z: group.position.z },
-        radius: def.model === 'cathedral' ? 9 : 4.4,
+        radius: def.id === 'voskresensky' ? 19 : def.model === 'cathedral' ? 9 : 4.4,
         label,
         bouquets: 0,
       };
@@ -784,7 +796,7 @@ export class World {
   labelHeight(def) {
     switch (def.model) {
       case 'cathedral':
-        return 26;
+        return def.id === 'voskresensky' ? 35 : 26;
       case 'statue':
         return 11.5;
       case 'stele':
@@ -1078,6 +1090,9 @@ export class World {
   /** Высота земли под ногами: площадка дома (если точка на ней), иначе рельеф/дорога. */
   sampleHeight(x, z) {
     if (!this.terrain) return 0;
+    const site=this.cathedralGround;
+    if(site && Math.abs(x-site.x)<21 && z-site.z>=-21 && z-site.z<=18) return site.y+.14;
+    if(site && Math.abs(x-site.x)<2.33 && z-site.z>=-26.6 && z-site.z< -21) return site.y+.14;
     const padY = this.terrain.padHeightAt ? this.terrain.padHeightAt(x, z) : Number.NaN;
     const base = Number.isFinite(padY) ? padY : this.terrain.sampleHeight(x, z);
     const road = this.terrain.roadSurfaceAt?.(x, z);
@@ -1167,7 +1182,7 @@ export class World {
       // дальних прохожих не рисуем вообще — город остаётся живым рядом с игроком
       walker.group.visible = state.fade > 0.05 && dist < 140;
     }
-    if (this.traffic) this.traffic.update(dt, playerPosition, camYaw);
+    if (this.traffic) this.traffic.update(dt, playerPosition, camYaw, this.vehiclePhysics);
   }
 
   /** Находится ли точка в воде (Волга и другие водоёмы). */
@@ -1186,6 +1201,15 @@ export class World {
   }
 
   /** Стоит ли точка внутри здания. */
+  vehicleClear(x,z,yaw) {
+    for(const offset of [-1.22,0,1.22]) {
+      const a=x+offset*Math.sin(yaw), b=z+offset*Math.cos(yaw);
+      const [rx,rz]=this.resolveCollision(a,b,.92);
+      if(Math.hypot(rx-a,rz-b)>.01 || this.isWaterAt(a,b) || this.isPointBlocked(a,b)) return false;
+    }
+    return true;
+  }
+
   isPointBlocked(x, z, radius = 0.6) {
     const colliders = this.colliderGrid ? this.colliderGrid.query(x, z, radius + 2) : [];
     for (const collider of colliders) {
@@ -1359,6 +1383,7 @@ export class World {
   }
 
   update(dt, playerPosition, camYaw = 0) {
+    this.vehiclePhysics?.stepParked(dt);
     this.updateStreaming(dt, playerPosition, camYaw);
     this.time += dt;
     this.updateFerry(dt);
@@ -1398,7 +1423,7 @@ export class World {
     // подписи: показываем ближние
     for (const label of this.labels) {
       const distance = label.position.distanceTo(playerPosition);
-      label.sprite.visible = distance < 140;
+      label.sprite.visible = distance < 140 && label.id!=='voskresensky';
       const scale = clamp(distance / 40, 0.5, 1.6);
       label.sprite.scale.set(2.4 * scale, 0.6 * scale, 1);
     }

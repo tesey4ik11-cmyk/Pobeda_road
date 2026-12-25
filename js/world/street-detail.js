@@ -1,11 +1,11 @@
-import { canopy } from './foliage.js';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-3';
 /** Детализация улиц города по панорамам: тротуары с историческим мощением или
  *  бетоном, бордюры, фонари (старинные/современные), липы, скамейки, клумбы.
  *  Работает по конфигу data/street-detail.json: один набор merged-мешей на весь город. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-2';
-import { makePromenadeTexture, makePlazaTexture, makeAsphaltTexture } from './moto-textures.js?v=2026-12-25-2';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-3';
+import { makePromenadeTexture, makePlazaTexture, makeAsphaltTexture } from './moto-textures.js?v=2026-12-25-3';
 
 const STYLE = {
   historic: { sidewalk: 2.2, lamp: 'lantern', paving: 'brick', treeStep: 13, benchStep: 58, soil: true },
@@ -419,7 +419,7 @@ export function buildStreetDetail({ roads = [], terrain, config = null, isBlocke
     buildLamps(modern, modernLampGeometry(), modernLampGlassGeometry());
   }
   if (treeSpots.length) {
-    const trees = new THREE.InstancedMesh(lindenGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), treeSpots.length);
+    const trees = new THREE.InstancedMesh(lindenGeometry(), new THREE.MeshStandardMaterial({ map: leafTexture(), vertexColors: true, roughness: 0.95 }), treeSpots.length);
     const matrix = new THREE.Matrix4();
     treeSpots.forEach((spot, index) => {
       const scale = 0.85 + (index % 3) * 0.06;

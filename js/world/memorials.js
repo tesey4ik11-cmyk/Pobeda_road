@@ -3,8 +3,8 @@
  *  Работает по массиву world.monuments ({id, def, position, radius}) и дорогам OSM. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-2';
-import { makePlazaTexture, makeStreetFlagTexture } from './moto-textures.js?v=2026-12-25-2';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-3';
+import { makePlazaTexture, makeStreetFlagTexture } from './moto-textures.js?v=2026-12-25-3';
 
 /** Площадка и набор элементов по типу памятника. */
 const PRESETS = {
@@ -184,7 +184,7 @@ function pathStrip(terrain, fromX, fromZ, toX, toZ, width, yOffset) {
     );
     for (let k = 0; k < 4; k += 1) normals.push(0, 1, 0);
     uvs.push(0, t0 * length / 3, 1, t0 * length / 3, 1, t1 * length / 3, 0, t1 * length / 3);
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -255,6 +255,16 @@ export function buildMemorialEnvironments({ monuments = [], terrain, roads = [] 
   };
 
   for (const monument of monuments) {
+    if(monument.id==='voskresensky') {
+      const path=pathStrip(terrain,monument.position.x,monument.position.z-25,monument.position.x,monument.position.z-34,4.58,.18);
+      if(path)buckets.paving.push(path);
+      continue;
+    }
+    if (monument.id==='shitov') {
+      const path=pathStrip(terrain,-384.8,-437.5,-369.6,-459.2,3.8,.14);
+      if(path) buckets.paving.push(path);
+      continue;
+    }
     const model = String(monument?.def?.model || '');
     const preset = PRESETS[model];
     if (!preset) continue;

@@ -1,7 +1,8 @@
+import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-3';
 /** Процедурные памятники, мемориальные доски, соборы и цветы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-2';
+import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-3';
 
 const stoneTextureLoader = new THREE.TextureLoader();
 function withPhotoStone(material, repeatX = 2, repeatY = 2, tint = null) {
@@ -742,7 +743,6 @@ export function buildPlaque(monument, wall) {
   plaque.position.set(0, 0, 0);
   group.add(plaque);
   if (wall) {
-    group.position.set(wall.x, wall.y, wall.z);
     group.rotation.y = wall.angle;
   }
   return group;
@@ -758,13 +758,7 @@ function cathedralMonument(def) {
     domes: style.domes || 5,
     bellTower: style.bellTower !== false,
   };
-  if (def.id === 'voskresensky') {
-    options.length = 22;
-    options.width = 13;
-    options.height = 11;
-    options.domes = 5;
-    options.bellTower = false;
-  }
+  if (def.id === 'voskresensky') return resurrectionCathedral();
   if (def.id === 'krestovozdvizhensky') {
     options.length = 34;
     options.width = 18;

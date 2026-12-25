@@ -1,8 +1,8 @@
-import { elevation } from './elevation.js';
+import { elevation } from './elevation.js?v=2026-12-25-3';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-2';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-3';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1194,7 +1194,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         const repeats = Math.max(1, Math.round(edge.length / bucket.profile.period));
         const tint = surveyed ? [1,1,1] : colorValue;
         pushWall(bucket, edge.a, edge.b, baseY, topY, 0, repeats, 0, 1, tint);
-        if (!surveyed || end) continue;
+        if (!surveyed || end || profile.school) continue;
         const dx = (edge.b[0]-edge.a[0])/edge.length;
         const dz = (edge.b[1]-edge.a[1])/edge.length;
         const at = (u, depth) => [edge.a[0]+dx*u-dz*depth,edge.a[1]+dz*u+dx*depth];
@@ -1214,7 +1214,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
             for (const sign of [-1,1]) slab(u+sign*bay*.5,.36,baseY+(height+3)/2,.095,height-3,.77,profile.wall);
             for (let f=1; f<=floors; f++) slab(u,.39,baseY+3*f,bay+.19,.13,.86,'#aaa9a1');
           }
-          if (profile.shop || col===2) {
+          if (!profile.school && (profile.shop || col===2)) {
             slab(u,.33,baseY+2.55,bay,.115,.72,profile.trim||'#666764');
           }
           if (materialKey==='wood') for(let f=0;f<floors;f++) {

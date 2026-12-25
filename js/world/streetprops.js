@@ -1,7 +1,8 @@
+import { Fleet } from './vehicles.js?v=2026-12-25-3';
 /** Тротуары, фонари, скамейки, урны и припаркованные машины. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-2';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-3';
 
 function loadTexture(loader, path) {
   return new Promise((resolve) => {
@@ -208,8 +209,8 @@ export function buildStreetProps(points, terrain, colliders, isOnRoad = () => fa
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3(1, 1, 1);
   benches.forEach((point, index) => {
-    position.set(point.x, terrain.sampleHeight(point.x, point.z) + 0.02, point.z);
-    quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), point.angle + Math.PI / 2);
+    position.set(point.x, (terrain.roadSurfaceAt(point.x,point.z) || terrain.sampleHeight(point.x,point.z)+.2)+.025, point.z);
+    quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), point.angle);
     matrix.compose(position, quaternion, scale);
     benchMesh.setMatrixAt(index, matrix);
   });
@@ -273,46 +274,6 @@ function benchSpotBlocked(x, z, colliders) {
   return false;
 }
 
-/** Геометрия легковой машины с колёсами (общая для парковки и потока). */
-function makeCarGeometry() {
-  const bodyGeometry = mergeGeometries([
-    translated(new THREE.BoxGeometry(1.8, 0.42, 4.15), 0, 0.52, 0),
-    translated(new THREE.BoxGeometry(1.72, 0.22, 1.15), 0, 0.8, 1.45),   // капот
-    translated(new THREE.BoxGeometry(1.72, 0.26, 0.95), 0, 0.82, -1.62), // багажник
-    translated(new THREE.BoxGeometry(1.58, 0.46, 1.95), 0, 1.0, -0.1),   // салон
-    translated(new THREE.BoxGeometry(1.5, 0.07, 1.0), 0, 1.26, -0.1),    // крыша
-    translated(new THREE.BoxGeometry(1.55, 0.1, 0.12), 0, 0.58, 2.05),   // бампер
-    translated(new THREE.BoxGeometry(1.55, 0.1, 0.12), 0, 0.58, -2.05),
-  ]);
-  const wheelGeometry = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10);
-  const wheelTransforms = [
-    [-0.82, 0.32, 1.35], [0.82, 0.32, 1.35], [-0.82, 0.32, -1.3], [0.82, 0.32, -1.3],
-  ];
-  const wheels = wheelTransforms.map(([x, y, z]) => {
-    const geometry = wheelGeometry.clone();
-    geometry.rotateZ(Math.PI / 2);
-    geometry.translate(x, y, z);
-    return geometry;
-  });
-  // стеклянный пояс кабины — тёмные окна, как у настоящей машины
-  const glassGeometry = translated(new THREE.BoxGeometry(1.6, 0.28, 1.82), 0, 1.04, -0.1);
-  const bodyCount = bodyGeometry.attributes.position.count;
-  const glassCount = glassGeometry.attributes.position.count;
-  const merged = mergeGeometries([bodyGeometry, glassGeometry, ...wheels]);
-  const colors = new Float32Array(merged.attributes.position.count * 3);
-  for (let i = 0; i < merged.attributes.position.count; i += 1) {
-    if (i < bodyCount) {
-      colors[i * 3] = 1; colors[i * 3 + 1] = 1; colors[i * 3 + 2] = 1;
-    } else if (i < bodyCount + glassCount) {
-      colors[i * 3] = 0.16; colors[i * 3 + 1] = 0.2; colors[i * 3 + 2] = 0.24;
-    } else {
-      colors[i * 3] = 0.12; colors[i * 3 + 1] = 0.12; colors[i * 3 + 2] = 0.13;
-    }
-  }
-  merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return merged;
-}
-
 /** Припаркованные машины (одна геометрия + инстансы с цветом). */
 export function buildCars(points, terrain, colliders, isOnRoad = () => false) {
   const random = mulberry32(777);
@@ -328,26 +289,20 @@ export function buildCars(points, terrain, colliders, isOnRoad = () => false) {
     if (!isOnRoad(carX, carZ)) continue;
     spots.push({ ...point, x: carX, z: carZ });
   }
-  const carGeometry = makeCarGeometry();
-  const carMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35, color: 0xffffff });
-  const cars = new THREE.InstancedMesh(carGeometry, carMaterial, Math.max(1, spots.length));
+  const cars = new Fleet(spots.length);
+  cars.name='parked-cars';
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
   const position = new THREE.Vector3();
   const scale = new THREE.Vector3(1, 1, 1);
   const colors = [0x8a2f2f, 0x2f4a6a, 0xcfcfcf, 0x2f3a33, 0x6a6a6a, 0xb8a468, 0x4a2f4f];
   spots.forEach((point, index) => {
-    position.set(point.x, terrain.sampleHeight(point.x, point.z) + 0.02, point.z);
-    quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), point.angle + Math.PI / 2);
+    position.set(point.x, (terrain.roadSurfaceAt(point.x,point.z) || terrain.sampleHeight(point.x,point.z)+.2)+.025, point.z);
+    quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), point.angle);
     matrix.compose(position, quaternion, scale);
     cars.setMatrixAt(index, matrix);
     cars.setColorAt(index, new THREE.Color(colors[index % colors.length]));
   });
-  cars.count = spots.length;
-  cars.frustumCulled = false;
-  cars.castShadow = true;
-  cars.receiveShadow = true;
-  if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
   return cars;
 }
 
@@ -589,150 +544,4 @@ export function buildParkLamps(polygons, terrain, isOnRoad = () => false) {
   posts.castShadow = true;
   group.add(posts, globes);
   return group;
-}
-
-
-/** Потоковые машины: едут по дорогам, появляются впереди и плавно исчезают. */
-export function createTraffic(roads, terrain, count = 7, surfaceAt = null) {
-  const lines = (roads || [])
-    .map((road) => {
-      const points = (Array.isArray(road.p) ? road.p : []).filter(
-        (point) => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]),
-      );
-      const width = Math.max(4, Number(road.w) || roadWidthOf(road) || 6.5);
-      const roadClass = String(road.k || '').toLowerCase();
-      const drivable = road.spawnHint || roadClass === 'primary' || roadClass === 'secondary' || roadClass === 'tertiary';
-      points.width = width;
-      return drivable && width >= 7 ? points : [];
-    })
-    .filter((points) => points.length >= 2);
-  const group = new THREE.Group();
-  group.name = 'traffic';
-  if (!lines.length) return { group, update() {} };
-
-  const merged = makeCarGeometry();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, roughness: 0.55, metalness: 0.35 });
-  const mesh = new THREE.InstancedMesh(merged, material, Math.max(1, count));
-  mesh.frustumCulled = false; // инстансы разбросаны по городу — иначе меш целиком отсекается
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  group.add(mesh);
-
-  const colors = [0x8a2f2f, 0x2f4a6a, 0xcfcfcf, 0x2f3a33, 0x6a6a6a, 0xb8a468, 0x4a2f4f];
-  const cars = [];
-  const matrix = new THREE.Matrix4();
-  const quaternion = new THREE.Quaternion();
-  const position = new THREE.Vector3();
-  const scale = new THREE.Vector3(1, 1, 1);
-  const random = mulberry32(5150);
-
-  const placeOnLine = (index) => {
-    if (lines.length === 0) return null;
-    const line = lines[Math.floor(random() * lines.length)];
-    if (!line || line.length < 2) return null;
-    const seg = Math.min(line.length - 2, Math.max(0, Math.floor(random() * (line.length - 1))));
-    return { line, seg, t: random(), speed: 7 + random() * 6, fade: 0.01 };
-  };
-  const pointOn = (state) => {
-    if (!state || !Array.isArray(state.line) || state.line.length < 2) {
-      const fresh = placeOnLine(0);
-      if (!fresh) return null;
-      Object.assign(state, fresh);
-    }
-    const line = state.line;
-    let seg = Number.isFinite(state.seg) ? Math.floor(state.seg) : 0;
-    seg = Math.max(0, Math.min(seg, line.length - 2));
-    state.seg = seg;
-    const a = line[seg];
-    const b = line[Math.min(line.length - 1, seg + 1)];
-    if (!Array.isArray(a) || !Array.isArray(b)) {
-      const fresh = placeOnLine(0);
-      if (!fresh) return null;
-      Object.assign(state, fresh);
-      return pointOn(state);
-    }
-    const t = Number.isFinite(state.t) ? Math.max(0, Math.min(1, state.t)) : 0;
-    return {
-      x: a[0] + (b[0] - a[0]) * t,
-      z: a[1] + (b[1] - a[1]) * t,
-      dx: b[0] - a[0],
-      dz: b[1] - a[1],
-    };
-  };
-
-  for (let i = 0; i < count; i += 1) {
-    const state = placeOnLine(i);
-    cars.push(state);
-    mesh.setColorAt(i, new THREE.Color(colors[i % colors.length]));
-  }
-
-  /** Переставить машину на дорогу впереди игрока (вне кадра). */
-  const respawnAhead = (state, playerPos, fx, fz) => {
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const next = placeOnLine(0);
-      if (!next) break;
-      const point = pointOn(next);
-      if (!point) continue;
-      const dx = point.x - playerPos.x;
-      const dz = point.z - playerPos.z;
-      const dist = Math.hypot(dx, dz);
-      const dot = (dx / (dist || 1)) * fx + (dz / (dist || 1)) * fz;
-      if (dist > 50 && dist < 200 && dot > 0.1) {
-        Object.assign(state, next);
-        state.fade = 0.45;
-        return;
-      }
-    }
-    // если впереди не нашлось места — ставим на любую дорогу, но с валидными индексами
-    const fallback = placeOnLine(0);
-    if (fallback) Object.assign(state, fallback);
-    state.fade = 0.45;
-  };
-
-  const update = (dt, playerPos, camYaw = 0) => {
-    const fx = -Math.sin(camYaw);
-    const fz = -Math.cos(camYaw);
-    cars.forEach((state, index) => {
-      const point = pointOn(state);
-      if (!point) return;
-      const segLength = Math.hypot(point.dx, point.dz) || 1;
-      state.t += (state.speed * dt) / segLength;
-      if (state.t >= 1) {
-        state.seg += 1;
-        state.t = 0;
-        if (state.seg >= state.line.length - 1) {
-          respawnAhead(state, playerPos, fx, fz);
-        }
-      }
-      const p = pointOn(state);
-      if (!p) return;
-      const dx = p.x - playerPos.x;
-      const dz = p.z - playerPos.z;
-      const dist = Math.hypot(dx, dz);
-      const dot = (dx / (dist || 1)) * fx + (dz / (dist || 1)) * fz;
-      if (dist > 200 || (dist > 110 && dot < -0.25)) {
-        respawnAhead(state, playerPos, fx, fz);
-        return;
-      }
-      if (state.fade < 1) state.fade = Math.min(1, state.fade + dt / 0.5);
-      const p2 = pointOn(state);
-      const yaw = Math.atan2(p2.dx, p2.dz);
-      const segLen = Math.hypot(p2.dx, p2.dz) || 1;
-      // едем по центру правой полосы: смещение зависит от ширины дороги
-      const lineWidth = Number(state.line.width) || 6.5;
-      const laneOffset = Math.min(lineWidth / 2 - 1.25, Math.max(1.2, lineWidth * 0.2));
-      const laneX = p2.x + (-p2.dz / segLen) * laneOffset;
-      const laneZ = p2.z + (p2.dx / segLen) * laneOffset;
-      const surface = typeof surfaceAt === 'function' ? surfaceAt(laneX, laneZ) : terrain.sampleHeight(laneX, laneZ);
-      const y = surface + 0.16;
-      position.set(laneX, y, laneZ);
-      quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-      scale.setScalar(Math.max(0.01, state.fade));
-      matrix.compose(position, quaternion, scale);
-      mesh.setMatrixAt(index, matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-
-  return { group, mesh, cars, update };
 }

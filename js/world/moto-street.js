@@ -1,10 +1,11 @@
-import { canopy } from './foliage.js';
+import { Fleet } from './vehicles.js?v=2026-12-25-3';
+import { canopy } from './foliage.js?v=2026-12-25-3';
 /** Улица Моторостроителей: покрытия, бульвар, арка, малые формы, деревья, транспорт.
  *  Всё строится по осевой линии из OSM и параметрам data/motorostroiteley.json.
  *  Ничего не меняет в существующих мешах — только добавляет детализацию поверх. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-2';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-3';
 import {
   makePromenadeTexture,
   makePlazaTexture,
@@ -14,7 +15,7 @@ import {
   makeStreetFlagTexture,
   makeClearanceTexture,
   makeGarlandTexture,
-} from './moto-textures.js?v=2026-12-25-2';
+} from './moto-textures.js?v=2026-12-25-3';
 
 /* Высоты над рельефом: дорога в игре лежит на +0.2, площадки — чуть выше. */
 const Y_PAVED = 0.26;
@@ -227,25 +228,6 @@ function hedgeGeometry() {
     new THREE.BoxGeometry(0.55, 0.3, 2.0).translate(0, 0.66, 0),
   ]);
 }
-
-function carGeometry() {
-  const body = mergeGeometries([
-    new THREE.BoxGeometry(1.78, 0.44, 4.2).translate(0, 0.52, 0),
-    new THREE.BoxGeometry(1.7, 0.24, 1.1).translate(0, 0.8, 1.42),
-    new THREE.BoxGeometry(1.7, 0.26, 0.9).translate(0, 0.82, -1.6),
-    new THREE.BoxGeometry(1.56, 0.5, 1.95).translate(0, 1.0, -0.12),
-    new THREE.BoxGeometry(1.46, 0.07, 1.0).translate(0, 1.27, -0.12),
-  ]);
-  colorize(body, 0xffffff);
-  const glass = colorize(new THREE.BoxGeometry(1.58, 0.3, 1.78).translate(0, 1.05, -0.12), 0x1d242a);
-  const wheels = [];
-  for (const [x, z] of [[-0.82, 1.32], [0.82, 1.32], [-0.82, -1.3], [0.82, -1.3]]) {
-    wheels.push(colorize(new THREE.CylinderGeometry(0.33, 0.33, 0.2, 10).rotateZ(Math.PI / 2).translate(x, 0.32, z), 0x151515));
-  }
-  return mergeGeometries([body, glass, ...wheels]);
-}
-
-/* ---------- арка ---------- */
 
 function buildArch({ chain, terrain, config }) {
   const group = new THREE.Group();
@@ -733,11 +715,7 @@ export function buildMotoStreet({ chain, terrain, config } = {}) {
   /* ---------- припаркованные машины ---------- */
   const carSpots = Array.isArray(config.parkedCars) ? config.parkedCars : [];
   if (carSpots.length) {
-    const cars = new THREE.InstancedMesh(
-      carGeometry(),
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 }),
-      carSpots.length,
-    );
+    const cars = new Fleet(carSpots.length);
     const matrix = new THREE.Matrix4();
     const color = new THREE.Color();
     carSpots.forEach((car, index) => {
@@ -745,7 +723,7 @@ export function buildMotoStreet({ chain, terrain, config } = {}) {
       const dir = chain.dir(Number(car.s) || 0);
       matrix.compose(
         new THREE.Vector3(x, terrain.sampleHeight(x, z) + Y_PAVED, z),
-        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(dir[0], dir[1]) + (Number(car.angle) || 0) + Math.PI / 2),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(dir[0], dir[1]) + (Number(car.angle) || 0)),
         new THREE.Vector3(1, 1, 1),
       );
       cars.setMatrixAt(index, matrix);

@@ -1,8 +1,8 @@
 /** Горожане: прогулка вокруг якорной точки, реакции на игрока. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createHumanoid, createNameLabel } from './characters.js?v=2026-12-25-2';
-import { dist2, normalizeAngle, mulberry32 } from '../core/utils.js?v=2026-12-25-2';
+import { createHumanoid, createNameLabel } from './characters.js?v=2026-12-25-3';
+import { dist2, normalizeAngle, mulberry32 } from '../core/utils.js?v=2026-12-25-3';
 
 export class NPC {
   constructor(definition, { world, position, index = 0 }) {
@@ -112,7 +112,8 @@ export class NPC {
         const step = Math.min(distance, speed * dt);
         const nx = this.position.x + (tx / distance) * step;
         const nz = this.position.z + (tz / distance) * step;
-        const [rx, rz] = this.world.resolveCollision(nx, nz, 0.35);
+        let [rx, rz] = this.world.resolveCollision(nx, nz, 0.35);
+        if(this.world.vehiclePhysics) [rx,rz]=this.world.vehiclePhysics.walkClear(rx,rz,this.position.y);
         if (!this.world.isWaterAt(rx, rz)) {
           this.position.x = rx;
           this.position.z = rz;

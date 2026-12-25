@@ -1,9 +1,9 @@
 /** Игрок: ходьба/бег, коллизии, камера от третьего лица, шаги. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createHumanoid } from './characters.js?v=2026-12-25-2';
-import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-25-2';
-import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-25-2';
+import { createHumanoid } from './characters.js?v=2026-12-25-3';
+import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-25-3';
+import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-25-3';
 
 export class Player {
   constructor({ world, input, characterId = 'm', onStep }) {
@@ -50,6 +50,7 @@ export class Player {
   }
 
   spawn(x, z, yaw = 0) {
+    this.introView=0;
     const ground = this.world.sampleHeight(x, z);
     this.position.set(x, ground, z);
     this.humanoid.group.position.copy(this.position);
@@ -64,6 +65,7 @@ export class Player {
   }
 
   update(dt) {
+    if(this.input.mouseDelta.x || this.input.mouseDelta.y) this.introView=0;
     this.updateLook(dt);
     const input = this.input;
 
@@ -86,6 +88,7 @@ export class Player {
     const config = CHARACTERS[this.characterId] || CHARACTERS.m;
     const speed = (running ? config.runSpeed : config.speed) * this.speedMultiplier;
     const moving = moveX !== 0 || moveZ !== 0;
+    if(moving || this.introView<1) this.introView=Math.max(0,this.introView-dt*1.8);
     this.speedRatio = damp(this.speedRatio, moving ? (running ? 1 : 0.62) : 0, 9, dt);
     const swimming = this.world.isWaterAt(this.position.x, this.position.z);
     const effectiveSpeed = swimming ? speed * 0.55 : speed;
@@ -93,9 +96,12 @@ export class Player {
     if (moving) {
       const nextX = this.position.x + moveX * effectiveSpeed * dt;
       const nextZ = this.position.z + moveZ * effectiveSpeed * dt;
-      const [resolvedX, resolvedZ] = this.world.resolveCollision(nextX, nextZ, PLAYER.radius);
-      this.position.x = resolvedX;
-      this.position.z = resolvedZ;
+      let [resolvedX, resolvedZ] = this.world.resolveCollision(nextX, nextZ, PLAYER.radius);
+      if(this.world.vehiclePhysics) {
+        [resolvedX,resolvedZ]=this.world.vehiclePhysics.walkClear(resolvedX,resolvedZ,this.position.y);
+        [resolvedX,resolvedZ]=this.world.resolveCollision(resolvedX,resolvedZ,PLAYER.radius);
+      }
+      this.position.x = resolvedX; this.position.z = resolvedZ;
       // вид от третьего лица: герой развёрнут туда, куда смотрит камера (как в GTA),
       // а не по вектору бокового шага — иначе кажется, что он идёт боком
       // модель «смотрит» вдоль -Z, поэтому при обзоре сзади поворот героя = camYaw
@@ -198,7 +204,7 @@ export class Player {
     const cameraX = targetX + behindX;
     const cameraZ = targetZ + behindZ;
     const terrainY = this.world.sampleHeight(cameraX, cameraZ) + 0.6;
-    const cameraY = Math.max(targetY + vertical, terrainY + 0.4);
+    const cameraY = Math.max(targetY + vertical, terrainY + 0.4)-this.introView*.82;
     if (snap) {
       this.camera.position.set(cameraX, cameraY, cameraZ);
     } else {
@@ -207,7 +213,7 @@ export class Player {
       this.camera.position.y += (cameraY - this.camera.position.y) * smooth;
       this.camera.position.z += (cameraZ - this.camera.position.z) * smooth;
     }
-    this.cameraTarget.set(targetX, targetY + 0.15, targetZ);
+    this.cameraTarget.set(targetX, targetY + 0.15 + this.introView*.93, targetZ);
     this.camera.lookAt(this.cameraTarget);
   }
 

@@ -1,22 +1,22 @@
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-25-2';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-2';
-import { formatDistance } from './core/utils.js?v=2026-12-25-2';
-import { World } from './world/world.js?v=2026-12-25-2';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-2';
-import { Driving } from './world/driving.js?v=2026-12-25-2';
-import { Player } from './world/player.js?v=2026-12-25-2';
-import { Input } from './systems/input.js?v=2026-12-25-2';
-import { Interaction } from './systems/interaction.js?v=2026-12-25-2';
-import { QuestSystem } from './systems/quests.js?v=2026-12-25-2';
-import { AudioEngine } from './systems/audio.js?v=2026-12-25-2';
-import { HUD } from './ui/hud.js?v=2026-12-25-2';
-import { Screens } from './ui/screens.js?v=2026-12-25-2';
-import { PHOTOS } from './content/photos.js?v=2026-12-25-2';
+import { GameState } from './core/state.js?v=2026-12-25-3';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-3';
+import { formatDistance } from './core/utils.js?v=2026-12-25-3';
+import { World } from './world/world.js?v=2026-12-25-3';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-3';
+import { Driving } from './world/driving.js?v=2026-12-25-3';
+import { Player } from './world/player.js?v=2026-12-25-3';
+import { Input } from './systems/input.js?v=2026-12-25-3';
+import { Interaction } from './systems/interaction.js?v=2026-12-25-3';
+import { QuestSystem } from './systems/quests.js?v=2026-12-25-3';
+import { AudioEngine } from './systems/audio.js?v=2026-12-25-3';
+import { HUD } from './ui/hud.js?v=2026-12-25-3';
+import { Screens } from './ui/screens.js?v=2026-12-25-3';
+import { PHOTOS } from './content/photos.js?v=2026-12-25-3';
 
-const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-2';
+const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-3';
 
 const hardReload = () => {
   const url = new URL(window.location.href);
@@ -126,21 +126,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js');
+    const module = await import('./content/monuments.js?v=2026-12-25-3');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js');
+    const module = await import('./content/npcs.js?v=2026-12-25-3');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js');
+    const module = await import('./content/quests.js?v=2026-12-25-3');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);
@@ -400,14 +400,20 @@ class App {
     this.state.setCharacter(characterId);
     this.player.build(characterId);
     this.applySpeedSetting(this.state.settings?.speed);
-    const spawn = this.world.spawnPoint();
+    const cathedral = this.world.getMonument('voskresensky');
+    const startAtChurch = cathedral && document.getElementById('start-location').value==='cathedral';
+    const spawn = startAtChurch ? {x:cathedral.position.x-8,z:cathedral.position.z-45,yaw:Math.atan2(-8,-45),name:'Воскресенский собор'} : this.world.spawnPoint();
     this.player.spawn(spawn.x, spawn.z, spawn.yaw);
+    if(startAtChurch) {
+      this.player.introView=1;
+      this.player.updateCamera(0,true);
+    }
     this.state.player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw };
     this.state.target = null;
     this.world.setTarget(null);
     this.applyProgressToWorld();
     this.enterGame();
-    this.hud.toast(`Старт: ${spawn.name} · мини-вокзал`);
+    this.hud.toast(`Старт: ${spawn.name}`);
     this.hud.toast('Добро пожаловать в Тутаев! Кликните по сцене для обзора мышью, M — список памятников.');
     this.showChapterIntro(this.state.chapter || 1);
   }
@@ -453,7 +459,7 @@ class App {
   }
 
   restartGame() {
-    this.driving.active = false;
+    if (this.driving.active) this.driving.parkCurrent();
     this.driving.meter.hidden = true;
     this.state.clearSave();
     this.state.reset();
@@ -556,6 +562,7 @@ class App {
       return;
     }
     if (this.paused || this.riding) return;
+    if (action === 'chooseCar') return this.driving.selectCar();
     if (action === 'drive') return this.driving.toggle();
     if (action === 'interact' && !this.driving.active) this.handleInteract();
     else if (action === 'monuments') this.openMonuments();
@@ -814,6 +821,7 @@ class App {
       npc.update(dt, this.player.position);
     }
       this.world.update(dt, this.player.position, this.player.camYaw);
+      this.driving.updateHint(active && !this.riding);
       if (!this.riding && !this.driving.active) this.interaction.update();
       if (!active || this.riding || this.driving.active) this.hud.setPrompt(null);
       this.hud.updateCompass(this.player, this.world.getMonument(this.state.target));

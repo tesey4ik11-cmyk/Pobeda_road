@@ -1,7 +1,7 @@
 /** Детали городской среды: заборы школ и садов, детские площадки, кусты и клумбы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-25-2';
+import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-25-3';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);
@@ -195,6 +195,35 @@ function parkDetails(greenery, terrain, random) {
   return { bushes, flowers };
 }
 
+// Local axes follow the long wall of Шитова, 63. Keep the approach to the plaque open.
+function schoolFourFence(terrain) {
+  const parts=[];
+  const point=(u,v)=>[-400.6+.819*u+.574*v,-415+.574*u-.819*v];
+  const edges=[[[-37,40],[-4,40]],[[4,40],[37,40]],[[37,40],[37,-33]],[[37,-33],[-37,-33]],[[-37,-33],[-37,40]]];
+  for(const [a,b] of edges) {
+    const [x,z]=point(...a),[ex,ez]=point(...b);
+    const count=Math.ceil(Math.hypot(ex-x,ez-z)/2.55);
+    const dx=(ex-x)/count,dz=(ez-z)/count;
+    const yaw=Math.atan2(dx,dz);
+    for(let i=0;i<count;i++) {
+      const px=x+i*dx,pz=z+i*dz;
+      const y=terrain.sampleHeight(px,pz),end=terrain.sampleHeight(px+dx,pz+dz);
+      if(terrain.roadExactAt?.(px+dx/2,pz+dz/2)) continue;
+      for(let j=0;j<=10;j++) {
+        const t=j/10,post=j===0||j===10;
+        const w=post?.078:.025;
+        parts.push(box(w,post?1.64:1.36,w,px+t*dx,y+t*(end-y)+.81,pz+t*dz,yaw));
+      }
+      for(const h of [.3,1.35]) {
+        const rail=new THREE.BoxGeometry(.045,.056,Math.hypot(dx,dz,end-y));
+        rail.rotateX(-Math.atan2(end-y,Math.hypot(dx,dz))).rotateY(yaw);
+        parts.push(rail.translate(px+dx/2,(y+end)/2+h,pz+dz/2));
+      }
+    }
+  }
+  return parts;
+}
+
 export function buildCommunity({ amenities = [], buildings = [], terrain, greenery = [] } = {}) {
   const group = new THREE.Group();
   group.name = 'community';
@@ -208,6 +237,29 @@ export function buildCommunity({ amenities = [], buildings = [], terrain, greene
 
   for (const amenity of amenities) {
     if (amenity.type !== 'school' && amenity.type !== 'kindergarten') continue;
+    if (amenity.type==='school' && /№\s*4$/.test(amenity.name)) {
+      fenceParts.push(...schoolFourFence(terrain));
+      const entry=new THREE.Group();
+      entry.name='Школа № 4';
+      function panel(w,h,d,x,y,z,color) {
+        const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
+        part.position.set(x,y,z);
+        part.castShadow=part.receiveShadow=true;
+        entry.add(part);
+      }
+      panel(4.85,3.38,.54,0,1.69,0,0xd3cbb0);
+      panel(4.95,.16,2.1,0,3.32,.68,0x535e62);
+      panel(4.86,.18,2.1,0,.09,.7,0xa6a19b);
+      for(const s of [-1,1]){
+        panel(1.02,2.56,.12,s*.54,1.43,.31,0x39464b);
+        panel(.81,1.51,.1,s*.54,1.78,.39,0x748697);
+        panel(.084,.41,.09,s*.14,1.34,.49,0xc0c3bf);
+      }
+      entry.position.set(-385.1,terrain.sampleHeight(-385.1,-437.6),-437.6);
+      entry.rotation.y=Math.atan2(.574,-.819);
+      group.add(entry);
+      continue;
+    }
     const found = nearestBuilding(buildings, amenity.x, amenity.z, 110);
     if (found) {
       const bounds = polygonBounds(found.building.p);

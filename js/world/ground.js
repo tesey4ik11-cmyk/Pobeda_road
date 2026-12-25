@@ -1,8 +1,8 @@
-import { canopy, leafTexture } from './foliage.js';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-3';
 /** Земля: рельеф по heightmap, Волга, дороги, деревья. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-2';
+import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-3';
 
 /** Текстура травы, сгенерированная на canvas. */
 function createGrassTexture() {

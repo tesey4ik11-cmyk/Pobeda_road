@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=2026-12-25-2">
+<link rel="stylesheet" href="css/style.css?v=2026-12-25-3">
 </head>
 <body>
 <canvas id="game-canvas" aria-label="3D-сцена города"></canvas>
@@ -30,7 +30,12 @@
     <div class="start-emblem">★</div>
     <h1 class="start-title">Дороги Победы</h1>
     <p class="start-subtitle">Тутаев. Прогулка по местам памяти</p>
-    <p class="start-route">Начало маршрута — проспект 50-летия Победы, 10</p>
+    <label class="start-route">Начать прогулку
+      <select id="start-location">
+        <option value="cathedral">У Воскресенского собора</option>
+        <option value="station">На проспекте 50-летия Победы, 10</option>
+      </select>
+    </label>
     <p class="start-lead">Город-госпиталь, город труженик. Пройдите по улицам Тутаева, найдите мемориалы Великой Отечественной войны, возложите цветы и узнайте истории пяти Героев Советского Союза.</p>
     <div class="start-actions">
       <button id="btn-new" class="btn btn--gold">Новая прогулка</button>
@@ -120,12 +125,13 @@
 
   <canvas id="minimap" width="200" height="200" aria-label="Мини-карта" aria-hidden="true"></canvas>
 
+  <output id="car-hint" hidden></output>
   <output id="speedometer" hidden></output>
   <div class="hud-bottom">
     <div id="interaction-prompt" class="prompt hidden">
       <kbd>E</kbd><span id="prompt-text">осмотреть</span>
     </div>
-    <div class="hud-hint" id="hud-hint">F — автомобиль · WASD — идти · клик по сцене — обзор мышью · Esc — освободить курсор</div>
+    <div class="hud-hint" id="hud-hint">C — модель · F — автомобиль · WASD — идти · клик по сцене — обзор мышью · Esc — освободить курсор</div>
   </div>
 
   <div id="touch-controls" class="touch-controls hidden">
@@ -198,7 +204,7 @@
       <button class="modal-close" data-close="modal-help">×</button>
     </div>
     <ul class="help-list">
-      <li><b>F или значок машины</b> — сесть рядом с припаркованной машиной, вызвать авто на ближайшую дорогу или выйти после остановки. W/S — газ и тормоз с задним ходом, A/D — руль, пробел — ручник, V — камера.</li>
+      <li><b>C — выбрать модель вызываемого авто. F или значок машины</b> — сесть в ближайшую машину, в том числе движущуюся, вызвать авто на ближайшую дорогу или выйти после остановки. W/S — газ и тормоз с задним ходом, A/D — руль, пробел — ручник, V — камера.</li>
       <li><b>WASD</b> — идти, <b>мышь</b> — смотреть (клик по сцене захватывает курсор).</li>
       <li><b>Shift</b> — бег; скорость можно поменять в паузе. <b>Space</b> — прыжок, <b>R</b> — выбраться к точке старта.</li>
       <li><b>E</b> — осмотреть памятник или поговорить с NPC. В воде герой плывёт.</li>
@@ -313,7 +319,7 @@
 <script>
   /* version guard: сверяем сборку с version.json и чистим старый кэш/SW */
   (function () {
-    var BUILD = '2026-12-25-2';
+    var BUILD = '2026-12-25-3';
     var reloadOnce = function () {
       try {
         var key = 'dw_reload_' + BUILD;
@@ -342,6 +348,6 @@
     } catch (e) {}
   })();
 </script>
-<script type="module" src="js/main.js?v=2026-12-25-2"></script>
+<script type="module" src="js/main.js?v=2026-12-25-3"></script>
 </body>
 </html>

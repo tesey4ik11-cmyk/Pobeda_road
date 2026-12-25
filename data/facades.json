@@ -652,9 +652,13 @@
       "material": "wood"
     },
     "петра шитова|22/32": {
-      "wall": "#c87a52",
-      "roof": "#555550",
-      "material": "plaster"
+      "frame": 3,
+      "source": "ref-003",
+      "wall": "#d3ac69",
+      "roof": "#685445",
+      "material": "plaster",
+      "classic": true,
+      "shop": false
     },
     "петра шитова|23/32": {
       "wall": "#d89a6a",
@@ -674,9 +678,14 @@
       "shop": false
     },
     "петра шитова|28/33": {
-      "wall": "#d8a8a8",
-      "roof": "#2f4f6a",
-      "material": "plaster"
+      "frame": 1,
+      "source": "ref-001",
+      "wall": "#bd7567",
+      "roof": "#63554b",
+      "material": "plaster",
+      "classic": true,
+      "shop": false,
+      "secondWall": "#a29c8f"
     },
     "петра шитова|34а": {
       "wall": "#e0dcd2",
@@ -1221,6 +1230,104 @@
       "frame": 652,
       "wall": "#a8a8a4",
       "material": "plaster",
+      "shop": false
+    },
+    "петра шитова|63": {
+      "frame": 644,
+      "source": "pano-644",
+      "wall": "#c2b795",
+      "roof": "#746e62",
+      "material": "brick",
+      "classic": false,
+      "shop": false,
+      "flat": true,
+      "school": true
+    },
+    "донская|21/20": {
+      "frame": 657,
+      "source": "pano-657",
+      "wall": "#744328",
+      "roof": "#544943",
+      "material": "wood",
+      "classic": false,
+      "shop": false,
+      "lowerWall": "#954a37",
+      "trim": "#ac9279"
+    },
+    "луначарского|36/24": {
+      "frame": 14,
+      "source": "ref-014",
+      "wall": "#648755",
+      "roof": "#62595a",
+      "material": "wood",
+      "classic": false,
+      "shop": true,
+      "shopName": "ПРОДУКТЫ",
+      "trim": "#30578e"
+    },
+    "романовская|17": {
+      "frame": 16,
+      "source": "ref-016",
+      "wall": "#ddd9cb",
+      "roof": "#64605a",
+      "material": "plaster",
+      "classic": true,
+      "shop": false,
+      "secondWall": "#685243"
+    },
+    "романовская|13": {
+      "frame": 21,
+      "source": "ref-021",
+      "wall": "#9e7447",
+      "roof": "#6a5246",
+      "material": "wood",
+      "classic": false,
+      "shop": false
+    },
+    "романовская|34": {
+      "frame": 24,
+      "source": "ref-024",
+      "wall": "#eeeae2",
+      "roof": "#9c4439",
+      "material": "plaster",
+      "classic": true,
+      "shop": false
+    },
+    "ярославская|73": {
+      "frame": 26,
+      "source": "ref-026",
+      "wall": "#ece7d9",
+      "roof": "#9e4735",
+      "material": "plaster",
+      "classic": true,
+      "shop": false,
+      "trim": "#c19956"
+    },
+    "ярославская|68": {
+      "frame": 28,
+      "source": "ref-028",
+      "wall": "#68625c",
+      "roof": "#4a4543",
+      "material": "wood",
+      "classic": false,
+      "shop": false
+    },
+    "волжская набережная|22": {
+      "frame": 29,
+      "source": "ref-029",
+      "wall": "#dedbcf",
+      "roof": "#963c32",
+      "material": "plaster",
+      "classic": true,
+      "shop": false
+    },
+    "волжская набережная|94": {
+      "frame": 31,
+      "source": "ref-031",
+      "wall": "#a39e92",
+      "roof": "#6c655b",
+      "material": "plaster",
+      "classic": true,
       "shop": false
     }
   },
