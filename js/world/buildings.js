@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-11';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-11';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-11';
+import { elevation } from './elevation.js?v=2026-12-25-12';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-12';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-12';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-11';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-12';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1157,7 +1157,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     // витрины первого этажа: адресно включаются для пятиэтажек с магазинами (панорамы)
     const shopGround = typeof override?.shop === 'boolean'
       ? override.shop
-      : (floors <= 3 && materialKey !== 'wood' && (modern || nearCenter));
+      : (floors <= 3 && materialKey !== 'wood' && (modern || nearCenter) && !overrideKey.startsWith('соборная|'));
     if (shopGround) shopCount += 1;
     const colorValue = hexToColor(override?.wall) || facadeColor(materialKey, modern, historic, cx, cz, streetLower(building), facades);
 
@@ -1181,7 +1181,9 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
       perimeterTotal += length;
     }
     const surveyed = Boolean(addressOverride?.frame);
-    const standard = !surveyed && (floors >= 4 || (materialKey === 'brick' && floors <= 3));
+    const sobornaya=overrideKey.startsWith('соборная|');
+    const boulevard=overrideKey.startsWith('моторостроителей|');
+    const standard = !surveyed && (sobornaya || boulevard || floors >= 4 || (materialKey === 'brick' && floors <= 3));
     if (surveyed || standard) {
       const profile = surveyed ? addressOverride : {
         frame: 41 + floors, material: materialKey, wall: '#d8d6cf',
@@ -1189,6 +1191,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
       };
       const key = surveyed ? overrideKey + "-f" + floors : [materialKey, floors, Number(shopGround)].join('-');
       const dominant = dominantFacadeEdge(edges);
+      const outward = signedArea(polygon)>0 ? -1 : 1;
       for (const edge of edges) {
         if (edge.length < .05) continue;
         const tower = profile.mosaicEdges?.includes(edges.indexOf(edge));
@@ -1203,10 +1206,10 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         if (!end && !profile.school) facadeEdges.push({
           a: edge.a, b: edge.b, baseY, floors, repeats, profile, bays,
         });
-        if (!surveyed || end || profile.school) continue;
+        if ((!surveyed && !sobornaya && !boulevard) || end || profile.school) continue;
         const dx = (edge.b[0]-edge.a[0])/edge.length;
         const dz = (edge.b[1]-edge.a[1])/edge.length;
-        const at = (u, depth) => [edge.a[0]+dx*u-dz*depth,edge.a[1]+dz*u+dx*depth];
+        const at = (u, depth) => [edge.a[0]+dx*u-dz*depth*outward,edge.a[1]+dz*u+dx*depth*outward];
         function slab(u, depth, y, width, height, thickness, color) {
           const [x,z] = at(u,depth);
           const matrix = new THREE.Matrix4().makeRotationY(-Math.atan2(dz,dx));
@@ -1214,15 +1217,42 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
           relief.push({matrix,color});
         }
         const bay = edge.length/(repeats*bays);
+        if ((sobornaya || boulevard) && edge.length>4) {
+          slab(edge.length/2,.095,topY-.13,edge.length,.18,.27,sobornaya?'#dfd6bf':'#8c8881');
+          if(sobornaya) slab(edge.length/2,.08,topY-.36,edge.length,.09,.19,'#b3a78f');
+          for(const pos of [.22,edge.length-.22]){
+            slab(pos,.105,baseY+height/2,.095,height-.42,.105,'#878681');
+            for(let f=0;f<floors;f++) slab(pos,.12,baseY+.6+f*3,.13,.06,.14,'#555654');
+          }
+        }
         for (let j=0; j<repeats*bays; j++) {
           const col = j%bays, u = bay*(j+.5);
-          if (profile.loggia && (col===1 || col===4)) {
+          if (sobornaya && !profile.shop && materialKey!=='wood') {
+            for(let f=0;f<floors;f++) if(f || col!==2){
+              slab(u,.08,baseY+3*f+.91,bay*.58,.085,.2,'#ddd6c9');
+              slab(u,.07,baseY+3*f+2.55,bay*.63,.115,.17,'#e5dece');
+            }
+          }
+          if (profile.loggia && (surveyed || !['56','58'].includes(building.hn)) && (col===1 || col===4)) {
             const left=j*bay, right=left+bay;
             pushWall(bucket,at(left,.72),at(right,.72),baseY+3,topY,j/bays,(j+1)/bays,1/floors,1,tint);
             for (const sign of [-1,1]) slab(u+sign*bay*.5,.36,baseY+(height+3)/2,.095,height-3,.77,profile.wall);
             for (let f=1; f<=floors; f++) slab(u,.39,baseY+3*f,bay+.19,.13,.86,'#aaa9a1');
           }
-          if (!profile.school && (profile.shop || col===2)) {
+          if (floors===9 && (boulevard || overrideKey.startsWith('дементьева|')) && col===2 && !profile.shop) {
+            const width=Math.min(2.42,bay*.94);
+            slab(u,.65,baseY+2.55,width,.18,1.43,'#a49e91');
+            slab(u,1.38,baseY+2.5,width,.14,.065,'#555b5b');
+            for(const side of [-1,1]){
+              slab(u+side*width*.43,.46,baseY+1.24,.13,2.48,.94,'#b8b2a7');
+              slab(u+side*.61,.12,baseY+1.17,.085,2.24,.18,'#454a49');
+            }
+            slab(u,.15,baseY+1.18,1.1,2.18,.12,profile.plinth||'#454843');
+            slab(u,.22,baseY+1.62,.76,.71,.055,'#28414b');
+            slab(u+.39,.265,baseY+1.03,.047,.29,.05,'#c7c0ab');
+            slab(u,.24,baseY+2.34,.4,.11,.21,'#e1ddc2');
+            slab(u,.65,baseY+.06,width,.12,1.45,'#9b968b');
+          } else if (!profile.school && (profile.shop || col===2)) {
             slab(u,.33,baseY+2.55,bay,.115,.72,profile.trim||'#666764');
           }
           if (materialKey==='wood') for(let f=0;f<floors;f++) {

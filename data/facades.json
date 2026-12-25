@@ -1165,7 +1165,21 @@
       "roof": "#5a5a52",
       "material": "brick"
     },
+    "50-летия победы|32": {
+      "school": true, "ribbonWindows": true, "shop": false, "frame": 32,
+      "material": "brick", "wall": "#dfc394", "plinth": "#dddcd4", "roof": "#58504b"
+    },
+    "моторостроителей|77": {
+      "byFloor": {"9":{"frame":77,"material":"panel","wall":"#cbc6b9","shop":false,"loggia":true,"trim":"#867565","plinth":"#695e55"}}
+    },
+    "моторостроителей|81": {
+      "frame":81,"material":"panel","wall":"#d4cdbc","shop":false,"loggia":true,"trim":"#a39986","plinth":"#6c6860"
+    },
+    "дементьева|8": {
+      "frame":8,"material":"panel","wall":"#cdc8b9","shop":false,"loggia":true,"trim":"#a2aea3","plinth":"#59675b"
+    },
     "моторостроителей|46": {
+      "frame":46, "loggia":true, "trim":"#877163",
       "wall": "#cfc9bd",
       "roof": "#4d4d4d",
       "material": "panel",
@@ -1237,6 +1251,7 @@
       "plinth": "#8a5a44"
     },
     "дементьева|6": {
+      "trim":"#689e8b", "accent":"#c9b588",
       "wall": "#a9a89b",
       "roof": "#555550",
       "material": "panel",

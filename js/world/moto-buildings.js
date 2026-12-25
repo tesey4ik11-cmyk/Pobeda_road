@@ -18,8 +18,8 @@
  */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-25-11';
-import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-11';
+import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-25-12';
+import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-12';
 
 /** Этаж реальных домов, м. */
 const FLOOR_HEIGHT = 3.0;
@@ -624,6 +624,42 @@ export function buildMotoBuildings({ buildings = [], pads = [], chain, terrain, 
       plaqueIndex: index,
     };
 
+    const house = normalizeAddress(building.hn);
+    if (['53а','55','57а','59'].includes(house)) {
+      const points=building.p;
+      const area=points.reduce((sum,[x,z],i)=>{
+        const [u,v]=points[(i+1)%points.length];
+        return sum+x*v-z*u;
+      },0);
+      points.forEach(([x,z],i)=>{
+        const [u,v]=points[(i+1)%points.length];
+        const length=Math.hypot(u-x,v-z);
+        if(length<3) return;
+        const face={anchorX:(x+u)/2,anchorZ:(z+v)/2,
+          angle:Math.atan2(v-z,x-u)+(area<0?Math.PI:0)};
+        const strip=(y,h,color,out=.055)=>addBox(sink,face,'frame',length,h,.12,0,baseY+y,out,new THREE.Color(color));
+        if(house==='53а'){
+          strip(3.12,.54,'#ac5638');
+          strip(5.82,.38,'#b85c39');
+          strip(5.54,.12,'#e1d3bb');
+          strip(.32,.54,'#775f53');
+        } else if(house==='55' && length>15){
+          strip(14.64,.6,'#dac8a9');
+          const count=Math.floor(length/.84);
+          for(let j=0;j<count;j++){
+            const along=(j+.5-count/2)*.84;
+            addBox(sink,face,'frame',.34,.34,.07,along,baseY+14.64,.15,new THREE.Color('#b55331'),Math.PI/4);
+            addBox(sink,face,'frame',.13,.13,.04,along,baseY+14.64,.2,new THREE.Color('#eddcc5'),Math.PI/4);
+          }
+        } else if(house==='57а'){
+          strip(5.84,.32,'#d7cdb5');
+          strip(3.02,.52,'#e24919',.14);
+          strip(.32,.56,'#908775');
+        } else if(house==='59'){
+          strip(.36,.68,'#59634a');
+        }
+      });
+    }
     if (kind === 'brick5') {
       // Match the six window bays per repeat in the address elevation.
       const count = 6 * Math.max(1, Math.round(ctx.length / 18));
@@ -633,7 +669,12 @@ export function buildMotoBuildings({ buildings = [], pads = [], chain, terrain, 
       for (let i=0;i<count;i++) {
         const x = (i+.5)*bay-ctx.length/2;
         if (i%6===2) {
-          box(2.35,.13,1.58,x,2.58,.74,'#483b34');
+          const yellow=style.reference===615;
+          box(yellow?3.15:2.35,.16,1.58,x,2.58,.74,yellow?'#827873':'#49433e');
+          if(yellow){
+            for(const sign of [-1,1]) box(.14,2.35,.32,x+sign*1.38,1.23,1.21,'#eee4d0');
+            box(3.16,.22,.11,x,2.52,1.55,'#decbae');
+          }
           for (let j=0;j<3;j++) box(2.1,.105,1.4-j*.35,x,.052+j*.105,.7-j*.175,'#a49d90');
           for (const sign of [-1,1]) {
             for(const z of [.33,1.21]) box(.05,.96,.05,x+sign*.97,.61,z,'#646568');
@@ -648,7 +689,10 @@ export function buildMotoBuildings({ buildings = [], pads = [], chain, terrain, 
           const variant=(i*7+level*5+style.reference)%9;
           if(variant===0) { addPanelBalcony(ctx,x,level+1); continue; }
           const frame=variant===3?'#765844':'#e2dfd5';
-          const panel=['#b5aaa0','#ddd9c8','#a7b2b7','#866956','#eeeae2','#c9aa72'][variant%6];
+          const panels=style.reference===615
+            ? ['#d3b572','#e3d6c1','#b5b4ac','#a99276','#eeeae2','#c9aa72']
+            : ['#a3a29a','#c8c8bd','#a7b2b7','#766054','#dddcd6','#9a9d97'];
+          const panel=panels[variant%6];
           box(width,.9,.09,x,y+.58,.99,panel);
           box(width,.095,.99,x,y+2.84,.49,'#b2aea6');
           for(const side of [-1,1]) box(.075,2.71,1,x+side*width*.49,y+1.49,.5,panel);

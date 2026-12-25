@@ -1,8 +1,8 @@
-import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-11';
+import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-12';
 /** Процедурные памятники, мемориальные доски, соборы и цветы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-11';
+import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-12';
 
 const grain = new Uint8Array(256*256*4);
 let seed = 193;
@@ -706,18 +706,24 @@ function complexGroup(monument) {
   platform.position.y = 0.22;
   const platformTop = new THREE.Mesh(new THREE.BoxGeometry(23.2, 0.12, 14.2), stone);
   platformTop.position.y = 0.5;
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 2.7, 0.6), stone);
-  wall.position.set(0, 1.85, -5.2);
-  const wallCap = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.26, 0.95), stoneLight);
-  wallCap.position.set(0, 3.32, -5.2);
-  const inscription = plaqueMesh(['ВЕЧНАЯ ПАМЯТЬ', 'ЗЕМЛЯКАМ-ТУТАЕВЦАМ,', 'ПОГИБШИМ В 1941—1945'], 4.6, 1.55, [768, 320]);
-  inscription.position.set(0, 2.05, -4.86);
-  const flameBase = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.5, 5), redStone);
-  flameBase.position.set(0, 0.62, 0.9);
-  const flameStar = starMesh(2, 0.3, redStone);
+  const marble = new THREE.MeshStandardMaterial({color:0x28272b,roughness:.31,bumpMap:stone.map,bumpScale:.0005});
+  const block=(w,h,d,x,y,z,mat)=>{
+    const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+    part.position.set(x,y,z);
+    group.add(part);
+  };
+  for(const side of [-1,1]){
+    for(let i=0;i<6;i++){
+      const x=side*(4.5+i*1.12);
+      block(1.11,1.94,.39,x,1.61,-4.95,marble);
+      block(1.115,.19,.82,x,.65,-4.95,stoneDark);
+      block(1.115,.06,.49,x,2.61,-4.95,marble);
+    }
+  }
+  const flameStar = starMesh(1.19,.12,gold);
   flameStar.position.set(0, 0.88, 0.9);
   const flameGroup = new THREE.Group();
-  flameGroup.position.set(0, 1.2, 0.9);
+  flameGroup.position.set(0, 1.04, 0.9);
   addFlame(flameGroup);
   flameGroup.userData.flames[0].base = 1.4;
   flameGroup.scale.setScalar(1.05);
@@ -727,19 +733,7 @@ function complexGroup(monument) {
   const gunRight = antiTankGun(1.0);
   gunRight.position.set(8.4, 1.04, 1.4);
   gunRight.rotation.y = -.3;
-  group.add(platform, platformTop, wall, wallCap, inscription, flameBase, flameStar, flameGroup, gunLeft, gunRight);
-  // аллея героев: стелы с именами и звёздами
-  const names = ['ТОЛБУХИН', 'ЕГОРОВ', 'ЗИНОВЬЕВ', 'СТАРОСТИН', 'БЕРЕНДЕЕВ'];
-  names.forEach((name, index) => {
-    const stele = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.8, 0.32), stoneDark);
-    stele.position.set(-8.5 + index * 4.25, 1.45, 5.6);
-    const plate = plaqueMesh([name], 1.05, 0.42, [384, 160]);
-    plate.position.set(-8.5 + index * 4.25, 1.85, 5.78);
-    const badge = starMesh(0.2, 0.06, gold);
-    badge.rotation.x = Math.PI/2;
-    badge.position.set(-8.5 + index * 4.25, 2.2, 5.83);
-    group.add(stele, plate, badge);
-  });
+  group.add(platform,platformTop,flameStar,flameGroup,gunLeft,gunRight);
   // венки у огня
   const wreathLeft = wreath(0.55);
   wreathLeft.position.set(-3.1, 0.75, 1.9);
@@ -758,9 +752,6 @@ function complexGroup(monument) {
   }
   if (monument.id === 'yubileynaya') {
     // по фото: чёрный мраморный постамент Вечного огня с золотой звездой и шарами
-    const marble = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.35, metalness: 0.25 });
-    flameStar.material=gold;
-    group.remove(flameBase);
     const platformMarble = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, 3.5), marble);
     platformMarble.position.set(0, 0.72, 0.9);
     group.add(platformMarble);
@@ -776,16 +767,14 @@ function complexGroup(monument) {
     bustPedestal.position.set(0, 1.45, -3.6);
     const bustBase = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.22, 1.2), stoneLight);
     bustBase.position.set(0, 0.56, -3.6);
-    const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 0.52), bronze);
-    shoulders.position.set(0, 2.55, -3.6);
-    const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.4, 8), bronze);
-    chest.position.set(0, 2.3, -3.6);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), bronze);
-    head.position.set(0, 2.92, -3.5);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), bronze);
-    cap.position.set(0, 2.97, -3.5);
-    cap.scale.set(1, 0.7, 1.05);
-    const bustPlaque = plaqueMesh(['МАРШАЛ СОВЕТСКОГО СОЮЗА', 'ТОЛБУХИН', 'ФЁДОР ИВАНОВИЧ'], 1.05, 0.85);
+    const bustPlaque = plaqueMesh(['ТОЛБУХИН','ФЁДОР','ИВАНОВИЧ'],.96,.79);
+    const lettering=bustPlaque.material.map.image;
+    const ink=lettering.getContext('2d');
+    ink.fillStyle='#242327';
+    ink.fillRect(0,0,lettering.width,lettering.height);
+    ink.fillStyle='#efe4c8';
+    ink.font='bold 54px Georgia';
+    ['ТОЛБУХИН','ФЁДОР','ИВАНОВИЧ'].forEach((line,i)=>ink.fillText(line,256,108+i*63));
     bustPlaque.position.set(0, 1.62, -3.06);
     const marshal = bustGroup();
     marshal.scale.setScalar(.91);
@@ -798,7 +787,7 @@ function complexGroup(monument) {
     }
     group.add(bustPedestal, bustBase, marshal, bustPlaque);
     // ели за мемориалом, как на фото
-    for (const [dx, dz, scale] of [[-7.2, -7.4, 0.9], [-3.9, -8.6, 1.05], [4.2, -8.4, 1.0], [7.6, -7.0, 0.85]]) {
+    for (const [dx, dz, scale] of [[-7.2, -7.4, 0.9], [-3.9, -8.6, 1.35], [-1.6,-8,1.25], [2.4, -8.4, 1.15], [7.6, -7.0, 0.85]]) {
       const spruce = new THREE.Group();
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.6, 6), bark);
       trunk.position.y = 0.8;
