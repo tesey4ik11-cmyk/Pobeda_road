@@ -1,26 +1,26 @@
-import { createTraffic } from './traffic.js?v=2026-12-25-4';
-import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-4';
-import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-4';
+import { createTraffic } from './traffic.js?v=2026-12-25-5';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-5';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-5';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-4';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-4';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-4';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-4';
-import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-4';
-import { buildInfoStands } from './infostands.js?v=2026-12-25-4';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-25-4';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-4';
-import { buildStreetscape } from './streetscape.js?v=2026-12-25-4';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-4';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-4';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-25-4';
-import { buildCommunity } from './community.js?v=2026-12-25-4';
-import { buildFences } from './fences.js?v=2026-12-25-4';
-import { createNameLabel } from './characters.js?v=2026-12-25-4';
-import { WORLD } from '../core/config.js?v=2026-12-25-4';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-4';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-5';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-5';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-5';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-5';
+import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-5';
+import { buildInfoStands } from './infostands.js?v=2026-12-25-5';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-25-5';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-5';
+import { buildStreetscape } from './streetscape.js?v=2026-12-25-5';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-5';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-5';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-25-5';
+import { buildCommunity } from './community.js?v=2026-12-25-5';
+import { buildFences } from './fences.js?v=2026-12-25-5';
+import { createNameLabel } from './characters.js?v=2026-12-25-5';
+import { WORLD } from '../core/config.js?v=2026-12-25-5';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-5';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -198,7 +198,8 @@ export class World {
     this.buildSkyAndLights();
 
     onProgress(0.2, 'Рельеф');
-    this.terrain = new Terrain(heightmap, city.origin);
+    this.terrain = new Terrain(heightmap, city.origin, { samplingOffset: WORLD.terrainSamplingOffset });
+    this.terrain.scaleVertical(WORLD.terrainReliefScale);
     this.waterPolygons = Array.isArray(city.water)
       ? city.water.map((item) => (Array.isArray(item) ? item : item?.p)).filter((polygon) => Array.isArray(polygon) && polygon.length > 3)
       : [];

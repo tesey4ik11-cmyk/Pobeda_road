@@ -3,10 +3,10 @@
  *  вывески реальных магазинов и таблички. Все параметры — data/motorostroiteley.json. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-4';
-import { buildMotoStreet } from './moto-street.js?v=2026-12-25-4';
-import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-4';
-import { makeSignTexture } from './moto-textures.js?v=2026-12-25-4';
+import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-5';
+import { buildMotoStreet } from './moto-street.js?v=2026-12-25-5';
+import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-5';
+import { makeSignTexture } from './moto-textures.js?v=2026-12-25-5';
 
 const STREET_RE = /моторостроител/i;
 /** Размер одного слота атласа вывесок. */

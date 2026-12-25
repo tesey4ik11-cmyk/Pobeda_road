@@ -1,6 +1,6 @@
 /** Управление: клавиатура, мышь с pointer lock, тач-джойстик и свайп-обзор. */
 
-import { KEYMAP } from '../core/config.js?v=2026-12-25-4';
+import { KEYMAP } from '../core/config.js?v=2026-12-25-5';
 
 /** Чувствительность свайпа: полный свайп по ширине телефона ≈ 130–150°. */
 const TOUCH_LOOK_X = 2.4;

@@ -1,10 +1,10 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-25-4';
-import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-4';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-4';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-5';
+import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-5';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-5';
 /** Земля: рельеф по heightmap, Волга, дороги, деревья. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-4';
+import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-5';
 
 /** Текстура травы, сгенерированная на canvas. */
 function createGrassTexture() {
@@ -105,9 +105,10 @@ function resolveHeightScale(heights) {
 }
 
 export class Terrain {
-  constructor(heightmap, origin) {
+  constructor(heightmap, origin, { samplingOffset = heightmap?.samplingOffset } = {}) {
     this.map = heightmap;
     this.origin = origin;
+    this.samplingOffset = samplingOffset || { x: 0, z: 0 };
     const values = Array.isArray(heightmap?.heights) ? heightmap.heights : [];
     this.info = resolveHeightScale(values);
     const sorted = [...values].sort((a, b) => a - b);
@@ -153,8 +154,8 @@ export class Terrain {
   /** Высота рельефа по heightmap, без площадок под домами. */
   rawHeight(x, z) {
     if (!this.valid) return 0;
-    x += Number(this.map.samplingOffset?.x) || 0;
-    z += Number(this.map.samplingOffset?.z) || 0;
+    x += Number(this.samplingOffset.x) || 0;
+    z += Number(this.samplingOffset.z) || 0;
     const u = (x - this.minX) / (this.maxX - this.minX);
     const v = (z - this.minZ) / (this.maxZ - this.minZ);
     return this.sampleClamped(clamp01(u), clamp01(v));

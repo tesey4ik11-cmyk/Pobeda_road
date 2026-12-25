@@ -1,8 +1,8 @@
-import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-4';
+import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-5';
 /** Процедурные памятники, мемориальные доски, соборы и цветы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-4';
+import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-5';
 
 const stoneTextureLoader = new THREE.TextureLoader();
 function withPhotoStone(material, repeatX = 2, repeatY = 2, tint = null) {
