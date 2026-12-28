@@ -126,9 +126,9 @@
       "material": "plaster"
     },
     "соборная|37": {
-      "wall": "#b4b0a4",
-      "roof": "#3f5a3f",
-      "material": "plaster"
+      "frame": 625, "shop": false, "wall": "#e6d6ad",
+      "roof": "#386859", "trim": "#faf4df",
+      "material": "wood"
     },
     "соборная|40": {
       "wall": "#9aa0a6",
@@ -192,6 +192,8 @@
       "material": "plaster"
     },
     "соборная|63": {
+      "classic": true, "trim": "#e1cfc0", "lowerWall": "#bcb2a5",
+      "hippedWing": [[-509.4,-127.1],[-498.5,-142.2],[-490,-136],[-501,-121]],
       "wall": "#86533a",
       "roof": "#7c8fb6",
       "material": "brick",
@@ -261,6 +263,7 @@
       "material": "brick"
     },
     "моторостроителей|54а": {
+      "frame": 616, "shop": true, "trim": "#49735d",
       "wall": "#d9dcd4",
       "roof": "#3f6b4a",
       "material": "plaster"
@@ -1068,6 +1071,7 @@
       "material": "panel"
     },
     "моторостроителей|48": {
+      "frame": 618, "shop": false, "loggia": true, "trim": "#ac8667",
       "wall": "#dcd2b2",
       "roof": "#555550",
       "material": "panel"
@@ -1111,9 +1115,11 @@
       "endWall": "#b9aa9f"
     },
     "моторостроителей|61": {
+      "frame": 693, "shop": false, "loggia": true, "plinth": "#859bac",
+      "doorColor": "#bc5b31", "entryEdges": {"4": 4},
       "wall": "#cfcbc0",
       "roof": "#555550",
-      "material": "panel"
+      "material": "brick"
     },
     "моторостроителей|64": {
       "wall": "#e0d8bc",
@@ -1239,6 +1245,9 @@
       "material": "metal"
     },
     "соборная|43": {
+      "classic": true, "trim": "#e2d9cb",
+      "turrets": [[-403.2,-259.6],[-409.3,-252.5],[-414.1,-245.4]],
+      "hippedWing": [[-402,-260.7],[-415.4,-242.3],[-406.8,-236.1],[-393.4,-254.4]],
       "wall": "#8a4a34",
       "roof": "#8294b5",
       "material": "brick",

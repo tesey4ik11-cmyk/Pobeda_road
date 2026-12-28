@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-13';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-13';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-13';
+import { elevation } from './elevation.js?v=2026-12-25-14';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-14';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-14';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-13';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-14';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1022,7 +1022,8 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
   const cornicePositions = [];
   const corniceNormals = [];
   const corniceIndices = [];
-  const roofData = { position: [], normal: [], uv: [], color: [], index: [] };
+  const defaultRoofs = { position: [], normal: [], uv: [], color: [], index: [] };
+  const sheetRoofs = { position: [], normal: [], uv: [], color: [], index: [] };
   const colliders = [];
   const padByBuilding = new Map();
   if (Array.isArray(pads)) for (const pad of pads) if (pad?.building) padByBuilding.set(pad.building, pad);
@@ -1200,7 +1201,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         const profile=baseProfile.entryEdges ? {...baseProfile, noDoor:!count,
           shop:baseProfile.shopEdges?.includes(index) ?? false} : baseProfile;
         const tower = profile.mosaicEdges?.includes(index);
-        const end = tower || (!count && isBlankFacadeEdge(edge, dominant, profile.loggia));
+        const end = tower || (!count && isBlankFacadeEdge(edge, dominant, profile.loggia) && !(profile.turrets && edge.length>1.55));
         const bays = end ? 1 : facadeBayCount(edge.length, materialKey === 'wood');
         const side = profile.entryEdges ? (count ? '-entry' : profile.shop ? '-retail' : '-wall') : '';
         const bucket = getBucket(surveyed ? 'pano' : 'typical', key + side + (tower ? '-tower' : end ? '-end' : '-b' + bays));
@@ -1223,6 +1224,16 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
           relief.push({matrix,color});
         }
         const bay = edge.length/(repeats*bays);
+        if (sobornaya && profile.classic) {
+          for(let f=1;f<floors;f++) {
+            slab(edge.length/2,.095,baseY+3*f,edge.length,.19,.24,'#dfd2c2');
+            slab(edge.length/2,.06,baseY+3*f-.17,edge.length,.08,.19,'#9b7259');
+          }
+          for(let j=0;j<=repeats*bays;j++){
+            slab(j*bay,.08,baseY+height/2,.2,height,.21,'#a45234');
+            slab(j*bay,.11,topY-.39,.36,.19,.26,'#dec7a9');
+          }
+        }
         if ((sobornaya || boulevard) && edge.length>4) {
           slab(edge.length/2,.095,topY-.13,edge.length,.18,.27,sobornaya?'#dfd6bf':'#8c8881');
           if(sobornaya) slab(edge.length/2,.08,topY-.36,edge.length,.09,.19,'#b3a78f');
@@ -1246,7 +1257,6 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
             for (let f=1; f<=floors; f++) slab(u,.39,baseY+3*f,bay+.19,.13,.86,'#aaa9a1');
           }
           if (floors===9 && (boulevard || overrideKey.startsWith('дементьева|')) && col===2 && !profile.shop && !profile.noDoor) {
-            if(count) entries[overrideKey]=(entries[overrideKey]||0)+1;
             const width=Math.min(2.42,bay*.94);
             slab(u,.65,baseY+2.55,width,.18,1.43,'#a49e91');
             slab(u,1.38,baseY+2.5,width,.14,.065,'#555b5b');
@@ -1262,6 +1272,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
           } else if (!profile.school && (profile.shop || (col===2 && !profile.noDoor))) {
             slab(u,.33,baseY+2.55,bay,.115,.72,profile.trim||'#666764');
           }
+          if(count && col===2) entries[overrideKey]=(entries[overrideKey]||0)+1;
           if (materialKey==='wood') for(let f=0;f<floors;f++) {
             if(f || col!==2) slab(u,.075,baseY+3*f+.75,bay*.52,.085,.18,profile.trim||'#dbd9cd');
           }
@@ -1326,9 +1337,26 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     }
 
     // крыша: скатная для 1–3 этажей, плоская с парапетом — для 4+
-    const roofTint = hexToColor(override?.roof) || roofTints[Math.floor(noise01(cx, cz, 3) * roofTints.length) % roofTints.length];
+    const sheet = (sobornaya || boulevard) && floors<=3 && override?.roof && override.roof!=='#555550';
+    const roofData = sheet ? sheetRoofs : defaultRoofs;
+    const roofTint = sheet ? new THREE.Color(override.roof).toArray() :
+      hexToColor(override?.roof) || roofTints[Math.floor(noise01(cx, cz, 3) * roofTints.length) % roofTints.length];
     const footprintArea = Math.abs(signedArea(polygon));
     const complexRoof = polygon.length > 10 || footprintArea > 900;
+    if (override?.hippedWing) {
+      addPitchedRoof(roofData,override.hippedWing,topY+.04,roofTint,ROOF_HISTORIC,.25);
+      for (const [x,z] of override.turrets || []) {
+        const ring=(i,r,h)=>[x+r*Math.cos(i*Math.PI/4),topY+h,z-r*Math.sin(i*Math.PI/4)];
+        for(let i=0;i<8;i++){
+          const quad=(r,h,R,H)=>pushRoofQuad(roofData,
+            [ring(i,r,h),ring(i+1,r,h),ring(i+1,R,H),ring(i,R,H)],
+            [[0,0],[1,0],[1,1],[0,1]],roofTint);
+          quad(3.12,0,3.12,.28);
+          quad(3.12,.28,.09,3.45);
+        }
+        relief.push({matrix:new THREE.Matrix4().makeScale(.085,1.05,.085).setPosition(x,topY+3.89,z),color:'#3e4547'});
+      }
+    }
     if (floors <= 3 && !complexRoof && !override?.flat) {
       const profile = materialKey === 'wood' || historic ? ROOF_HISTORIC : ROOF_LOW;
       const eave = profile.eaveMin + noise01(cx, cz, 4) * (profile.eaveMax - profile.eaveMin);
@@ -1387,7 +1415,8 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     group.add(spatialMesh(mesh));
     triangles += bucket.index.length / 3;
   }
-  if (roofData.position.length > 0) {
+  for (const roofData of [defaultRoofs,sheetRoofs]) {
+    if (!roofData.position.length) continue;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(roofData.position, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(roofData.normal, 3));
@@ -1395,7 +1424,23 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(roofData.color, 3));
     geometry.setIndex(roofData.index);
     geometry.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geometry, facade.roofMaterial);
+    let material=facade.roofMaterial;
+    if(roofData===sheetRoofs){
+      const canvas=document.createElement('canvas');
+      canvas.width=256; canvas.height=32;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#eeeeee';ctx.fillRect(0,0,256,32);
+      for(let x=0;x<256;x+=32){
+        ctx.fillStyle='#999999';ctx.fillRect(x,0,2,32);
+        ctx.fillStyle='#ffffff';ctx.fillRect(x+2,0,2,32);
+      }
+      const map=new THREE.CanvasTexture(canvas);
+      map.wrapS=map.wrapT=THREE.RepeatWrapping;
+      map.anisotropy=4;
+      material=new THREE.MeshStandardMaterial({map,vertexColors:true,side:THREE.DoubleSide,
+        roughness:.62,metalness:.09,bumpMap:map,bumpScale:.012});
+    }
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.name = 'roofs';

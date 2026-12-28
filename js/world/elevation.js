@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-13';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-14';
 
 // One elevation per address, repeated in whole bays. Frame numbers refer to panoramas_ref.
 export function elevation(profile, floors, blank=false, bayCount=null) {
@@ -48,7 +48,7 @@ export function elevation(profile, floors, blank=false, bayCount=null) {
     const x=col*112+(112-width)/2,y=row*112+(shop?28:balcony?10:21);
     const frameColor=profile.ribbonWindows?(rand()<.48?'#654638':'#e3e1d7'):profile.classic?(trim||"#f4eee0"):wood?(trim||'#ece7d9'):rand()<.17?'#b8b2a1':'#ebeae3';
     if(bottom&&!shop&&col===2&&!profile.school&&!profile.noDoor) {
-      rect(x+3,y+1,width-6,75,trim||'#444b47');
+      rect(x+3,y+1,width-6,75,profile.doorColor||trim||'#444b47');
       rect(x+8,y+7,width-16,38,'#263b44');
       rect(x-8,y-5,width+16,8,trim||'#525952');
       rect(x-5,y+3,width+10,7,'#00000045');
