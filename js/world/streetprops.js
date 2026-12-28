@@ -1,10 +1,11 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-22';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-22';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-22';
+import { Fleet } from './vehicles.js?v=2026-12-25-23';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-23';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-23';
 /** Тротуары, фонари, скамейки, урны и припаркованные машины. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-22';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-23';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-25-23';
 
 function loadTexture(loader, path) {
   return new Promise((resolve) => {
@@ -62,7 +63,7 @@ function roadWidthOf(road) {
 }
 
 /** Тротуары вдоль дорог. */
-export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/textures', isBlocked = () => false) {
+export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/textures', isBlocked = () => false, avenue = null) {
   const loader = new THREE.TextureLoader();
   const texture = await loadTexture(loader, `${texturesRoot}/sidewalk.jpg`);
   const positions = [];
@@ -102,6 +103,12 @@ export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/text
           const ez = az + dz * t1;
           const midX = (sx + ex) / 2;
           const midZ = (sz + ez) / 2;
+          if (isVictoryAvenue(road) && avenue) {
+            const median=avenue.medianAt([midX,midZ],[dx/length,dz/length],road);
+            // The median is reserved for its railing. Paving belongs on the outside.
+            if (!median || nx*median.normal[0]+nz*median.normal[1]>0) continue;
+          }
+          if (avenue?.isMedian(midX+nx*(offset+width/2),midZ+nz*(offset+width/2),.4)) continue;
           if (terrain.waterAt && terrain.waterAt(midX, midZ)) continue;
           if (terrain.roadIndex?.hit(midX + nx * (offset + width / 2), midZ + nz * (offset + width / 2),
             { ignore: road, drivable: true, margin: .6 })) continue;
@@ -139,7 +146,7 @@ export async function buildSidewalks(roads, terrain, texturesRoot = 'assets/text
             indices.push(edge,edge+1,edge+2,edge,edge+2,edge+3);
           }
           travelled += pieceLen;
-          sidewalks.push({ x: (a1x + b1x) / 2, z: (a1z + b1z) / 2, nx, nz, angle: Math.atan2(bx - ax, bz - az), y: (y0 + y1) / 2 });
+          sidewalks.push({ x: (a1x + b1x) / 2, z: (a1z + b1z) / 2, nx, nz, avenue:isVictoryAvenue(road), angle: Math.atan2(bx - ax, bz - az), y: (y0 + y1) / 2 });
         }
       }
     }
@@ -325,181 +332,6 @@ export function buildCars(points, terrain, colliders, isOnRoad = () => false, is
 
 
 /** Светофоры и пешеходные переходы на перекрёстках магистральных улиц. */
-export function buildTrafficLights(roads, terrain) {
-  // Светофоры — только на проспекте 50-летия Победы (по просьбе заказчика)
-  const isAvenue = (road) =>
-    Boolean(road?.spawnHint) || /50-летия|проспект/i.test(String(road?.l || ''));
-  const wide = [];
-  for (const road of roads || []) {
-    if (!isAvenue(road)) continue;
-    const width = Math.max(2, roadWidthOf(road));
-    if (width < 8) continue;
-    const points = road.p;
-    if (!Array.isArray(points) || points.length < 2) continue;
-    wide.push({ road, width, points });
-  }
-  const crossingRoads = (roads || [])
-    .map((road) => ({ road, width: Math.max(2, roadWidthOf(road)), points: road.p }))
-    .filter((item) => Array.isArray(item.points) && item.points.length >= 2 && item.width >= 5);
-  const intersections = [];
-  const near = (x, z) => intersections.some((item) => Math.hypot(item.x - x, item.z - z) < 26);
-  for (let i = 0; i < wide.length; i += 1) {
-    const a = wide[i];
-    for (let j = 0; j < crossingRoads.length; j += 1) {
-      const b = crossingRoads[j];
-      if (b.road === a.road) continue;
-      let found = null;
-      for (let ai = 0; ai < a.points.length - 1 && !found; ai += 1) {
-        const [ax, az] = a.points[ai];
-        const [bx, bz] = a.points[ai + 1];
-        for (let bi = 0; bi < b.points.length - 1 && !found; bi += 1) {
-          const [cx, cz] = b.points[bi];
-          const [dx, dz] = b.points[bi + 1];
-          const denom = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx);
-          if (Math.abs(denom) < 1e-6) continue;
-          const t = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / denom;
-          const u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / denom;
-          if (t > 0.05 && t < 0.95 && u > 0.05 && u < 0.95) {
-            found = { x: ax + (bx - ax) * t, z: az + (bz - az) * t, widthA: a.width, widthB: b.width, angleA: Math.atan2(bx - ax, bz - az), angleB: Math.atan2(dx - cx, dz - cz) };
-          }
-        }
-      }
-      if (!found) {
-        // дороги в OSM часто разбиты на участки: конец одной почти совпадает с концом другой
-        for (const ea of [a.points[0], a.points[a.points.length - 1]]) {
-          for (const eb of [b.points[0], b.points[b.points.length - 1]]) {
-            if (Math.hypot(ea[0] - eb[0], ea[1] - eb[1]) < 9) {
-              found = {
-                x: (ea[0] + eb[0]) / 2,
-                z: (ea[1] + eb[1]) / 2,
-                widthA: a.width,
-                widthB: b.width,
-                angleA: Math.atan2(b.points[1][0] - b.points[0][0], b.points[1][1] - b.points[0][1]),
-                angleB: 0,
-              };
-              break;
-            }
-          }
-          if (found) break;
-        }
-      }
-      if (found && !near(found.x, found.z)) {
-        intersections.push(found);
-        if (intersections.length >= 14) break;
-      }
-    }
-    if (intersections.length >= 18) break;
-  }
-
-  const group = new THREE.Group();
-  group.name = 'traffic-lights';
-  const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x2f3438, roughness: 0.6, metalness: 0.5 });
-  const housingMaterial = new THREE.MeshStandardMaterial({ color: 0x24282a, roughness: 0.7, metalness: 0.2 });
-  const redMaterial = new THREE.MeshStandardMaterial({ color: 0x8a1f1f, emissive: 0xff2a1a, emissiveIntensity: 1.4 });
-  const yellowMaterial = new THREE.MeshStandardMaterial({ color: 0x8a6a1f, emissive: 0xffb31a, emissiveIntensity: 0.35 });
-  const greenMaterial = new THREE.MeshStandardMaterial({ color: 0x1f5a32, emissive: 0x2aff6a, emissiveIntensity: 0.3 });
-
-  const poleGeometry = new THREE.CylinderGeometry(0.07, 0.09, 3.2, 6);
-  const housingGeometry = new THREE.BoxGeometry(0.34, 0.95, 0.24);
-  const lightGeometry = new THREE.SphereGeometry(0.1, 8, 6);
-  const poleMesh = new THREE.InstancedMesh(poleGeometry, poleMaterial, Math.max(1, intersections.length));
-  const housingMesh = new THREE.InstancedMesh(housingGeometry, housingMaterial, Math.max(1, intersections.length));
-  const redMesh = new THREE.InstancedMesh(lightGeometry, redMaterial, Math.max(1, intersections.length));
-  const yellowMesh = new THREE.InstancedMesh(lightGeometry, yellowMaterial, Math.max(1, intersections.length));
-  const greenMesh = new THREE.InstancedMesh(lightGeometry, greenMaterial, Math.max(1, intersections.length));
-  const matrix = new THREE.Matrix4();
-  const quaternion = new THREE.Quaternion();
-  const position = new THREE.Vector3();
-  const scale = new THREE.Vector3(1, 1, 1);
-
-  intersections.forEach((item, index) => {
-    const baseOffset = Math.max(item.widthA, item.widthB) / 2 + 2.2;
-    let x = 0;
-    let z = 0;
-    let placed = false;
-    for (const extra of [0, 2.5, 5, 8]) {
-      for (let side = 0; side < 4; side += 1) {
-        const angle = item.angleA + Math.PI / 2 + side * (Math.PI / 2);
-        const offset = baseOffset + extra;
-        const cx = item.x + Math.cos(angle) * offset;
-        const cz = item.z - Math.sin(angle) * offset;
-        if (terrain.roadSurfaceAt && Number.isFinite(terrain.roadSurfaceAt(cx, cz))) continue;
-        x = cx;
-        z = cz;
-        placed = true;
-        break;
-      }
-      if (placed) break;
-    }
-    if (!placed) return;
-    const y = terrain.sampleHeight(x, z);
-    position.set(x, y + 1.6, z);
-    quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), item.angleA);
-    matrix.compose(position, quaternion, scale);
-    poleMesh.setMatrixAt(index, matrix);
-    position.set(x, y + 3.05, z);
-    matrix.compose(position, quaternion, scale);
-    housingMesh.setMatrixAt(index, matrix);
-    // три огня на корпусе (лицом к перекрёстку)
-    const faceX = -Math.sin(item.angleA + Math.PI);
-    const faceZ = -Math.cos(item.angleA + Math.PI);
-    const lightOffsets = [[0, 0.32, redMesh], [0, 0, yellowMesh], [0, -0.32, greenMesh]];
-    for (const [ox, oy, mesh] of lightOffsets) {
-      position.set(x + faceX * 0.14, y + 3.05 + oy, z + faceZ * 0.14);
-      matrix.compose(position, quaternion, scale);
-      mesh.setMatrixAt(index, matrix);
-    }
-  });
-  for (const mesh of [poleMesh, housingMesh, redMesh, yellowMesh, greenMesh]) {
-    mesh.count = intersections.length;
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-
-  // пешеходные переходы: полосы на подходах
-  const stripes = [];
-  for (const item of intersections) {
-    for (const [angle, width] of [[item.angleA, item.widthA], [item.angleB, item.widthB]]) {
-      const dirX = Math.sin(angle);
-      const dirZ = Math.cos(angle);
-      const normalX = Math.cos(angle);
-      const normalZ = -Math.sin(angle);
-      const centerX = item.x + dirX * (width / 2 + 1.6);
-      const centerZ = item.z + dirZ * (width / 2 + 1.6);
-      for (let stripe = -3; stripe <= 3; stripe += 1) {
-        const sx = centerX + normalX * stripe * 0.9;
-        const sz = centerZ + normalZ * stripe * 0.9;
-        const half = width / 2 - 0.4;
-        const corners = [
-          [sx - normalX * 0.28, sz - normalZ * 0.28],
-          [sx + normalX * 0.28, sz + normalZ * 0.28],
-          [sx + normalX * 0.28 + dirX * half * 0.42, sz + normalZ * 0.28 + dirZ * half * 0.42],
-          [sx - normalX * 0.28 + dirX * half * 0.42, sz - normalZ * 0.28 + dirZ * half * 0.42],
-        ];
-        for (const [px, pz] of corners) {
-          stripes.push(px, terrain.sampleHeight(px, pz) + 0.22, pz);
-        }
-      }
-    }
-  }
-  if (stripes.length > 0) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(stripes, 3));
-    const indices = [];
-    for (let i = 0; i < stripes.length / 3; i += 4) {
-      indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
-    }
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    const material = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.9, transparent: true, opacity: 0.9 });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = 'crosswalks';
-    group.add(mesh);
-  }
-  return group;
-}
-
-
 /** Фонари в парках и скверах: по периметру зелёных полигонов с шагом 10 м. */
 export function buildParkLamps(polygons, terrain, isOnRoad = () => false) {
   const spots = [];

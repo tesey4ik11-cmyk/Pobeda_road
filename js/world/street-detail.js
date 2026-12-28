@@ -1,11 +1,12 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-25-22';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-23';
 /** Детализация улиц города по панорамам: тротуары с историческим мощением или
  *  бетоном, бордюры, фонари (старинные/современные), липы, скамейки, клумбы.
  *  Работает по конфигу data/street-detail.json: один набор merged-мешей на весь город. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-22';
-import { makePromenadeTexture, makePlazaTexture, makeAsphaltTexture } from './moto-textures.js?v=2026-12-25-22';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-23';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-25-23';
+import { makePromenadeTexture, makePlazaTexture, makeAsphaltTexture } from './moto-textures.js?v=2026-12-25-23';
 
 const STYLE = {
   historic: { sidewalk: 2.2, lamp: 'lantern', paving: 'brick', treeStep: 13, benchStep: 58, soil: true },
@@ -291,6 +292,7 @@ export function buildStreetDetail({ roads = [], terrain, config = null, isBlocke
     // и сшивание разных концов давало диагональные «мосты» через весь город
     const segments = [];
     for (const road of roads) {
+      if (isVictoryAvenue(road)) continue;
       if (!pattern.test(String(road.l || ''))) continue;
       const points = (road.p || []).filter((point) => Array.isArray(point) && point.length >= 2).map((point) => [Number(point[0]), Number(point[1])]);
       if (points.length < 2) continue;
@@ -301,6 +303,7 @@ export function buildStreetDetail({ roads = [], terrain, config = null, isBlocke
     const style = { ...(STYLE[street.kind] || STYLE.historic), ...(street.overrides || {}) };
     let halfWidth = 0;
     for (const road of roads) {
+      if (isVictoryAvenue(road)) continue;
       if (!pattern.test(String(road.l || ''))) continue;
       halfWidth = Math.max(halfWidth, (Number(road.w) || 6.5) / 2);
     }

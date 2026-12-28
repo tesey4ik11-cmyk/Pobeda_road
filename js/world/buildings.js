@@ -1,10 +1,11 @@
-import { elevation } from './elevation.js?v=2026-12-25-22';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-22';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-22';
+import { elevation } from './elevation.js?v=2026-12-25-23';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-23';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-23';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-25-23';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-22';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-23';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1015,6 +1016,20 @@ function facadeColor(materialKey, modern, historic, cx, cz, street, facades = nu
 
 /** Объединяет геометрию города. */
 export function buildCityBuildings({ data, terrain, excludePoints = [], facade, waterPolygons = [], spawn = null, pads = null, shopCenters = [], facades = null }) {
+  const avenueSegments=[];
+  for(const road of data.roads||[])if(isVictoryAvenue(road))for(let i=1;i<(road.p?.length||0);i++) {
+    const a=road.p[i-1],b=road.p[i];avenueSegments.push([a,b]);
+  }
+  const nearestAvenue=(x,z)=>{
+    let best=null,dd=Infinity;
+    for(const [a,b] of avenueSegments) {
+      const dx=b[0]-a[0],dz=b[1]-a[1];
+      const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
+      const q=[a[0]+t*dx,a[1]+t*dz],d=(q[0]-x)**2+(q[1]-z)**2;
+      if(d<dd){dd=d;best=q;}
+    }
+    return best?{point:best,distance:Math.sqrt(dd)}:null;
+  };
   const buckets = new Map();
   const relief = [];
   const entries = {};
@@ -1136,6 +1151,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     }
 
     const overrideKey = `${normalizeStreetKey(building.st)}|${String(building.hn || '').toLowerCase()}`;
+    const avenue=overrideKey.startsWith('50-летия победы|') || (nearestAvenue(cx,cz)?.distance??Infinity)<48;
     const chosen = overrideChosen.get(overrideKey);
     const address = facades?.buildings?.[overrideKey];
     const addressOverride = address?.byFloor?.[floors] ?? (chosen?.polygon === polygon ? address : null);
@@ -1159,7 +1175,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     // витрины первого этажа: адресно включаются для пятиэтажек с магазинами (панорамы)
     const shopGround = typeof override?.shop === 'boolean'
       ? override.shop
-      : (floors <= 3 && materialKey !== 'wood' && (modern || nearCenter) && !overrideKey.startsWith('соборная|'));
+      : (floors <= 3 && materialKey !== 'wood' && (modern || nearCenter) && !overrideKey.startsWith('соборная|') && !avenue);
     if (shopGround) shopCount += 1;
     const colorValue = hexToColor(override?.wall) || facadeColor(materialKey, modern, historic, cx, cz, streetLower(building), facades);
 
@@ -1185,7 +1201,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     const surveyed = Boolean(override?.frame);
     const sobornaya=overrideKey.startsWith('соборная|');
     const boulevard=overrideKey.startsWith('моторостроителей|');
-    const standard = !surveyed && (sobornaya || boulevard || floors >= 4 || (materialKey === 'brick' && floors <= 3));
+    const standard = !surveyed && (sobornaya || boulevard || avenue || floors >= 4 || (materialKey === 'brick' && floors <= 3));
     if (surveyed || standard) {
       const baseProfile = surveyed ? override : {
         frame: 41 + floors, material: materialKey, wall: '#d8d6cf',
@@ -1213,7 +1229,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
         if (!end && !profile.school) facadeEdges.push({
           a: edge.a, b: edge.b, baseY, floors, repeats, profile, bays,
         });
-        if ((!surveyed && !sobornaya && !boulevard) || end || profile.school) continue;
+        if ((!surveyed && !sobornaya && !boulevard && !avenue) || end || profile.school) continue;
         const dx = (edge.b[0]-edge.a[0])/edge.length;
         const dz = (edge.b[1]-edge.a[1])/edge.length;
         const at = (u, depth) => [edge.a[0]+dx*u-dz*depth*outward,edge.a[1]+dz*u+dx*depth*outward];
@@ -1222,6 +1238,36 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
           const matrix = new THREE.Matrix4().makeRotationY(-Math.atan2(dz,dx));
           matrix.scale(new THREE.Vector3(width,height,thickness)).setPosition(x,y,z);
           relief.push({matrix,color});
+        }
+        // The low commercial buildings at the Motorostroiteley corner, visible in panorama 613.
+        if((overrideKey==='50-летия победы|9а' || overrideKey==='50-летия победы|7а') && edge.length>8) {
+          const L=edge.length,orange=overrideKey.endsWith('|9а');
+          const wall=orange?'#ae7042':'#aa7558',dark='#343b3c',frame='#535b5c';
+          slab(L/2,.055,baseY+1.5,L,3,.12,wall);
+          slab(L/2,.10,baseY+.22,L,.44,.20,'#60594d');
+          slab(L/2,.12,baseY+2.88,L+.05,.19,.24,dark);
+          for(let y=.51;y<2.8;y+=.28)slab(L/2,.12,baseY+y,L,.014,.025,orange?'#99603a':'#91634d');
+          const n=Math.max(2,Math.floor((L-1)/3.35)),step=(L-1)/n;
+          for(let k=0;k<n;k++) {
+            const u=.5+(k+.5)*step,w=step*(orange?.70:.78);
+            slab(u,.15,baseY+1.51,w+.16,2.18,.18,dark);
+            slab(u,.25,baseY+1.54,w,1.96,.07,k%3===0?'#557586':'#466574');
+            slab(u,.29,baseY+2.22,w,.56,.035,'#73909b');
+            for(const f of [-.5,0,.5])slab(u+f*w,.32,baseY+1.56,.055,2.04,.075,frame);
+            slab(u,.32,baseY+1.96,w,.045,.075,frame);
+            slab(u,.30,baseY+.52,w+.18,.08,.28,'#77736a');
+            if(k%5===2) {
+              slab(u,.34,baseY+1.31,1.08,2.20,.12,frame);
+              slab(u,.42,baseY+1.32,.90,2.04,.075,'#365362');
+              slab(u+.29,.48,baseY+1.24,.035,.40,.07,'#b7b9b1');
+              slab(u,.42,baseY+.09,1.5,.18,.83,'#999184');
+            }
+          }
+          if(!orange && floors>1)for(let k=0;k<n;k++) {
+            const u=.5+(k+.5)*step;
+            slab(u,.08,baseY+3.99,1.65,.10,.24,'#c6b8a2');
+          }
+          continue;
         }
         // Pavilion siding, window grilles and shop cladding visible on Yandex panoramas.
         if(overrideKey==='моторостроителей|54а' && floors===1 && edge.length>3){
@@ -1356,7 +1402,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
             slab(j*bay,.11,topY-.39,.36,.19,.26,'#dec7a9');
           }
         }
-        if ((sobornaya || boulevard) && edge.length>4) {
+        if ((sobornaya || boulevard || avenue) && edge.length>4) {
           slab(edge.length/2,.095,topY-.13,edge.length,.18,.27,sobornaya?'#dfd6bf':'#8c8881');
           if(sobornaya) slab(edge.length/2,.08,topY-.36,edge.length,.09,.19,'#b3a78f');
           for(const pos of [.22,edge.length-.22]){
@@ -1364,8 +1410,30 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
             for(let f=0;f<floors;f++) slab(pos,.12,baseY+.6+f*3,.13,.06,.14,'#555654');
           }
         }
+        const nearFront=avenue?nearestAvenue((edge.a[0]+edge.b[0])/2,(edge.a[1]+edge.b[1])/2):null;
+        const avenueFront=nearFront && nearFront.distance<60 &&
+          ((nearFront.point[0]-(edge.a[0]+edge.b[0])/2)*(-dz*outward)+
+           (nearFront.point[1]-(edge.a[1]+edge.b[1])/2)*(dx*outward))>0;
         for (let j=0; j<repeats*bays; j++) {
           const col = j%bays, u = bay*(j+.5);
+          if(avenueFront && edge.length>4.5) {
+            for(let f=0;f<floors;f++) {
+              const shop=f===0&&profile.shop,balcony=profile.loggia&&f>0&&col%3===1;
+              if(shop || (f===0&&col===2&&!profile.noDoor))continue;
+              const w=bay*(balcony||profile.ribbonWindows?.89:.48);
+              const h=balcony||profile.ribbonWindows?1.77:1.45;
+              const y=baseY+3*f+(balcony?1.86:1.71),depth=balcony?.78:.065;
+              const frame=profile.trim||'#dddcd2';
+              slab(u,depth,y-h/2-.055,w+.18,.105,.23,frame);
+              slab(u,depth,y+h/2+.025,w+.11,.065,.13,frame);
+              for(const side of [-1,1])slab(u+side*w/2,depth,y,.045,h,.105,frame);
+              slab(u,depth+.025,y,.035,h,.10,frame);
+              if(balcony) {
+                slab(u,.86,baseY+3*f+.94,w+.14,.075,.09,'#92938a');
+                for(const k of [-.4,0,.4])slab(u+k*w,.87,baseY+3*f+.55,.034,.75,.055,'#777c78');
+              }
+            }
+          }
           if (sobornaya && !profile.shop && materialKey!=='wood') {
             for(let f=0;f<floors;f++) if(f || col!==2){
               slab(u,.08,baseY+3*f+.91,bay*.58,.085,.2,'#ddd6c9');

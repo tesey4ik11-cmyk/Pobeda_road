@@ -1,7 +1,7 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-22';
-import { Fleet, MODELS } from './vehicles.js?v=2026-12-25-22';
-import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-25-22';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-23';
+import { Fleet, MODELS } from './vehicles.js?v=2026-12-25-23';
+import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-25-23';
 
 // Round the lane centreline, keeping its length in metres for continuous motion.
 function makeLane(raw,width,reverse=false) {
@@ -70,7 +70,7 @@ function junction(from,to) {
   return {cut,points,lengths,length:lengths[lengths.length-1],next:to,nextD:cut,bridge:true};
 }
 
-export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null) {
+export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null,signalStop=null) {
   const lanes=[];
   for(const road of roads||[]) {
     const width=Math.max(4,Number(road.w)||6.5);
@@ -153,7 +153,9 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null) {
     const oldRoute={lane:s.lane,d:s.d,plan:s.plan};
     const endSpeed=s.plan||s.lane.bridge?Infinity:Math.sqrt(2*5.2*Math.max(0,s.lane.length-s.d-1));
     const curveSpeed=s.lane.bridge?5.5:s.plan&&s.lane.length-s.d<18?8:Infinity;
-    const target=Math.min(followingSpeed(b,others,s.desired),endSpeed,curveSpeed);
+    const stop=signalStop?signalStop(b.x,b.z,f.x,f.z):Infinity;
+    const signalSpeed=Math.sqrt(2*5.2*Math.max(0,stop));
+    const target=Math.min(followingSpeed(b,others,s.desired),endSpeed,curveSpeed,signalSpeed);
     s.speed=v<target?Math.min(target,v+2.7*h):Math.max(target,v-7.5*h);
     let remaining=s.speed*h;
     for(let transitions=0;transitions<3;transitions++) {
