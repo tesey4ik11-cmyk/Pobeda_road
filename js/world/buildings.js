@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-20';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-20';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-20';
+import { elevation } from './elevation.js?v=2026-12-25-21';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-21';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-21';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-20';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-21';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1222,6 +1222,59 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
           const matrix = new THREE.Matrix4().makeRotationY(-Math.atan2(dz,dx));
           matrix.scale(new THREE.Vector3(width,height,thickness)).setPosition(x,y,z);
           relief.push({matrix,color});
+        }
+        // Street fronts on panorama frames 617 and 686. Reuse the relief instance batch.
+        const zodiac=overrideKey==='моторостроителей|53б' && index===0;
+        const furniture=overrideKey==='моторостроителей|57а' && index===2;
+        if ((zodiac||furniture) && floors===2 && edge.length>28) {
+          const front=(x,y,w,h,color,out=.31,d=.055)=>
+            slab(edge.length/2+x,out,baseY+y,w,h,d,color);
+          const stone=zodiac?'#c9b9a7':'#dacfb8',metal='#d2d7d2',dark='#333d46';
+          front(0,3,edge.length,6,stone,.15,.23);
+          front(0,.24,edge.length,.48,'#897d71');
+          front(0,6,edge.length+.15,.14,dark,.31,.36);
+          const panels=Math.round(edge.length/1.2);
+          for(let k=1;k<panels;k++)
+            front(edge.length*(k/panels-.5),3,.025,5.94,'#a89f90',.273,.012);
+          function glazing(x,y,w,h,n){
+            front(x,y,w+.18,h+.16,dark,.36,.1);
+            for(let k=0;k<n;k++){
+              const u=x+w*((k+.5)/n-.5);
+              front(u,y,w/n-.047,h,k%3===0?'#456680':'#36566e',.43);
+              front(u,y+h*.32,w/n-.047,h*.36,k%2?'#7092a9':'#64879e',.465,.025);
+            }
+            for(let k=0;k<=n;k++) front(x+w*(k/n-.5),y,.055,h+.08,metal,.49);
+            for(const dy of [-.5,.14,.5])front(x,y+dy*h,w+.09,.055,metal,.49);
+            front(x,y-h/2-.06,w+.25,.085,'#a7a9a4',.47,.24);
+          }
+          if(zodiac){
+            for(const side of [-1,1]){
+              glazing(side*10.5,4.39,6.4,1.58,5);
+              glazing(side*10.5,1.68,6.4,1.94,5);
+              for(const x of [1.4,4.25])glazing(side*x,4.55,.91,.53,2);
+              front(side*2.7,6.22,.075,.56,dark,.38);
+            }
+            glazing(0,1.69,10,2.04,8);
+            front(0,2.78,10.6,.135,dark,.72,1.04);
+            for(let k=0;k<4;k++){
+              const h=.14*(4-k);
+              front(0,h/2,edge.length-.5,h,'#ab9e8d',.72+.33*k,.34);
+              front(0,h,edge.length-.49,.025,'#d7cdbc',.72+.33*k,.35);
+            }
+          } else {
+            front(0,3.04,edge.length,.92,'#de491d',.38,.22);
+            front(0,2.55,edge.length,.085,dark,.42,.3);
+            glazing(0,4.35,edge.length-1.6,1.45,32);
+            for(const x of [-10.4,0,10.4])glazing(x,1.48,8.85,1.88,8);
+            for(const x of [-5.2,5.2])front(x,1.3,1.12,2.58,'#b53521');
+          }
+          const floor=zodiac?.56:.05;
+          for(const side of [-1,1]){
+            front(side*.604,floor+1.05,1.2,2.1,metal,.545);
+            front(side*.604,floor+1.08,1.08,1.9,'#274457',.578,.028);
+            front(side*.12,floor+1,.04,.45,'#e6dfcd',.625,.05);
+          }
+          continue;
         }
         const bay = edge.length/(repeats*bays);
         if (sobornaya && profile.classic) {

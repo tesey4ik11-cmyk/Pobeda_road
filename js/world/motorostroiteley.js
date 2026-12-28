@@ -3,17 +3,23 @@
  *  вывески реальных магазинов и таблички. Все параметры — data/motorostroiteley.json. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-20';
-import { buildMotoStreet } from './moto-street.js?v=2026-12-25-20';
-import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-20';
-import { makeSignTexture } from './moto-textures.js?v=2026-12-25-20';
-import { streetCrossings } from './street-intersections.js?v=2026-12-25-20';
+import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-21';
+import { buildMotoStreet } from './moto-street.js?v=2026-12-25-21';
+import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-21';
+import { makePlazaTexture, makeSignTexture } from './moto-textures.js?v=2026-12-25-21';
+import { streetCrossings } from './street-intersections.js?v=2026-12-25-21';
 
 const STREET_RE = /моторостроител/i;
 /** Размер одного слота атласа вывесок. */
 const SIGN_W = 512;
 const SIGN_H = 128;
 const ATLAS_COLS = 4;
+// Distances from the centre of each street frontage, in metres (617, 686).
+const SHOP_FRONTS={
+  '53б':{'ЗОДИАК':[0,6.6,6.12,.87],DNS:[10.5,6.6,5.25,.78],
+    'ЛУМУ':[0,9.8,2.77,.82],'МЫ ЗДЕСЬ! КАНЦЕЛЯРИЯ':[10.5,6.6,2.77,.72]},
+  '57а':{'РУСЬМЕБЕЛЬ':[10.4,7.6,5.28,.75],'ДИКСИ':[0,6,2.63,.88],SOLO:[-10.4,4.2,2.64,.8]}
+};
 
 function normalize(value) {
   return String(value || '')
@@ -129,15 +135,14 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
         // Keep the entire sign below the first balcony slab.
         placement.height = .58;
         placement.y = placement.groundY + 2.36;
-        if (placement.entry.addr==='53б' && placement.entry.name==='ЗОДИАК') {
-          placement.y=placement.groundY+floors*3+.48;
-          placement.along=0;
-          placement.height=.9;
-        }
-        if (placement.entry.addr==='53б' && placement.entry.name==='DNS') {
-          placement.width=Math.min(6,maxWidth);
-          placement.height=.86;
-          placement.y=placement.groundY+5.25;
+        const layout=SHOP_FRONTS[placement.entry.addr]?.[placement.entry.name];
+        if(layout){
+          const [offset,width,y,height]=layout;
+          placement.along=offset;
+          placement.width=width;
+          placement.height=height;
+          placement.y=placement.groundY+y;
+          placement.depth=.64;
         }
         if (['56','58'].includes(placement.entry.addr)) {
           const bays = Math.max(1, Math.round(list[0].facing.edge.length/18))*6;
@@ -147,6 +152,38 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
         }
       }
     });
+  }
+
+  const mall=byBuilding.get('53б')?.[0];
+  if(mall){
+    const edge=mall.facing.edge, half=edge.length/2-.25;
+    const point=(u,v)=>{const q=facadePoint(edge,u,v);return [q.x,q.z]};
+    for(let i=0;i<4;i++){
+      const depth=.89+i*.33;
+      terrain.walkIndex.add([point(-half,0),point(half,0),point(half,depth),point(-half,depth)],0,mall.groundY+.14*(4-i)+.0125);
+    }
+    const vertices=[],uv=[],faces=[],cols=30,rows=17;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const u=(2*i/cols-1)*half,v=1.86+j;
+      const [x,z]=point(u,v);
+      const ground=terrain.meshHeightAt(x,z);
+      const y=j===0?Math.max(mall.groundY+.024,ground+.036):ground+.036;
+      vertices.push(x,y,z);
+      uv.push(u/4,v/4);
+      if(i&&j){
+        const k=vertices.length/3-1;
+        faces.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
+      }
+    }
+    terrain.walkIndex.add([point(-half,1.86),point(half,1.86),point(half,1.86+rows),point(-half,1.86+rows)],.036);
+    const floor=new THREE.BufferGeometry();
+    floor.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    floor.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    floor.setIndex(faces);floor.computeVertexNormals();
+    const tiles=makePlazaTexture();
+    tiles.wrapS=tiles.wrapT=THREE.RepeatWrapping;
+    const square=new THREE.Mesh(floor,new THREE.MeshStandardMaterial({map:tiles,color:0xd9d3ca,roughness:.94}));
+    square.name='zodiac-square';square.receiveShadow=true;group.add(square);
   }
 
   // атлас
@@ -184,7 +221,7 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
     const height = placement.height;
     const y = placement.y;
     const entrance = ['56','58'].includes(placement.entry.addr);
-    const point = facadePoint(facing.edge, placement.along, entrance ? 1.57 : placement.entry.addr === '63а' ? .74 : .32);
+    const point = facadePoint(facing.edge, placement.along, placement.depth || (entrance ? 1.57 : placement.entry.addr === '63а' ? .74 : .32));
     const width = placement.width;
     const half = width / 2;
     const ux = (facing.edge.b[0] - facing.edge.a[0]) / facing.edge.length;
