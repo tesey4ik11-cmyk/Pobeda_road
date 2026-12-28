@@ -35,7 +35,7 @@
     "text": "С ДНЁМ ВЕЛИКОЙ ПОБЕДЫ!",
     "clearance": "3,0"
   },
-  "crossings": [],
+  "crossings": [956],
   "props": {
     "bollardStep": 3.2,
     "benchStep": 14,
@@ -107,13 +107,6 @@
       "kind": "panel5",
       "wall": "#e0d6b6",
       "roof": "#555550"
-    },
-    "54": {
-      "kind": "shop2",
-      "wall": "#b07850",
-      "roof": "#5a5a52",
-      "shopBand": true,
-      "material": "brick"
     },
     "55": {
       "kind": "panel5",
@@ -213,7 +206,7 @@
     },
     "53б": {
       "kind": "shop2",
-      "wall": "#c8834a",
+      "wall": "#d1c5b6",
       "roof": "#5a5a52",
       "shopBand": true
     },
@@ -358,9 +351,9 @@
     },
     {
       "addr": "53б",
-      "name": "ДНС",
-      "bg": "#f2c200",
-      "fg": "#003a70"
+      "name": "DNS",
+      "bg": "#de3916",
+      "fg": "#ffffff"
     },
     {
       "addr": "53б",

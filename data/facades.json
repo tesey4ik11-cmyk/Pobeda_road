@@ -253,12 +253,14 @@
       "shop": false
     },
     "моторостроителей|53б": {
-      "wall": "#c8834a",
+      "frame": 617, "flat": true, "shop": true, "ribbonWindows": true,
+      "trim": "#435462", "wall": "#d1c5b6",
       "roof": "#5a5a52",
-      "material": "brick"
+      "material": "panel"
     },
     "моторостроителей|54": {
-      "wall": "#b07850",
+      "frame": 617, "school": true, "ribbonWindows": true, "shop": false, "flat": true,
+      "wall": "#c3b699", "plinth": "#86837b",
       "roof": "#5a5a52",
       "material": "brick"
     },
@@ -1330,6 +1332,7 @@
       "shop": false
     },
     "петра шитова|63": {
+      "ribbonWindows": true, "plinth": "#938b7c",
       "frame": 644,
       "source": "pano-644",
       "wall": "#c2b795",

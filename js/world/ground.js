@@ -1,11 +1,11 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-25-14';
-import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-14';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-14';
-import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from './road-surfaces.js?v=2026-12-25-14';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-15';
+import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-15';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-15';
+import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from './road-surfaces.js?v=2026-12-25-15';
 /** Земля: рельеф по heightmap, Волга, дороги, деревья. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-14';
+import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-15';
 
 /** Текстура травы, сгенерированная на canvas. */
 function createGrassTexture() {

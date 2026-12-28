@@ -3,11 +3,11 @@
  *  вывески реальных магазинов и таблички. Все параметры — data/motorostroiteley.json. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-14';
-import { buildMotoStreet } from './moto-street.js?v=2026-12-25-14';
-import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-14';
-import { makeSignTexture } from './moto-textures.js?v=2026-12-25-14';
-import { streetCrossings } from './street-intersections.js?v=2026-12-25-14';
+import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-15';
+import { buildMotoStreet } from './moto-street.js?v=2026-12-25-15';
+import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-15';
+import { makeSignTexture } from './moto-textures.js?v=2026-12-25-15';
+import { streetCrossings } from './street-intersections.js?v=2026-12-25-15';
 
 const STREET_RE = /моторостроител/i;
 /** Размер одного слота атласа вывесок. */
@@ -129,6 +129,11 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
         // Keep the entire sign below the first balcony slab.
         placement.height = .58;
         placement.y = placement.groundY + 2.36;
+        if (placement.entry.addr==='53б' && placement.entry.name==='DNS') {
+          placement.width=Math.min(6,maxWidth);
+          placement.height=.86;
+          placement.y=placement.groundY+5.25;
+        }
         if (['56','58'].includes(placement.entry.addr)) {
           const bays = Math.max(1, Math.round(list[0].facing.edge.length/18))*6;
           placement.along = -.5*list[0].facing.edge.length/bays;

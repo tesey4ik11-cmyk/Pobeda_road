@@ -1,7 +1,7 @@
 /** Детали городской среды: заборы школ и садов, детские площадки, кусты и клумбы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-25-14';
+import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-25-15';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);
@@ -196,10 +196,13 @@ function parkDetails(greenery, terrain, random) {
 }
 
 // Local axes follow the long wall of Шитова, 63. Keep the approach to the plaque open.
-function schoolFourFence(terrain) {
+function schoolFence(terrain, six) {
   const parts=[];
-  const point=(u,v)=>[-400.6+.819*u+.574*v,-415+.574*u-.819*v];
-  const edges=[[[-37,40],[-4,40]],[[4,40],[37,40]],[[37,40],[37,-33]],[[37,-33],[-37,-33]],[[-37,-33],[-37,40]]];
+  const point=six ? (u,v)=>[-815.7+.594*u+.804*v,126.5-.804*u+.594*v]
+    : (u,v)=>[-400.6+.819*u+.574*v,-415+.574*u-.819*v];
+  const edges=six ? [[[-45,11],[-4,11]],[[4,11],[37,11]],[[37,11],[37,-55]],
+    [[37,-55],[-45,-55]],[[-45,-55],[-45,11]]] :
+    [[[-37,40],[-4,40]],[[4,40],[37,40]],[[37,40],[37,-33]],[[37,-33],[-37,-33]],[[-37,-33],[-37,40]]];
   for(const [a,b] of edges) {
     const [x,z]=point(...a),[ex,ez]=point(...b);
     const count=Math.ceil(Math.hypot(ex-x,ez-z)/2.55);
@@ -207,8 +210,8 @@ function schoolFourFence(terrain) {
     const yaw=Math.atan2(dx,dz);
     for(let i=0;i<count;i++) {
       const px=x+i*dx,pz=z+i*dz;
-      const y=terrain.sampleHeight(px,pz),end=terrain.sampleHeight(px+dx,pz+dz);
-      if(terrain.roadExactAt?.(px+dx/2,pz+dz/2)) continue;
+      const y=terrain.meshHeightAt(px,pz),end=terrain.meshHeightAt(px+dx,pz+dz);
+      if(terrain.roadIndex?.hit(px+dx/2,pz+dz/2,{margin:1.3})) continue;
       for(let j=0;j<=10;j++) {
         const t=j/10,post=j===0||j===10;
         const w=post?.078:.025;
@@ -237,10 +240,11 @@ export function buildCommunity({ amenities = [], buildings = [], terrain, greene
 
   for (const amenity of amenities) {
     if (amenity.type !== 'school' && amenity.type !== 'kindergarten') continue;
-    if (amenity.type==='school' && /№\s*4$/.test(amenity.name)) {
-      fenceParts.push(...schoolFourFence(terrain));
+    if (amenity.type==='school' && /№\s*[46]$/.test(amenity.name)) {
+      const six=amenity.name.endsWith('6');
+      fenceParts.push(...schoolFence(terrain,six));
       const entry=new THREE.Group();
-      entry.name='Школа № 4';
+      entry.name=six?'Школа № 6':'Школа № 4';
       function panel(w,h,d,x,y,z,color) {
         const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));
         part.position.set(x,y,z);
@@ -255,8 +259,34 @@ export function buildCommunity({ amenities = [], buildings = [], terrain, greene
         panel(.81,1.51,.1,s*.54,1.78,.39,0x748697);
         panel(.084,.41,.09,s*.14,1.34,.49,0xc0c3bf);
       }
-      entry.position.set(-385.1,terrain.sampleHeight(-385.1,-437.6),-437.6);
-      entry.rotation.y=Math.atan2(.574,-.819);
+      const [x,z,nx,nz]=six?[-815.7,126.5,.804,.594]:[-385.1,-437.6,.574,-.819];
+      entry.position.set(x,terrain.meshHeightAt(x,z),z);
+      entry.rotation.y=Math.atan2(nx,nz);
+      const panelCanvas=document.createElement('canvas');
+      panelCanvas.width=768;panelCanvas.height=96;
+      const ctx=panelCanvas.getContext('2d');
+      ctx.fillStyle='#194276';ctx.fillRect(0,0,768,96);
+      ctx.textAlign='center';ctx.font='bold 62px Arial';ctx.fillStyle='#fff';
+      ctx.fillText(entry.name.toUpperCase(),384,70);
+      const map=new THREE.CanvasTexture(panelCanvas);
+      map.colorSpace=THREE.SRGBColorSpace;
+      const nameplate=new THREE.Mesh(new THREE.PlaneGeometry(4.95,.62),new THREE.MeshStandardMaterial({map}));
+      nameplate.position.set(0,3.32,1.75);
+      entry.add(nameplate);
+      for(const s of [-1,1]){
+        panel(.1,3.18,.1,2.21*s,1.64,1.48,0x41494e);
+        panel(.98,2.15,.09,1.65*s,1.6,.31,0x536d78);
+        for(const h of [.65,2.12]) panel(4.35,.055,.07,0,h,.42,0xbeb9ac);
+      }
+      if(six) {
+        for(let i=0;i<15;i++){
+          const d=i+.5, y=terrain.meshHeightAt(x+nx*d,z+nz*d);
+          panel(3.7,.12,1,0,y-entry.position.y+.04,d,0xaaa79c);
+          const corners=[[-1.85,i],[1.85,i],[1.85,i+1],[-1.85,i+1]]
+            .map(([u,v])=>[x+nz*u+nx*v,z-nx*u+nz*v]);
+          terrain.walkIndex.add(corners,0,y+.1);
+        }
+      }
       group.add(entry);
       continue;
     }
