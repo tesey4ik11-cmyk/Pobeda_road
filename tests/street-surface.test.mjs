@@ -4,7 +4,7 @@ import { makeStreetChain } from '../js/world/street-arc.js';
 import { streetCrossings, subtractCrossings } from '../js/world/street-intersections.js';
 import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from '../js/world/road-surfaces.js';
 import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from '../js/world/facade-layout.js';
-import { roadsWithPromenade } from '../js/world/promenade-roads.js';
+import { roadsWithPromenade, streetSectionBounds, withinStreetBounds } from '../js/world/promenade-roads.js';
 import { schools, fenceRuns } from '../js/world/school-boundaries.js';
 import { segmentDistanceSquared } from '../js/world/road-surfaces.js';
 
@@ -39,6 +39,20 @@ const clipped = roadsWithPromenade([motor,avenue],chain,[{kind:'promenade',from:
 assert.equal(clipped.at(-1), avenue);
 assert.equal(clipped.length, 3);
 assert.ok(clipped[0].p.at(-1)[0] <= 11 && clipped[1].p[0][0] >= 29);
+// Unnamed access and foot paths must not cross the modeled pedestrian strip.
+const service={k:'service',w:5,p:[[15,-12],[15,12]]};
+const footpath={k:'footway',w:2,p:[[5,9],[35,9]]};
+const pedestrian=roadsWithPromenade([service,footpath,avenue],chain,[{kind:'promenade',from:10,to:30,halfWidth:7,lawn:4}]);
+const footAndAccess=new RoadSurfaceIndex(pedestrian,r=>r.w||6);
+assert.equal(footAndAccess.hit(15,0),null);
+assert.equal(footAndAccess.hit(25,9),null);
+assert.ok(footAndAccess.hit(15,11.8));
+assert.ok(footAndAccess.hit(20,0,{matches:r=>r===avenue}));
+assert.ok(withinStreetBounds(20,3,streetSectionBounds(chain,10,30,4)));
+const longAccess={k:'service',w:4,p:[[20,-200],[20,200]]};
+const longClipped=new RoadSurfaceIndex(roadsWithPromenade([longAccess],chain,[{kind:'promenade',from:10,to:30,halfWidth:7,lawn:4}]),r=>r.w);
+assert.equal(longClipped.hit(20,0),null);
+assert.ok(longClipped.hit(20,30));
 
 const road = { k:'residential', w:6, p:[[0,0],[20,0]] };
 const foot = { k:'footway', w:2, p:[[0,10],[20,10]] };

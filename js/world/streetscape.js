@@ -1,8 +1,8 @@
-import { canopy } from './foliage.js?v=2026-12-25-21';
+import { canopy } from './foliage.js?v=2026-12-25-22';
 /** Уличная детализация: заборы частных домов, пешеходные переходы, таблички улиц. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32, polygonBounds } from '../core/utils.js?v=2026-12-25-21';
+import { mulberry32, polygonBounds } from '../core/utils.js?v=2026-12-25-22';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);
@@ -264,6 +264,8 @@ function streetTrees(sidewalkPoints, terrain, random) {
     if (!point || !Number.isFinite(point.x)) continue;
     const x = point.x + (point.nx || 0) * 2.0;
     const z = point.z + (point.nz || 0) * 2.0;
+    if(terrain.inMotoLandscape?.(x,z) || terrain.roadIndex?.hit(x,z,{margin:.6}) ||
+      terrain.walkIndex?.offsetAt(x,z,terrain.meshHeightAt(x,z))>0)continue;
     const y = terrain.sampleHeight(x, z);
     const scale = 0.85 + random() * 0.5;
     const trunk = new THREE.CylinderGeometry(0.12, 0.18, 2.4 * scale, 6);

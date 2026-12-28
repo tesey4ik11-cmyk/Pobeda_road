@@ -267,10 +267,8 @@
       "material": "brick"
     },
     "моторостроителей|54а": {
-      "frame": 616, "shop": true, "trim": "#49735d",
-      "wall": "#d9dcd4",
-      "roof": "#3f6b4a",
-      "material": "plaster"
+      "frame":616, "shop":false, "noDoor":true, "wall":"#e4e6de",
+      "roof":"#386b50", "material":"plaster", "trim":"#46765f", "plinth":"#91ab93"
     },
     "моторостроителей|56": {
       "patches":[[2,2,2]], "loggia":true, "rails":["#b3a38e","#eee8d6","#c4c6c4"], "doorColor":"#469e94",
@@ -283,10 +281,8 @@
       "trim": "#e1ddd2"
     },
     "моторостроителей|56а": {
-      "frame": 616, "flat": true, "shop": true, "trim": "#c32b23",
-      "wall": "#e8e6df",
-      "roof": "#6a6a62",
-      "material": "plaster"
+      "frame":616, "flat":true, "shop":true, "noDoor":true, "wall":"#d4d7d4",
+      "roof":"#777a78", "trim":"#cc1527", "material":"panel", "plinth":"#50565a"
     },
     "моторостроителей|57": {
       "wall": "#d6c69a",

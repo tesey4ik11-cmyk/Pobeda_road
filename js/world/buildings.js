@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-21';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-21';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-21';
+import { elevation } from './elevation.js?v=2026-12-25-22';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-22';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-22';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-21';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-22';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1222,6 +1222,75 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
           const matrix = new THREE.Matrix4().makeRotationY(-Math.atan2(dz,dx));
           matrix.scale(new THREE.Vector3(width,height,thickness)).setPosition(x,y,z);
           relief.push({matrix,color});
+        }
+        // Pavilion siding, window grilles and shop cladding visible on Yandex panoramas.
+        if(overrideKey==='моторостроителей|54а' && floors===1 && edge.length>3){
+          const c=edge.length/2, L=edge.length;
+          slab(c,.035,baseY+1.5,L,3,.08,'#e1e4dc');
+          for(let y=.38;y<2.95;y+=.19)slab(c,.045,baseY+y,L,.024,.065,'#b7c8b9');
+          slab(c,.08,baseY+.2,L,.4,.15,'#94b49c');
+          slab(c,.12,baseY+2.92,L+.1,.18,.24,'#dbe1d6');
+          if(index===2){
+            for(const sign of [-1,1]){
+              const u=c+sign*L*.29, w=Math.min(1.65,L*.24);
+              slab(u,.13,baseY+1.43,w+.22,1.94,.18,'#d2d6cf');
+              slab(u,.24,baseY+1.43,w,1.7,.08,'#325268');
+              for(let j=0;j<5;j++)slab(u+(j-2)*w/5,.31,baseY+1.43,.026,1.75,.035,'#5d6360');
+            }
+            slab(c,.13,baseY+1.17,1.25,2.34,.19,'#e1e4dc');
+            slab(c,.24,baseY+1.22,1.03,2.17,.09,'#385a66');
+            slab(c,.31,baseY+1.22,.07,2.17,.07,'#e0e0d6');
+            slab(c,.39,baseY+.07,1.6,.14,.8,'#aba79a');
+            for(let i=0;i<8;i++)slab(c,.09,baseY+3.03+i*.105,2.35-i*.27,.11,.21,'#e1e4dc');
+            slab(c,.23,baseY+3.43,.13,.55,.09,'#b23354');
+            slab(c,.24,baseY+3.43,.5,.13,.09,'#b23354');
+          }
+          continue;
+        }
+        if(overrideKey==='моторостроителей|63' && floors===1 && [0,3].includes(index) && edge.length>8){
+          const c=edge.length/2,L=edge.length;
+          slab(c,.08,baseY+1.5,L,3,.16,'#d4d0c7');
+          slab(c,.10,baseY+.2,L,.4,.18,'#8e8781');
+          for(let u=1.5;u<L-1;u+=3){
+            slab(u,.17,baseY+1.4,2.77,2.12,.13,'#525e63');
+            slab(u,.26,baseY+1.4,2.59,1.94,.07,'#3b6073');
+            for(const dx of [-.86,0,.86])slab(u+dx,.31,baseY+1.4,.045,2,.065,'#d8dcda');
+            slab(u,.32,baseY+2.03,2.64,.045,.065,'#d8dcda');
+          }
+          for(const u of [L*.19,L*.5,L*.81]){
+            slab(u,.34,baseY+1.17,1.48,2.34,.12,'#bac2c1');
+            slab(u,.42,baseY+1.17,1.31,2.18,.08,'#304d60');
+            slab(u,.47,baseY+1.17,.052,2.18,.05,'#c7cecb');
+            slab(u+.25,.50,baseY+1.1,.035,.43,.075,'#bac2c1');
+            slab(u,.46,baseY+.06,1.7,.12,.6,'#a9a69d');
+          }
+          for(let k=0;k<8;k++){
+            const t=k/7, y=3.23-.63*t*t;
+            slab(c,.18+1.3*t,baseY+y,L,.105,.23,k===7?'#b41332':'#d51e43');
+          }
+          slab(c,.16,baseY+3.43,L,.31,.23,'#d51e43');
+          continue;
+        }
+        if(overrideKey==='моторостроителей|56а' && floors===1 && edge.length>3){
+          const c=edge.length/2,L=edge.length;
+          slab(c,.035,baseY+1.5,L,3,.08,'#d4d7d4');
+          slab(c,.07,baseY+2.62,L,.78,.18,'#ce162b');
+          slab(c,.08,baseY+3.03,L,.1,.2,'#981d28');
+          slab(c,.08,baseY+.19,L,.38,.16,'#53585b');
+          for(let u=1.2;u<L;u+=2.35)slab(u,.06,baseY+1.1,.035,1.83,.1,'#929b9d');
+          if(index===0){
+            for(let u=1.15;u<L-1;u+=2.3){
+              if(Math.abs(u-c)<3.1)continue;
+              slab(u,.13,baseY+1.23,2.18,2.13,.14,'#757d80');
+              slab(u,.22,baseY+1.23,2.02,1.97,.08,'#38596b');
+              slab(u,.28,baseY+1.23,.045,2.02,.08,'#d5d9d4');
+            }
+            slab(c,.14,baseY+1.22,3.8,2.32,.19,'#666d70');
+            slab(c,.25,baseY+1.22,3.55,2.12,.1,'#315269');
+            for(const u of [c-1.76,c-.58,c+.58,c+1.76])slab(u,.32,baseY+1.22,.06,2.16,.08,'#d5d9d4');
+            slab(c,.7,baseY+2.43,4.5,.15,1.45,'#9b9e9b');
+          }
+          continue;
         }
         // Street fronts on panorama frames 617 and 686. Reuse the relief instance batch.
         const zodiac=overrideKey==='моторостроителей|53б' && index===0;

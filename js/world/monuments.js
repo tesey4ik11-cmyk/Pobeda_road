@@ -1,8 +1,8 @@
-import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-21';
+import { resurrectionCathedral } from './resurrection.js?v=2026-12-25-22';
 /** Процедурные памятники, мемориальные доски, соборы и цветы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-21';
+import { MONUMENT_PALETTE as P } from '../core/config.js?v=2026-12-25-22';
 
 const grain = new Uint8Array(256*256*4);
 let seed = 193;

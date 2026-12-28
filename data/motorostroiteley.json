@@ -267,6 +267,27 @@
   },
   "shops": [
     {
+      "addr": "54а",
+      "name": "АПТЕКА",
+      "bg": "#e4e6de",
+      "fg": "#276083",
+      "locationSource": "https://yandex.ru/maps/21154/tutaev/house/ulitsa_motorostroiteley_54a/Z0AYcwZlSU0DQFttfXR3d39qZg==/panorama/"
+    },
+    {
+      "addr": "54а",
+      "name": "АПРЕЛЬ",
+      "bg": "#e4e6de",
+      "fg": "#32678b",
+      "locationSource": "https://yandex.ru/maps/21154/tutaev/house/ulitsa_motorostroiteley_54a/Z0AYcwZlSU0DQFttfXR3d39qZg==/panorama/"
+    },
+    {
+      "addr": "63",
+      "name": "ПЯТЁРОЧКА",
+      "bg": "#e4002b",
+      "fg": "#ffffff",
+      "locationSource": "https://yandex.ru/maps/21154/tutaev/"
+    },
+    {
       "addr": "58",
       "name": "МЕГАФОН",
       "bg": "#00a859",
@@ -295,18 +316,6 @@
       "name": "ЮГ",
       "bg": "#1f4a7a",
       "fg": "#ffffff"
-    },
-    {
-      "addr": "63а",
-      "name": "ПЯТЁРОЧКА",
-      "bg": "#e4002b",
-      "fg": "#ffffff"
-    },
-    {
-      "addr": "63а",
-      "name": "МАГИЯ ЦВЕТОВ",
-      "bg": "#2f5a3a",
-      "fg": "#f5efe0"
     },
     {
       "addr": "63б",
@@ -399,6 +408,19 @@
     }
   ],
   "kiosks": [
+    {
+      "s": 869,
+      "side": -1,
+      "offset": 11.2,
+      "name": "COFFEE LIKE",
+      "bg": "#292b2a",
+      "fg": "#ffffff",
+      "wall": "#343735",
+      "width": 2.7,
+      "depth": 1.8,
+      "kind": "kiosk",
+      "paved": true
+    },
     {
       "s": 388,
       "side": -1,

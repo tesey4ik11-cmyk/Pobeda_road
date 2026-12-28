@@ -1,11 +1,11 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-25-21';
-import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-21';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-21';
-import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from './road-surfaces.js?v=2026-12-25-21';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-22';
+import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-25-22';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-22';
+import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from './road-surfaces.js?v=2026-12-25-22';
 /** Земля: рельеф по heightmap, Волга, дороги, деревья. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-21';
+import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-25-22';
 
 /** Текстура травы, сгенерированная на canvas. */
 function createGrassTexture() {
@@ -1096,7 +1096,9 @@ export function buildTrees(trees, terrain, isBlocked = () => false, isOnRoad = (
   group.name = 'trees';
   if (!Array.isArray(trees) || trees.length === 0) return group;
   // деревья не растут на асфальте и внутри зданий
-  trees = trees.filter(([x, z]) => !isOnRoad(x, z) && !isBlocked(x, z));
+  trees = trees.filter(([x,z])=>!isOnRoad(x,z)&&!isBlocked(x,z)&&
+    !terrain.inMotoLandscape?.(x,z)&&!terrain.roadIndex?.hit(x,z,{margin:.5})&&
+    !(terrain.walkIndex?.offsetAt(x,z,terrain.meshHeightAt(x,z))>0));
   const trunkGeometry = new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6);
   trunkGeometry.translate(0, 1.1, 0);
   const crownGeometry = canopy(1.3, 1);

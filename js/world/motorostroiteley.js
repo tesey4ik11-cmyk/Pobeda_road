@@ -3,11 +3,11 @@
  *  вывески реальных магазинов и таблички. Все параметры — data/motorostroiteley.json. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-21';
-import { buildMotoStreet } from './moto-street.js?v=2026-12-25-21';
-import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-21';
-import { makePlazaTexture, makeSignTexture } from './moto-textures.js?v=2026-12-25-21';
-import { streetCrossings } from './street-intersections.js?v=2026-12-25-21';
+import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-22';
+import { buildMotoStreet } from './moto-street.js?v=2026-12-25-22';
+import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-22';
+import { makePlazaTexture, makeSignTexture } from './moto-textures.js?v=2026-12-25-22';
+import { streetCrossings } from './street-intersections.js?v=2026-12-25-22';
 
 const STREET_RE = /моторостроител/i;
 /** Размер одного слота атласа вывесок. */
@@ -16,6 +16,10 @@ const SIGN_H = 128;
 const ATLAS_COLS = 4;
 // Distances from the centre of each street frontage, in metres (617, 686).
 const SHOP_FRONTS={
+  '54а':{'АПТЕКА':[0,2.45,2.39,.46],'АПРЕЛЬ':[-2.65,2.1,2.39,.46]},
+  '56а':{'МАГНИТ':[0,4.2,2.43,.49]},
+  '63':{'УЛЫБКА РАДУГИ':[-9.5,6.3,2.36,.52],'ЮГ':[9.5,4.1,2.36,.52],
+    'ПЯТЁРОЧКА':[0,5.8,2.36,.52]},
   '53б':{'ЗОДИАК':[0,6.6,6.12,.87],DNS:[10.5,6.6,5.25,.78],
     'ЛУМУ':[0,9.8,2.77,.82],'МЫ ЗДЕСЬ! КАНЦЕЛЯРИЯ':[10.5,6.6,2.77,.72]},
   '57а':{'РУСЬМЕБЕЛЬ':[10.4,7.6,5.28,.75],'ДИКСИ':[0,6,2.63,.88],SOLO:[-10.4,4.2,2.64,.8]}
@@ -45,7 +49,9 @@ function findBuildings(buildings, addresses) {
       }
       const candidate = { building, area: Math.abs(area / 2) };
       const current = result.get(key);
-      if (!current || candidate.area > current.area) result.set(key, candidate);
+    if (!current || (key==='63' && (Number(building.f)||2)<(Number(current.building.f)||2)) ||
+      (!(key==='63' && (Number(building.f)||2)>(Number(current.building.f)||2)) && candidate.area > current.area))
+      result.set(key, candidate);
     }
   }
   return result;
@@ -53,7 +59,7 @@ function findBuildings(buildings, addresses) {
 
 /** Ребро дома, на котором логично повесить вывеску: длинная наружная стена,
  *  обращённая к улице (для сложных пятен это витринный фасад, а не торец). */
-function bestSignEdge(building, chain, maxDistance = 70) {
+function bestSignEdge(building, chain, maxDistance = 70, preferredIndex = null) {
   const polygon = building.p;
   const center = [0, 0];
   for (const point of polygon) { center[0] += point[0]; center[1] += point[1]; }
@@ -61,6 +67,7 @@ function bestSignEdge(building, chain, maxDistance = 70) {
   center[1] /= polygon.length;
   let best = null;
   for (let i = 0; i < polygon.length; i += 1) {
+    if(preferredIndex!==null && i!==preferredIndex)continue;
     const a = polygon[i];
     const b = polygon[(i + 1) % polygon.length];
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -100,7 +107,8 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
     const key = normalize(entry.addr);
     const record = found.get(key);
     if (!record) continue;
-    const facing = bestSignEdge(record.building, chain, Number(entry.maxDistance) || 70);
+    const preferred={'54а':2,'56а':0,'63':0}[key]??null;
+    const facing = bestSignEdge(record.building, chain, Number(entry.maxDistance) || 70,preferred);
     if (!facing) continue;
     const padY = padByBuilding.get(record.building);
     const groundY = Number.isFinite(padY) ? padY : terrain.sampleHeight(facing.edge.mx, facing.edge.mz);
@@ -135,21 +143,20 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
         // Keep the entire sign below the first balcony slab.
         placement.height = .58;
         placement.y = placement.groundY + 2.36;
-        const layout=SHOP_FRONTS[placement.entry.addr]?.[placement.entry.name];
-        if(layout){
-          const [offset,width,y,height]=layout;
-          placement.along=offset;
-          placement.width=width;
-          placement.height=height;
-          placement.y=placement.groundY+y;
-          placement.depth=.64;
-        }
         if (['56','58'].includes(placement.entry.addr)) {
           const bays = Math.max(1, Math.round(list[0].facing.edge.length/18))*6;
           placement.along = -.5*list[0].facing.edge.length/bays;
           placement.width = 2.35;
           placement.y = placement.groundY + 2.48;
         }
+      }
+      const layout=SHOP_FRONTS[placement.entry.addr]?.[placement.entry.name];
+      if(layout){
+        const [offset,width,y,height]=layout;
+        placement.along=offset;placement.width=width;placement.height=height;
+        placement.y=placement.groundY+y;
+        placement.depth=['54а','56а'].includes(placement.entry.addr) ? .36 : .64;
+        if(placement.entry.addr==='63')placement.depth=1.6;
       }
     });
   }

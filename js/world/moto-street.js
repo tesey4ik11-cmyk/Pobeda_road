@@ -1,12 +1,12 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-21';
-import { canopy } from './foliage.js?v=2026-12-25-21';
-import { subtractCrossings } from './street-intersections.js?v=2026-12-25-21';
+import { Fleet } from './vehicles.js?v=2026-12-25-22';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-25-22';
+import { subtractCrossings } from './street-intersections.js?v=2026-12-25-22';
 /** Улица Моторостроителей: покрытия, бульвар, арка, малые формы, деревья, транспорт.
  *  Всё строится по осевой линии из OSM и параметрам data/motorostroiteley.json.
  *  Ничего не меняет в существующих мешах — только добавляет детализацию поверх. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-21';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-22';
 import {
   makePromenadeTexture,
   makePlazaTexture,
@@ -16,7 +16,7 @@ import {
   makeStreetFlagTexture,
   makeClearanceTexture,
   makeGarlandTexture,
-} from './moto-textures.js?v=2026-12-25-21';
+} from './moto-textures.js?v=2026-12-25-22';
 
 /* Высоты над рельефом: дорога в игре лежит на +0.2, площадки — чуть выше. */
 const Y_PAVED = 0.12;
@@ -56,14 +56,14 @@ function simpleMaterial(color, { roughness = 0.9, metalness = 0, emissive = null
  */
 function buildStrip(chain, terrain, options) {
   const {
-    from, to, innerFrom = 0, innerTo = 8, bothSides = true,
+    from, to, innerFrom = 0, innerTo = 8, bothSides = true, side: onlySide = 1,
     yOffset = Y_PAVED, uScale = 8, vScale = 8, step = 3.2, uvRange = null,
   } = options;
   const positions = [];
   const normals = [];
   const uvs = [];
   const indices = [];
-  const sides = bothSides ? [-1, 1] : [1];
+  const sides = bothSides ? [-1, 1] : [onlySide];
   const count = Math.max(1, Math.ceil((to - from) / step));
   for (const side of sides) {
     for (let i = 0; i < count; i += 1) {
@@ -139,10 +139,17 @@ function bollardGeometry() {
 }
 
 function benchGeometry() {
-  return mergeGeometries([
-    new THREE.BoxGeometry(0.62, 0.42, 1.85).translate(0, 0.21, 0),
-    new THREE.BoxGeometry(0.68, 0.07, 1.9).translate(0, 0.46, 0),
-  ]);
+  const parts=[],wood=0x9b6946,steel=0x404c4d;
+  const box=(w,h,d,x,y,z,c)=>parts.push(colorize(new THREE.BoxGeometry(w,h,d).translate(x,y,z),c));
+  for(const z of [-.68,.68]){
+    box(.52,.08,.08,0,.08,z,steel);
+    box(.07,.37,.07,-.19,.25,z,steel);
+    box(.07,.85,.07,.22,.46,z,steel);
+    box(.58,.07,.08,0,.43,z,steel);
+  }
+  for(let i=0;i<5;i++)box(.105,.055,1.9,(i-2)*.12,.48,0,wood);
+  for(let i=0;i<3;i++)box(.06,.13,1.9,.26,.66+i*.16,0,wood);
+  return mergeGeometries(parts);
 }
 
 function lampGeometry() {
@@ -182,9 +189,20 @@ function colorize(geometry, hex) {
   return geometry;
 }
 
+function treeBranch(from,to,radius,color) {
+  const a=new THREE.Vector3(...from),b=new THREE.Vector3(...to);
+  const direction=b.clone().sub(a),length=direction.length();
+  const branch=new THREE.CylinderGeometry(radius*.45,radius,length,5);
+  branch.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize()));
+  const center=a.add(b).multiplyScalar(.5);
+  return colorize(branch.translate(center.x,center.y,center.z),color);
+}
+
 function lindenGeometry() {
   const parts = [];
   parts.push(colorize(new THREE.CylinderGeometry(0.14, 0.22, 3.0, 6).translate(0, 1.5, 0), 0x6a5641));
+  for(const [x,z] of [[-.8,.36],[.82,-.32],[-.38,-.55],[.46,.56]])
+    parts.push(treeBranch([0,2.1,0],[x,4.05,z],.085,0x6a5641));
   const layers = [
     [0, 4.35, 0, 1.22, 1.12, 0x5d7a38],
     [-0.78, 3.95, 0.36, 0.92, 0.92, 0x54702f],
@@ -198,6 +216,14 @@ function lindenGeometry() {
     geometry.scale(sx, sy, sx);
     geometry.translate(x, y, z);
     parts.push(colorize(geometry, color));
+  }
+  // Smaller clusters break up the outline of the crown at street level.
+  for(let i=0;i<14;i++){
+    const angle=i*2.39996,level=i%3,rad=[1.29,1.18,.79][level];
+    const leaf=canopy(1,0);
+    leaf.scale(.44+(i%3)*.06,.40+(i%2)*.10,.44+(i%3)*.06);
+    leaf.translate(Math.cos(angle)*rad,3.8+level*.59,Math.sin(angle)*rad);
+    parts.push(colorize(leaf,[0x658040,0x587434,0x728a47][i%3]));
   }
   return mergeGeometries(parts);
 }
@@ -218,13 +244,6 @@ function birchGeometry() {
     parts.push(colorize(geometry, color));
   }
   return mergeGeometries(parts);
-}
-
-function hedgeGeometry() {
-  return mergeGeometries([
-    new THREE.BoxGeometry(0.7, 0.55, 2.2).translate(0, 0.28, 0),
-    new THREE.BoxGeometry(0.55, 0.3, 2.0).translate(0, 0.66, 0),
-  ]);
 }
 
 function buildArch({ chain, terrain, config }) {
@@ -330,10 +349,10 @@ function buildKiosk({ chain, terrain, kiosk }) {
   const [x, z] = chain.lateral(s, side * offset);
   const y = terrain.sampleHeight(x, z);
   const dir = chain.dir(s);
-  const rotY = Math.atan2(dir[0], dir[1]) + Math.PI / 2;
+  const rotY = Math.atan2(dir[0], dir[1]) + Math.PI / 2 + (side < 0 ? Math.PI : 0);
   const bodyMaterial = simpleMaterial(hexColor(kiosk.wall || '#8b8172'), { roughness: 0.85 });
   const roofMaterial = simpleMaterial(0x4a4f52, { roughness: 0.7, metalness: 0.2 });
-  const glassMaterial = simpleMaterial(0x2a343a, { roughness: 0.25, metalness: 0.35 });
+  const glassMaterial = simpleMaterial(0x456473, { roughness: 0.22, metalness: 0.25 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(width, 3.0, depth), bodyMaterial);
   body.position.set(0, 1.5, 0);
   body.castShadow = true;
@@ -345,6 +364,23 @@ function buildKiosk({ chain, terrain, kiosk }) {
   const glass = new THREE.Mesh(new THREE.BoxGeometry(width * 0.72, 1.7, 0.08), glassMaterial);
   glass.position.set(0, 1.45, depth / 2 + 0.02);
   group.add(glass);
+  const metalParts=[];
+  const trim=(w,h,d,x,y,z)=>metalParts.push(new THREE.BoxGeometry(w,h,d).translate(x,y,z));
+  const front=depth/2+.075,windowWidth=width*.72;
+  for(const x of [-windowWidth/2,0,windowWidth/2])trim(.045,1.76,.055,x,1.45,front);
+  for(const y of [.57,1.92,2.32])trim(windowWidth+.07,.045,.055,0,y,front);
+  trim(windowWidth+.18,.075,.28,0,.57,front+.07);
+  // Side service door and the folded metal edges of the roof.
+  trim(.065,2.36,.06,width/2+.025,1.2,-.53);
+  trim(.065,2.36,.06,width/2+.025,1.2,.53);
+  trim(.065,.06,1.12,width/2+.025,2.38,0);
+  trim(width+.68,.09,.08,0,3.04,depth/2+.34);
+  const frame=new THREE.Mesh(mergeGeometries(metalParts),simpleMaterial(0x636b69,{roughness:.65,metalness:.25}));
+  group.add(frame);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.045,2.23,.98),simpleMaterial(0x434a48));
+  door.position.set(width/2+.02,1.16,0);group.add(door);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(.065,.32,.045),simpleMaterial(0xa6aaa6));
+  handle.position.set(width/2+.065,1.13,.34);group.add(handle);
   if (kiosk.name) {
     const texture = makeSignTexture(kiosk.name, kiosk.bg || '#2f4a6a', kiosk.fg || '#ffffff');
     const material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 });
@@ -509,12 +545,13 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
       const dir = chain.dir(s);
       const side = index % 2 ? -1 : 1;
       const [x, z] = chain.lateral(s, side * (section.halfWidth - 1.5));
-      benchSpots.push({ x, z, angle: Math.atan2(dir[0], dir[1]) });
+      if((config.kiosks||[]).some(k=>k.paved&&Math.abs(k.s-s)<3&&k.side===side))continue;
+      benchSpots.push({ x, z, angle: Math.atan2(dir[0], dir[1])+(side>0?Math.PI:0) });
       index += 1;
     }
   }
   if (benchSpots.length) {
-    const benches = new THREE.InstancedMesh(benchGeometry(), simpleMaterial(0xa39788, { roughness: 0.92 }), benchSpots.length);
+    const benches = new THREE.InstancedMesh(benchGeometry(), new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88}), benchSpots.length);
     const matrix = new THREE.Matrix4();
     benchSpots.forEach((spot, index) => {
       matrix.compose(
@@ -598,29 +635,33 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
   const treeSpotsLinden = [];
   const treeSpotsBirch = [];
   const pushTree = (x, z, kind) => {
+    if(terrain.roadIndex?.hit(x,z,{margin:.75}) ||
+      terrain.walkIndex?.offsetAt(x,z,terrain.meshHeightAt(x,z))>0)return;
     if (kind === 'birch') treeSpotsBirch.push({ x, z });
     else treeSpotsLinden.push({ x, z });
   };
-  let treeIndex = 0;
-  for (const section of promenadeSections) {
-    for (let s = section.from + 6; s < section.to - 5; s += Number(config.props?.treeStep) || 9.5) {
-      if (skipNear(s, crossings, 7) || Math.abs(s - archS) < 5) continue;
-      for (const side of [-1, 1]) {
-        const [x, z] = chain.lateral(s, side * (section.halfWidth + Math.max(1.4, (section.lawn || 4) * 0.55)));
-        treeIndex += 1;
-        pushTree(x, z, treeIndex % 3 === 0 ? 'birch' : 'linden');
-      }
+  // Plant in the narrow lawns visible in the street panoramas. Keep the
+  // forecourt, service entrances and school gate open.
+  const planting=[
+    [-1, [620,642,672,707,736,781,800,819,842,875,908,932]],
+    [ 1, [627,654,677,705,730,753,785,805,834,858,880,907,935,950]]
+  ];
+  for(const [side,locations] of planting)for(const s of locations){
+    const section=promenadeSections.find(a=>s>a.from+3&&s<a.to-3);
+    if(!section||skipNear(s,crossings,5)||Math.abs(s-archS)<5||Math.abs(s-(config.arch?.exit||-100))<5)continue;
+    const [x,z]=chain.lateral(s,side*(section.halfWidth+2.2));
+    pushTree(x,z,Math.round(s)%4===0?'birch':'linden');
+  }
+  for(const section of asphaltSections){
+    for(let s=section.from+8;s<section.to-6;s+=11.5){
+      const side=Math.floor(s/11.5)%2===0?-1:1;
+      const [x,z]=chain.lateral(s,side*(section.halfWidth+section.sidewalk+1.7));
+      pushTree(x,z,Math.round(s)%3===0?'birch':'linden');
     }
   }
-  for (const section of asphaltSections) {
-    for (let s = section.from + 8; s < section.to - 6; s += 11.5) {
-      const side = (Math.floor(s / 11.5) % 2 === 0) ? -1 : 1;
-      const [x, z] = chain.lateral(s, side * (section.halfWidth + section.sidewalk + 1.7));
-      treeIndex += 1;
-      pushTree(x, z, treeIndex % 3 === 0 ? 'birch' : 'linden');
-    }
-  }
-  const treeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  const leaves=leafTexture();
+  leaves.wrapS=leaves.wrapT=THREE.RepeatWrapping;
+  const treeMaterial = new THREE.MeshStandardMaterial({ map:leaves, vertexColors: true, roughness: 0.95, metalness: 0 });
   for (const [spots, geometry] of [[treeSpotsLinden, lindenGeometry()], [treeSpotsBirch, birchGeometry()]]) {
     if (!spots.length) continue;
     const trees = new THREE.InstancedMesh(geometry, treeMaterial, spots.length);
@@ -638,31 +679,6 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
     trees.receiveShadow = false;
     trees.name = 'moto-trees';
     group.add(trees);
-  }
-
-  // невысокие живые изгороди вдоль газонов
-  const hedgeSpots = [];
-  for (const section of promenadeSections) {
-    for (let s = section.from + 18; s < section.to - 12; s += 38) {
-      const side = (Math.floor(s / 38) % 2 === 0) ? 1 : -1;
-      const [x, z] = chain.lateral(s, side * (section.halfWidth + Math.max(1.1, (section.lawn || 4) * 0.35)));
-      hedgeSpots.push({ x, z, angle: Math.atan2(chain.dir(s)[0], chain.dir(s)[1]) });
-    }
-  }
-  if (hedgeSpots.length) {
-    const hedges = new THREE.InstancedMesh(hedgeGeometry(), simpleMaterial(0x4f6a38, { roughness: 0.95 }), hedgeSpots.length);
-    const matrix = new THREE.Matrix4();
-    hedgeSpots.forEach((spot, index) => {
-      matrix.compose(
-        new THREE.Vector3(spot.x, terrain.sampleHeight(spot.x, spot.z) + Y_GRASS, spot.z),
-        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), spot.angle),
-        new THREE.Vector3(1, 1, 1),
-      );
-      hedges.setMatrixAt(index, matrix);
-    });
-    hedges.count = hedgeSpots.length;
-    hedges.castShadow = true;
-    group.add(hedges);
   }
 
   /* ---------- гирлянды флажков через бульвар ---------- */
@@ -702,6 +718,13 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
       const center = chain.lateral(kiosk.s, kiosk.side * kiosk.offset);
       const radius = Math.hypot(kiosk.width, kiosk.depth) / 2;
       if (terrain.onArtery?.(...center, radius)) continue;
+      if(kiosk.paved){
+        const pad=buildStrip(chain,terrain,{from:kiosk.s-kiosk.width/2-.4,to:kiosk.s+kiosk.width/2+.4,
+          innerFrom:6.95,innerTo:kiosk.offset+kiosk.depth/2+.4,bothSides:false,side:kiosk.side,
+          yOffset:Y_WALK,uScale:4,vScale:4});
+        const paving=new THREE.Mesh(pad,walkMaterial);
+        paving.receiveShadow=true;group.add(paving);
+      }
       group.add(buildKiosk({ chain, terrain, kiosk }));
     } catch { /* пропускаем битый элемент конфига */ }
   }
