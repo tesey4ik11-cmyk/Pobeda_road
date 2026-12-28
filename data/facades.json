@@ -231,11 +231,12 @@
       "material": "panel"
     },
     "моторостроителей|49": {
+      "patches":[[0,1,3],[2,0,2],[3,2,1]], "rails":["#ebebe6","#c1c6be","#9eaf93","#c3d1e1"], "plinth":"#86c6bc",
       "loggia": true, "trim": "#9eaaa2",
-      "wall": "#bfbcb1",
+      "wall": "#c4b79e",
       "roof": "#4d4d4d",
       "material": "panel",
-      "frame": 619,
+      "frame": 49,
       "shop": false
     },
     "моторостроителей|51а": {
@@ -272,12 +273,12 @@
       "material": "plaster"
     },
     "моторостроителей|56": {
+      "patches":[[2,2,2]], "loggia":true, "rails":["#b3a38e","#eee8d6","#c4c6c4"], "doorColor":"#469e94",
       "wall": "#dbc086",
       "roof": "#555550",
       "material": "brick",
       "shop": false,
       "frame": 615,
-      "accent": "#b77943",
       "plinth": "#635950",
       "trim": "#e1ddd2"
     },
@@ -314,6 +315,7 @@
           "shop": true
         },
         "9": {
+      "loggia":true, "rails":["#ce5c32","#b9522e","#db6f41"],
           "wall": "#c6c1b9",
           "roof": "#615e58",
           "material": "panel",
@@ -1075,12 +1077,14 @@
       "material": "panel"
     },
     "моторостроителей|48": {
+      "rails":["#3871ae","#3266ad","#427fc9"], "plinth":"#ca897d",
       "frame": 618, "shop": false, "loggia": true, "trim": "#386eb7",
       "wall": "#dcd2b2",
       "roof": "#555550",
       "material": "panel"
     },
     "моторостроителей|50": {
+      "rails":["#c8d1d2","#9fb9bd","#b7aba1"], "endWall":"#cdd3dc",
       "frame": 617, "loggia": true, "shop": false, "trim": "#93a9b5",
       "wall": "#ded6b8",
       "roof": "#555550",
@@ -1211,6 +1215,7 @@
       "entryEdges": {"2": 1}, "source": "https://openaddress.ru/houses/2ada3c49-3f7a-4f39-b066-335aa38233ae"
     },
     "моторостроителей|46": {
+      "patches":[[0,2,4],[2,3,2]], "rails":["#918675","#e1e2db","#b2bfc5","#ededeb"], "plinth":"#55585a",
       "frame":46, "loggia":true, "trim":"#877163",
       "entryEdges": {"3": 2}, "shopEdges": [1],
       "source": "https://openaddress.ru/houses/1a03af53-cfe8-4ad2-b347-507e5d4fe515",
@@ -1221,7 +1226,8 @@
     },
     "моторостроителей|51": {
       "byFloor": {
-        "9": {"frame":618,"wall":"#c7c9c5","material":"panel","shop":false,"loggia":true,"trim":"#8ca99d"},
+        "9": {
+      "patches":[[3,2,2],[5,0,1]], "rails":["#879691","#b0bfc2","#e4e6df","#978878"], "plinth":"#83c2b9","frame":618,"wall":"#bdb39f","material":"panel","shop":false,"loggia":true,"trim":"#8ca99d"},
         "1": {"frame":618,"wall":"#adb7bb","material":"panel","shop":true,"trim":"#367766","flat":true}
       },
       "wall": "#c8bfae",
@@ -1457,7 +1463,7 @@
   "coordinateOverrides": [
     {
       "x": -728.2, "z": 115.7, "radius": 4,
-      "frame": 618, "material":"panel", "wall":"#a45531",
+      "frame": 618, "material":"panel", "shopName":"Ярче!", "wall":"#a45531",
       "lowerWall":"#454c54", "roof":"#3f454a", "trim":"#424955", "flat":true, "shop":true
     },
     {

@@ -358,20 +358,20 @@
     },
     {
       "addr": "53б",
-      "name": "ЗОРМАК",
+      "name": "ЗОДИАК",
       "bg": "#8a1414",
       "fg": "#f7e6cf"
     },
     {
       "addr": "53б",
-      "name": "МАГНИТ",
-      "bg": "#e30613",
+      "name": "ЛУМУ",
+      "bg": "#252633",
       "fg": "#ffffff"
     },
     {
       "addr": "53б",
-      "name": "7Я",
-      "bg": "#2f4a3a",
+      "name": "МЫ ЗДЕСЬ! КАНЦЕЛЯРИЯ",
+      "bg": "#256697",
       "fg": "#ffffff"
     },
     {
@@ -382,11 +382,10 @@
     },
     {
       "addr": "46",
-      "name": "ЗАПЧАСТИ",
-      "bg": "#304a62",
-      "fg": "#ffffff",
-      "maxDistance": 90,
-      "locationSource": "https://gtx-racing.ru/gde-kupit/",
+      "name": "Светлана",
+      "bg": "#f4f1ef",
+      "fg": "#b32846",
+      "locationSource": "https://yandex.ru/maps/21154/tutaev/house/ulitsa_motorostroiteley_46/Z0AYcwZnS0QEQFttfXR3eX1hYQ==/panorama/",
       "frontage": true
     },
     {

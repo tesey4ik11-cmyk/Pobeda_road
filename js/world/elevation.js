@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-17';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-18';
 
 // One elevation per address, repeated in whole bays. Frame numbers refer to panoramas_ref.
 export function elevation(profile, floors, blank=false, bayCount=null) {
@@ -23,6 +23,10 @@ export function elevation(profile, floors, blank=false, bayCount=null) {
     for(let i=0;i<bays;i+=3) rect(i*112,0,112,h,profile.accent);
     rect(0,0,w,8,'#685349');
     rect(0,h-23,w,4,'#e7d5b9');
+  }
+  if(!blank) for(const [row,col,span] of profile.patches||[]) {
+    rect(col*112,row*112,Math.min(span,bays-col)*112,112,'#cbd2d7');
+    rect(col*112,row*112+109,span*112,3,'#63574b55');
   }
   const step=wood?6:brick?3:112;
   for(let y=0;y<h;y+=step) {
@@ -80,7 +84,19 @@ export function elevation(profile, floors, blank=false, bayCount=null) {
     }
     if(wood) rect(x-8,y-7,width+16,5,frameColor);
     if(balcony) {
-      rect(x-4,y+height,width+8,29,rand()<.4?'#d2d3cb':trim||'#939b9e');
+      const rails=profile.rails;
+      if(rails) {
+        const v=y+height;
+        rect(x-4,v,width+8,29,rails[Math.floor(rand()*rails.length)]);
+        for(let i=0;i<width;i+=4) rect(x+i,v,1,28,'#39373329');
+        rect(x-4,v,width+8,2,'#edeae1');
+        rect(x-4,v+2,width+8,3,'#26190744');
+        if(rand()<.13) {
+          rect(x,y,width,height,'#363532');
+          rect(x,y,width,9,'#292929');
+          rect(x+8,y+9,4,height-9,'#807668');
+        }
+      } else rect(x-4,y+height,width+8,29,rand()<.4?'#d2d3cb':trim||'#939b9e');
       rect(x-5,y+height+29,width+10,4,'#4b484466');
     }
     if(shop) {

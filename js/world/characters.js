@@ -1,7 +1,7 @@
 /** Низкополигональные персонажи: игрок и NPC. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-17';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-18';
 
 function material(color, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });

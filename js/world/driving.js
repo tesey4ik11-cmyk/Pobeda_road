@@ -1,6 +1,6 @@
-import { MODELS, playerCar, Fleet } from './vehicles.js?v=2026-12-25-17';
-import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-25-17';
-import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-17';
+import { MODELS, playerCar, Fleet } from './vehicles.js?v=2026-12-25-18';
+import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-25-18';
+import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-18';
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
 
 export class Driving {

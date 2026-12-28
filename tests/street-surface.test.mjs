@@ -75,6 +75,8 @@ for(const s of [645,810,956,982]) assert.equal(onMotor(s),null);
 for(const s of [550,1020,1160]) assert.ok(onMotor(s));
 // Two separate carriageways with a median between them.
 for(const s of [591,602]) assert.ok(network.hit(...axis.at(s),{drivable:true,matches:r=>/50-летия победы/i.test(r.l)}));
+assert.deepEqual(config.shops.filter(s=>s.addr==='46').map(s=>s.name), ['Светлана']);
+assert.ok(config.shops.some(s=>s.addr==='53б' && s.name==='ЗОДИАК'));
 assert.ok(!config.kiosks.some(k => ['ЗАПЧАСТИ','1000 МЕЛОЧЕЙ'].includes(k.name)));
 assert.ok(config.shops.some(s => s.name === '1000 МЕЛОЧЕЙ' && s.addr === '74в'));
 assert.equal(read('../data/poi.json').voskresensky.rot, Math.PI/2);

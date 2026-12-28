@@ -3,11 +3,11 @@
  *  вывески реальных магазинов и таблички. Все параметры — data/motorostroiteley.json. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-17';
-import { buildMotoStreet } from './moto-street.js?v=2026-12-25-17';
-import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-17';
-import { makeSignTexture } from './moto-textures.js?v=2026-12-25-17';
-import { streetCrossings } from './street-intersections.js?v=2026-12-25-17';
+import { makeStreetChain, streetFacing, facadePoint, mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-18';
+import { buildMotoStreet } from './moto-street.js?v=2026-12-25-18';
+import { buildMotoBuildings } from './moto-buildings.js?v=2026-12-25-18';
+import { makeSignTexture } from './moto-textures.js?v=2026-12-25-18';
+import { streetCrossings } from './street-intersections.js?v=2026-12-25-18';
 
 const STREET_RE = /моторостроител/i;
 /** Размер одного слота атласа вывесок. */
@@ -129,6 +129,11 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
         // Keep the entire sign below the first balcony slab.
         placement.height = .58;
         placement.y = placement.groundY + 2.36;
+        if (placement.entry.addr==='53б' && placement.entry.name==='ЗОДИАК') {
+          placement.y=placement.groundY+floors*3+.48;
+          placement.along=0;
+          placement.height=.9;
+        }
         if (placement.entry.addr==='53б' && placement.entry.name==='DNS') {
           placement.width=Math.min(6,maxWidth);
           placement.height=.86;
@@ -219,12 +224,23 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
   mesh.name = 'moto-shop-sign-faces';
   group.add(mesh);
   const frames = [], glass = [];
+  const rails46 = [];
   for (const p of placements.filter(p => p.entry.frontage)) {
     const e = p.facing.edge, angle = Math.atan2(e.nx, e.nz);
     const add = (bucket, w, h, d, along, y, out) => {
       const q = facadePoint(e, along, out);
       bucket.push(new THREE.BoxGeometry(w,h,d).rotateY(angle).translate(q.x,p.groundY+y,q.z));
     };
+    if (p.entry.addr==='46') {
+      for(let k=0;k<4;k++){
+        const d=.85+k*.29, h=.4-k*.1;
+        add(frames,1.94,h,.3,p.along,h/2,d);
+        for(const side of [-.94,.94]){
+          add(rails46,.045,.85,.045,p.along+side,h+.425,d);
+          add(rails46,.06,.055,.32,p.along+side,h+.85,d);
+        }
+      }
+    }
     add(frames,p.width+.12,.69,.14,p.along,2.65,.23);
     add(frames,1.35,2.27,.13,p.along,1.16,.19);
     add(glass,1.12,2.06,.07,p.along,1.16,.27);
@@ -232,7 +248,7 @@ function buildShopSigns({ chain, terrain, buildings, config, pads }) {
     add(frames,.07,.35,.09,p.along+.32,1.14,.36);
     add(frames,1.65,.12,.8,p.along,.06,.36);
   }
-  for (const [parts, color, roughness] of [[frames,0x59666c,.65],[glass,0x345563,.25]]) {
+  for (const [parts, color, roughness] of [[rails46,0x9e3743,.57],[frames,0x59666c,.65],[glass,0x345563,.25]]) {
     if (!parts.length) continue;
     const detail = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({color,roughness}));
     detail.castShadow = true;
