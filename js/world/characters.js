@@ -1,7 +1,7 @@
 /** Низкополигональные персонажи: игрок и NPC. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-18';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-19';
 
 function material(color, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
@@ -54,12 +54,24 @@ export function createHumanoid(options = {}) {
   const seam=material(coat.color.clone().multiplyScalar(.55));
   profile(body,seam,[[.212,0],[.219,.025],[.214,.047]],.69,0,.922,0);
   profile(body,seam,[[.13,0],[.12,.08],[.077,.09]],.94,0,1.505,0);
+  // Sewn front closure, hem, boot soles and cuffs share joint materials.
+  for(let i=0;i<5;i++) oval(body,seam,0,1.14+i*.075,-(.117+i*.009),.012,.012,.011);
+  if(options.id==='r'){
+    oval(body,pants,0,1.245,.164,.184,.236,.102);
+    oval(body,seam,0,1.185,.238,.15,.117,.05);
+    for(const side of [-1,1]) oval(body,pants,side*.142,1.35,-.102,.028,.158,.031);
+  }
+  if(female){
+    profile(body,coat,[[.25,0],[.228,.12],[.177,.28]],.77,0,.842,0);
+    profile(body,seam,[[.193,0],[.184,.038]],.74,0,1.071,0);
+  }
   const limbs=[];
   for(const side of [-1,1]) {
     const hip=joint(body,side*.106,.93,0);
     profile(hip,pants,[[.061,-.447],[.086,-.413],[.083,-.32],[.108,-.13],[.109,.025],[0,.06]],1.15,0,0,0);
     const knee=joint(hip,0,-.413,0);
     profile(knee,pants,[[.072,-.42],[.082,-.39],[.071,-.31],[.091,-.14],[.082,.015],[0,.04]],1.12,0,0,0);
+    oval(knee,boots,0,-.497,-.049,.091,.022,.159);
     oval(knee,boots,0,-.438,-.049,.09,.078,.156);
     oval(knee,boots,0,-.39,.003,.085,.084,.093);
     const shoulder=joint(body,side*(female?.215:.243),1.449,0);
@@ -67,6 +79,7 @@ export function createHumanoid(options = {}) {
     profile(shoulder,coat,[[.067,-.324],[.08,-.28],[.087,-.14],[.089,0],[.068,.055],[0,.076]],1.08,0,0,0);
     const elbow=joint(shoulder,0,-.296,0);
     profile(elbow,coat,[[.054,-.288],[.061,-.27],[.078,-.1],[.078,.009],[0,.043]],1,0,0,0);
+    profile(elbow,seam,[[.058,0],[.061,.044]],1,0,-.281,0);
     oval(elbow,skin,0,-.339,0,.044,.089,.056);
     oval(elbow,skin,-side*.035,-.327,-.035,.023,.047,.021);
     limbs.push({hip,knee,shoulder,elbow,side});
@@ -88,7 +101,10 @@ export function createHumanoid(options = {}) {
   oval(head,hair,0,.039,.065,.114,.116,.082);
   if(female) {
     oval(head,hair,0,-.095,.115,.131,.207,.081);
-    oval(head,hair,-.1,-.034,.024,.038,.15,.081);
+    for(const side of [-1,1]) oval(head,hair,side*.1,-.058,.026,.038,.169,.079);
+    oval(head,hair,0,-.182,.159,.098,.178,.063);
+    oval(head,seam,0,-.123,.191,.081,.022,.049);
+    oval(head,hair,-.042,.086,-.073,.089,.047,.061).rotation.z=.37;
   }
   if(options.hat==='cap') {
     oval(head,seam,0,.124,0,.128,.071,.149);
@@ -136,9 +152,9 @@ export function createHumanoid(options = {}) {
      * @param {number} dt секунды
      * @param {number} speedRatio 0..1 (0 — стоит)
      */
-    update(dt, speedRatio = 0) {
+    update(dt, speedRatio = 0, cadence = 1) {
       const target = Math.min(1, speedRatio);
-      walkPhase += dt * (5.4 + target * 4.6);
+      walkPhase += dt * cadence * (5.4 + target * 4.6);
       const swing = Math.sin(walkPhase) * target * .66;
       for(const {hip,knee,shoulder,elbow,side} of limbs) {
         hip.rotation.x = side*swing + .11*target;

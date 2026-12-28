@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-18';
+import { mergeGeometries } from './street-arc.js?v=2026-12-25-19';
 
 // Original silhouettes, in metres. Forward is local -Z.
 export const MODELS=[
@@ -8,13 +8,16 @@ export const MODELS=[
   {name:'УАЗ-452',color:0xb8bba1,length:4.43,width:1.94,mass:1750,belt:1.26,top:2.12,base:2.3,wind:[-2.15,-1.98,2.02,2.15],power:3.4,max:24},
   {name:'Лада Веста',color:0x275782,length:4.41,width:1.76,mass:1230,belt:.94,top:1.49,base:2.64,wind:[-1.36,-.45,.49,1.64],power:6.4,max:36},
   {name:'ГАЗ-24 Волга',color:0x292f39,length:4.73,width:1.8,mass:1420,belt:.91,top:1.49,base:2.8,wind:[-1.22,-.67,.68,1.32],power:5,max:32},
+  {name:'ВАЗ-2104',color:0xb7d2ba,length:4.115,width:1.62,mass:1020,belt:.91,top:1.445,base:2.424,wind:[-1.11,-.59,1.79,1.98],power:4.1,max:29},
+  {name:'ВАЗ-2109',color:0x984650,length:4.006,width:1.65,mass:945,belt:.9,top:1.402,base:2.46,wind:[-1.31,-.54,1.14,1.86],power:5.2,max:33},
 ];
 const templates=new Map();
 function makeParts(index) {
   if(templates.has(index)) return templates.get(index);
   const model=MODELS[index], {length,width,belt,top,base,wind}=model;
   const L=length/2,W=width/2,[a,b,c,d]=wind;
-  const van=index===2,modern=index===3,suv=index===1;
+  const wagon=index===5,hatch=index===6;
+  const van=index===2,modern=index===3||hatch,suv=index===1;
   const radius=van?.39:suv?.366:.318;
   const paint=[],trim=[],glass=[],tail=[],wheel=[];
   const chrome=0xb6b8b6,black=0x141619,white=0xfff4d0;
@@ -61,17 +64,39 @@ function makeParts(index) {
       box(paint,.08,.72,.26,x,center,1.98);
       box(trim,.029,.045,4.24,s*W,1.15,0,chrome);
     }
-    if(modern) box(trim,.5,.115,.065,s*.59,.678,-L,white);
+    // Rubber window seals, door shut lines and side repeaters.
+    box(trim,.03,.026,d-a,x+s*.009,belt+.012,(a+d)/2,black);
+    for(const z of van?[-1.03,1.05]:suv?[.28]:[.06,1.09])
+      box(trim,.012,belt-sill-.12,.016,s*(W+.002),(belt+sill)/2+.04,z,0x353639);
+    box(trim,.022,.054,.107,s*W,belt-.16,-base*.39,0xf5a041);
+    if(wagon||hatch){
+      box(paint,.068,top-belt-.06,.083,x,center,1.07);
+      box(trim,.026,.072,length-.29,s*W,belt-.254,0,black);
+      if(wagon){
+        box(trim,.042,.044,2.1,s*.61,top+.035,.59,chrome);
+        for(const z of [-.35,1.49]) box(trim,.054,.09,.062,s*.61,top,z,black);
+      }
+    }
+    if(wagon||hatch) {
+      box(trim,.46,.184,.076,s*.547,.682,-L,black);
+      box(trim,.365,.135,.085,s*.52,.682,-L-.012,white);
+      box(trim,.071,.133,.087,s*.735,.682,-L-.012,0xfaa534);
+    } else if(modern) box(trim,.5,.115,.065,s*.59,.678,-L,white);
     else for(const offset of index===0?[-.116,.116]:[0]) {
       const x=s*(W-.204)+offset;
       const r=index===0?.092:.119;
       add(trim,new T.CylinderGeometry(r+.023,r+.023,.074,20).rotateX(Math.PI/2),x,van?.93:.69,-L,chrome);
       add(trim,new T.CylinderGeometry(r,r,.084,20).rotateX(Math.PI/2),x,van?.93:.69,-L-.012,white);
     }
-    box(tail,van?.14:modern?.47:.345,van?.38:.147,.064,s*(W-(van?.13:.218)),van?.88:belt-.191,L);
+    box(tail,van||wagon?.14:modern?.47:.345,van||wagon?.38:.147,.064,s*(W-(van?.13:.218)),van?.88:belt-.191,L);
     box(trim,.098,.061,.072,s*(W-.119),van?1.013:belt-.18,L,0xffab42);
   }
+  if(hatch) box(trim,width-.13,.055,.18,0,top-.058,c+.077,black);
+  box(trim,.14,.046,.048,0,belt-.165,L+.012,black);
+  add(trim,new T.CylinderGeometry(.038,.038,.21,10).rotateX(Math.PI/2),-.43,sill-.037,L-.055,0x505054);
   for(const end of [-1,1]){
+    for(const pos of [-.214,.214]) box(trim,.019,.082,.01,pos,sill+.237,end*(L+.08),black);
+    box(trim,.091,.053,.027,0,belt-.11,end*(L+.026),chrome);
     box(trim,width+.04,.121,.137,0,sill+.083,end*L,modern||suv?black:chrome);
     box(trim,.51,.133,.05,0,sill+.237,end*(L+.052),0xece9da);
   }

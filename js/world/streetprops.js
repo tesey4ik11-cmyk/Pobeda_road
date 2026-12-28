@@ -1,10 +1,10 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-18';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-18';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-18';
+import { Fleet } from './vehicles.js?v=2026-12-25-19';
+import { applySurface } from '../graphics/materials.js?v=2026-12-25-19';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-19';
 /** Тротуары, фонари, скамейки, урны и припаркованные машины. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-25-18';
+import { mulberry32 } from '../core/utils.js?v=2026-12-25-19';
 
 function loadTexture(loader, path) {
   return new Promise((resolve) => {
@@ -306,7 +306,7 @@ export function buildCars(points, terrain, colliders, isOnRoad = () => false, is
       if (index < spots.length) spots[index] = spot;
     }
   }
-  const cars = new Fleet(spots.length, { cullRadius: 260 });
+  const cars = new Fleet(spots.length, { cullRadius: globalThis.matchMedia?.('(pointer: coarse)').matches ? 140 : 260 });
   cars.name='parked-cars';
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();

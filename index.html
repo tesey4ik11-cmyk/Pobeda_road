@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=2026-12-25-18">
+<link rel="stylesheet" href="css/style.css?v=2026-12-25-19">
 </head>
 <body>
 <canvas id="game-canvas" aria-label="3D-сцена города"></canvas>
@@ -81,6 +81,18 @@
         </svg>
         <span class="character-name">Ульяна</span>
         <span class="character-role">экскурсовод-волонтёр</span>
+      </button>
+      <button class="character-card" data-character="r">
+        <svg viewBox="0 0 120 200" aria-hidden="true">
+          <ellipse cx="60" cy="188" rx="30" ry="6" fill="#0005"/>
+          <path fill="#26374a" d="M37 145h46v44H64l-4-32-4 32H37z"/>
+          <path fill="#23756e" d="M37 97h46l15 57H84l-5-23v24H41v-24l-5 23H22z"/>
+          <path stroke="#26374a" stroke-width="7" d="M42 100l5 36m31-36-5 36"/>
+          <circle cx="60" cy="68" r="24" fill="#c99670"/>
+          <path fill="#164a46" d="M34 65q3-49 51-17l5 12 13 6H34z"/>
+        </svg>
+        <span class="character-name">Роберт</span>
+        <span class="character-role">городской фотограф</span>
       </button>
     </div>
     <div class="character-actions">
@@ -224,11 +236,11 @@
       <button type="button" class="modal-close" data-close="modal-pause" aria-label="Закрыть паузу">×</button>
     </div>
     <div class="pause-speed">
-      <div class="pause-section-title">Скорость героя</div>
+      <div class="pause-section-title">Скорость пешком <output id="walk-rate"></output></div>
       <div class="speed-options" role="group" aria-label="Скорость героя">
-        <button type="button" class="speed-btn" data-speed="slow" aria-pressed="false">Медленно</button>
-        <button type="button" class="speed-btn" data-speed="normal" aria-pressed="true">Обычно</button>
-        <button type="button" class="speed-btn" data-speed="fast" aria-pressed="false">Быстро</button>
+        <button type="button" class="speed-btn" data-speed="slow" aria-pressed="false">Шаг ×0,9</button>
+        <button type="button" class="speed-btn" data-speed="normal" aria-pressed="true">Ходьба ×1,5</button>
+        <button type="button" class="speed-btn" data-speed="fast" aria-pressed="false">Быстро ×3</button>
       </div>
     </div>
     <div class="pause-quality">
@@ -278,7 +290,7 @@
         <ul class="about-list">
           <li>20 мемориальных объектов и памятников с адресами, описанием, разделом «История» и фактами;</li>
           <li>две главы — Борисоглебская и Романовская стороны, переправа на пароме;</li>
-          <li>выбор героя: Эдвард, студент-краевед, или Ульяна, экскурсовод-волонтёр;</li>
+          <li>выбор героя: Эдвард, Ульяна или Роберт;</li>
           <li>квесты, диалоги с горожанами, возложение цветов, медали и сохранение прогресса;</li>
           <li>живой город: прохожие, машины, светофоры, заборы у школ, парки и Волга с плаванием;</li>
           <li>фотографии объектов со свободных лицензий в карточках и на информационных стендах;</li>
@@ -319,7 +331,7 @@
 <script>
   /* version guard: сверяем сборку с version.json и чистим старый кэш/SW */
   (function () {
-    var BUILD = '2026-12-25-18';
+    var BUILD = '2026-12-25-19';
     var reloadOnce = function () {
       try {
         var key = 'dw_reload_' + BUILD;
@@ -348,6 +360,6 @@
     } catch (e) {}
   })();
 </script>
-<script type="module" src="js/main.js?v=2026-12-25-18"></script>
+<script type="module" src="js/main.js?v=2026-12-25-19"></script>
 </body>
 </html>

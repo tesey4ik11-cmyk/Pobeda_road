@@ -1,23 +1,23 @@
-import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-25-18';
+import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-25-19';
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-25-18';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-18';
-import { formatDistance } from './core/utils.js?v=2026-12-25-18';
-import { World } from './world/world.js?v=2026-12-25-18';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-18';
-import { Driving } from './world/driving.js?v=2026-12-25-18';
-import { Player } from './world/player.js?v=2026-12-25-18';
-import { Input } from './systems/input.js?v=2026-12-25-18';
-import { Interaction } from './systems/interaction.js?v=2026-12-25-18';
-import { QuestSystem } from './systems/quests.js?v=2026-12-25-18';
-import { AudioEngine } from './systems/audio.js?v=2026-12-25-18';
-import { HUD } from './ui/hud.js?v=2026-12-25-18';
-import { Screens } from './ui/screens.js?v=2026-12-25-18';
-import { PHOTOS } from './content/photos.js?v=2026-12-25-18';
+import { GameState } from './core/state.js?v=2026-12-25-19';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-19';
+import { formatDistance } from './core/utils.js?v=2026-12-25-19';
+import { World } from './world/world.js?v=2026-12-25-19';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-19';
+import { Driving } from './world/driving.js?v=2026-12-25-19';
+import { Player } from './world/player.js?v=2026-12-25-19';
+import { Input } from './systems/input.js?v=2026-12-25-19';
+import { Interaction } from './systems/interaction.js?v=2026-12-25-19';
+import { QuestSystem } from './systems/quests.js?v=2026-12-25-19';
+import { AudioEngine } from './systems/audio.js?v=2026-12-25-19';
+import { HUD } from './ui/hud.js?v=2026-12-25-19';
+import { Screens } from './ui/screens.js?v=2026-12-25-19';
+import { PHOTOS } from './content/photos.js?v=2026-12-25-19';
 
-const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-18';
+const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-19';
 
 const hardReload = () => {
   const url = new URL(window.location.href);
@@ -127,21 +127,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js?v=2026-12-25-18');
+    const module = await import('./content/monuments.js?v=2026-12-25-19');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js?v=2026-12-25-18');
+    const module = await import('./content/npcs.js?v=2026-12-25-19');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js?v=2026-12-25-18');
+    const module = await import('./content/quests.js?v=2026-12-25-19');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);
@@ -186,7 +186,7 @@ class App {
       pixelRatio = Math.min(1.75, deviceRatio * 1.35);
       shadowSize = 2048;
     } else if (quality === 'low') {
-      pixelRatio = Math.max(0.75, deviceRatio * 0.8);
+      pixelRatio = Math.min(.85, deviceRatio);
       shadows = false;
     } else {
       pixelRatio = Math.min(coarse ? 1.1 : 1.35, deviceRatio);
@@ -210,6 +210,7 @@ class App {
     this.pipeline?.setQuality(quality);
     this.resize();
     for (const button of document.querySelectorAll('[data-quality]')) {
+      button.classList.toggle('is-active',button.dataset.quality === quality);
       button.setAttribute('aria-pressed', String(button.dataset.quality === quality));
     }
     try { localStorage.setItem('dw_quality', quality); } catch { /* приватный режим */ }
@@ -256,14 +257,14 @@ class App {
     this.screens.showScreen('loading');
 
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !matchMedia('(pointer: coarse)').matches, powerPreference: 'high-performance' });
     } catch (error) {
       this.screens.setLoading(1, 'WebGL 2.0 недоступен в этом браузере');
       console.error(error);
       return;
     }
     const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    this.renderer.setPixelRatio(Math.min(coarsePointer ? 1.3 : 1.8, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(Math.min(coarsePointer ? .85 : 1.8, window.devicePixelRatio || 1));
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -337,7 +338,7 @@ class App {
       button.addEventListener('click', () => this.applyQuality(button.dataset.quality));
     }
     try {
-      this.applyQuality(localStorage.getItem('dw_quality') || 'high');
+      this.applyQuality(localStorage.getItem('dw_quality') || (coarsePointer ? 'low' : 'high'));
     } catch { /* до создания сцены применим позже */ }
     this.player = new Player({ world: this.world, input: this.input, characterId: this.state.character || 'm', onStep: (run) => this.audio.step(run) });
     this.applySpeedSetting(this.state.settings?.speed);
@@ -798,7 +799,8 @@ class App {
 
   loop() {
     requestAnimationFrame(() => this.loop());
-    const dt = Math.min(0.05, this.clock.getDelta());
+    const elapsed = Math.min(.125,this.clock.getDelta());
+    const dt = Math.min(.05,elapsed);
     const active = this.started && !this.paused && !this.screens.anyOpen();
     this.input.enabled = active;
     if (this.started) {
@@ -817,7 +819,11 @@ class App {
         if (ferry && !ferry.moving) this.finishRide();
       } else if (active) {
         if (this.driving.active) this.driving.update(dt);
-        else this.player.update(dt);
+        else {
+          // Keep the walking clock independent of frame rate, with short collision steps.
+          const steps=Math.max(1,Math.ceil(elapsed*this.player.speedMultiplier/.052));
+          for(let i=0;i<steps;i++) this.player.update(elapsed/steps);
+        }
         this.state.playTime += dt;
       }
       for (const npc of this.world.npcs) {

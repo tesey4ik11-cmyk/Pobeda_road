@@ -1,10 +1,10 @@
 /** Игрок: ходьба/бег, коллизии, камера от третьего лица, шаги. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createHumanoid } from './characters.js?v=2026-12-25-18';
-import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-25-18';
-import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-25-18';
-import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-18';
+import { createHumanoid } from './characters.js?v=2026-12-25-19';
+import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-25-19';
+import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-25-19';
+import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-19';
 
 export class Player {
   constructor({ world, input, characterId = 'm', onStep }) {
@@ -160,7 +160,7 @@ export class Player {
     }
     this.unstickCooldown = Math.max(0, (this.unstickCooldown || 0) - dt);
     this.humanoid.group.position.copy(this.position);
-    this.humanoid.update(dt, this.speedRatio);
+    this.humanoid.update(dt, this.speedRatio, Math.sqrt(this.speedMultiplier/1.5));
     this.updateCamera(dt, false);
   }
 

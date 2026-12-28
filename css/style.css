@@ -648,3 +648,14 @@ body::after {
   #car-hint, #speedometer { font-size:13px; bottom:145px; }
 }
 #start-location { font:inherit; margin:5px 0 8px 6px; padding:7px 10px; background:#20251f; color:var(--gold-soft); border:1px solid #8e815e; border-radius:6px; max-width:100%; }
+
+#walk-rate { color:var(--gold); margin-left:8px; }
+.speed-btn { touch-action:manipulation; min-height:44px; }
+@media(max-width:760px),(max-height:520px){
+ .character-cards { gap:6px; flex-wrap:nowrap }
+ .character-card { min-width:0; width:31%; padding:8px 3px }
+ .character-card svg { width:100%; height:min(29vh,141px) }
+ .character-role {font-size:11px;overflow-wrap:anywhere}
+ .character-name {font-size:16px}
+ .speed-btn {padding:5px 2px;font-size:13px}
+}

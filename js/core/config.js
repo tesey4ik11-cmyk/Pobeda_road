@@ -19,8 +19,13 @@ export const CHARACTERS = {
     speed: 5.0,
     runSpeed: 10.0,
   },
+  r: {
+    id:'r', name:'Роберт', role:'городской фотограф', gender:'m', hat:'cap',
+    coat:0x23756e, pants:0x26374a, hair:0x382519, skin:0xc99670, boots:0x30291f,
+    speed:5, runSpeed:10,
+  },
   f: {
-    id: 'f',
+    id: 'f', gender: 'f', scale: .96,
     name: 'Ульяна',
     role: 'экскурсовод-волонтёр',
     coat: 0x6b2f3a,

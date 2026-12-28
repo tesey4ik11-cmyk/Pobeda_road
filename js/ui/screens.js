@@ -1,6 +1,6 @@
 /** Экраны и модальные панели: старт, выбор героя, памятники, квесты, диалоги. */
 
-import { escapeHtml } from '../core/utils.js?v=2026-12-25-18';
+import { escapeHtml } from '../core/utils.js?v=2026-12-25-19';
 
 const SCREENS = {
   loading: 'screen-loading',
@@ -68,6 +68,7 @@ export class Screens {
   /** Подсвечивает выбранную скорость героя в паузе. */
   renderSpeed() {
     const speed = this.state?.settings?.speed || 'normal';
+    document.getElementById('walk-rate').textContent = ({slow:'4,5 м/с',normal:'7,5 м/с',fast:'15 м/с'})[speed];
     for (const button of document.querySelectorAll('[data-speed]')) {
       const active = button.dataset.speed === speed;
       button.classList.toggle('is-active', active);
