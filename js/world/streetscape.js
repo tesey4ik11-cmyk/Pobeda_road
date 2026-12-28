@@ -1,9 +1,9 @@
-import { canopy } from './foliage.js?v=2026-12-25-23';
+import { canopy } from './foliage.js?v=2026-12-28-25';
 /** Уличная детализация: заборы частных домов, пешеходные переходы, таблички улиц. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32, polygonBounds } from '../core/utils.js?v=2026-12-25-23';
-import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-25-23';
+import { mulberry32, polygonBounds } from '../core/utils.js?v=2026-12-28-25';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-28-25';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);
@@ -156,6 +156,7 @@ function crosswalks(roads, terrain, isOnRoad) {
         const t = (step + 0.5) / steps;
         const x = a[0] + (b[0] - a[0]) * t;
         const z = a[1] + (b[1] - a[1]) * t;
+        if(terrain.victoryLayout?.nearJunction(x,z,32))continue;
         if (seen.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 55)) continue;
         let nearby = 0;
         for (const point of points) {

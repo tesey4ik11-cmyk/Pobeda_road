@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-25-23';
+import { mergeGeometries } from './street-arc.js?v=2026-12-28-25';
 
 // All dimensions are in metres. The nose points along -Z.
 export function createVehicleParts(model,index) {
@@ -7,11 +7,11 @@ export function createVehicleParts(model,index) {
   const L=length/2,W=width/2,[a,b,c,d]=wind;
   const van=index===2,suv=index===1,modern=index===3||index===6,wagon=index===5;
   const radius=van?.39:suv?.366:.318, sill=van?.47:suv?.40:.33;
-  const paint=[],trim=[],glass=[],tail=[],wheel=[];
+  const paint=[],trim=[],glass=[],tail=[],wheel=[],interior=[];
   const chrome=0xbcc3c7, rubber=0x171a1d, dark=0x292c30, lens=0xe5e8df;
   function add(list,geo,x=0,y=0,z=0,color=0xffffff) {
     geo.translate(x,y,z);
-    if(list===trim||list===wheel) {
+    if(list===trim||list===wheel||list===interior) {
       const col=new T.Color(color),v=new Float32Array(geo.attributes.position.count*3);
       for(let i=0;i<v.length;i+=3){v[i]=col.r;v[i+1]=col.g;v[i+2]=col.b;}
       geo.setAttribute('color',new T.BufferAttribute(v,3));
@@ -19,6 +19,20 @@ export function createVehicleParts(model,index) {
     list.push(geo);
   }
   const box=(list,w,h,l,x,y,z,color)=>add(list,new T.BoxGeometry(w,h,l),x,y,z,color);
+  function softBox(list,w,h,d,x,y,z,color,r=.035,tilt=0) {
+    const g=new T.BoxGeometry(w,h,d,4,4,4),p=g.attributes.position,n=g.attributes.normal;
+    r=Math.min(r,w/2-.001,h/2-.001,d/2-.001);
+    const core=[w/2-r,h/2-r,d/2-r];
+    for(let i=0;i<p.count;i++) {
+      const a=[p.getX(i),p.getY(i),p.getZ(i)];
+      const q=a.map((v,k)=>Math.max(-core[k],Math.min(core[k],v)));
+      const t=a.map((v,k)=>v-q[k]),len=Math.hypot(...t)||1;
+      p.setXYZ(i,q[0]+t[0]*r/len,q[1]+t[1]*r/len,q[2]+t[2]*r/len);
+      n.setXYZ(i,t[0]/len,t[1]/len,t[2]/len);
+    }
+    if(tilt)g.rotateX(tilt);
+    add(list,g,x,y,z,color);
+  }
   const V=p=>new T.Vector3(...p);
   function rod(list,p,q,w,h,color) {
     const from=V(p),to=V(q),dir=to.clone().sub(from),len=dir.length();
@@ -145,6 +159,30 @@ export function createVehicleParts(model,index) {
       box(trim,.04,.045,c-b,s*roofX*.83,top+.035,(b+c)/2,chrome);
     }
   }
+  // The cabin is visible through the glazing when the player enters a car.
+  box(interior,bottomX*1.98,.025,d-a-.04,0,lowY+.006,(a+d)/2,0x292d30);
+  softBox(interior,bottomX*1.85,.19,.32,0,lowY+.025,a+.19,0x34383b,.06);
+  softBox(interior,.22,.11,.08,0,lowY+.13,a+.28,0x242b2e,.025);
+  for(const s of [-1,1]) {
+    const x=s*W*.45,seatZ=mix(a,d,van?.27:.49);
+    softBox(interior,W*.71,.15,.44,x,lowY-.08,seatZ-.12,0x42464a,.06);
+    softBox(interior,W*.70,.45,.13,x,lowY+.09,seatZ+.12,0x3c4043,.055,.12);
+    softBox(interior,W*.40,.16,.12,x,lowY+.35,seatZ+.15,0x474b4d,.04);
+    for(const z of [seatZ-.21,seatZ-.05])
+      box(interior,.018,.012,.29,x,lowY+.002,z,0x56595a);
+    box(interior,.045,.22,d-a-.13,s*(bottomX-.035),lowY-.13,(a+d)/2,0x373c3e);
+  }
+  const rearZ=d-.22;
+  softBox(interior,bottomX*1.73,.14,.40,0,lowY-.08,rearZ-.16,0x44484a,.05);
+  softBox(interior,bottomX*1.72,.39,.13,0,lowY+.07,rearZ,0x3e4245,.05,.10);
+  for(const x of [-W*.45,W*.45])
+    softBox(interior,.28,.13,.11,x,lowY+.30,rearZ+.02,0x484c4e,.04);
+  const steering=new T.TorusGeometry(.145,.022,8,24).rotateX(-.55);
+  add(interior,steering,-W*.44,lowY+.13,a+.43,0x292c2e);
+  rod(interior,[-W*.44-.12,lowY+.13,a+.43],[-W*.44+.12,lowY+.13,a+.43],.025,.025,0x33373a);
+  rod(interior,[-W*.44,lowY+.13,a+.43],[-W*.44,lowY+.025,a+.49],.025,.025,0x33373a);
+  box(interior,.04,.16,.035,0,roofY-.075,b-.02,0x35383a);
+  softBox(interior,.21,.075,.035,0,roofY-.15,b-.035,0x494e51,.015);
   // Headlamps, radiator, bumpers and rear clusters.
   const front=-L-.052,back=L+.05,lightY=van?.94:belt-.21;
   for(const s of [-1,1]) {
@@ -171,6 +209,11 @@ export function createVehicleParts(model,index) {
         add(trim,panel,0,0,0,color);
       }
       lampPanel(0,rubber);lampPanel(.021,lens);
+      for(const u of [.55,.76]) {
+        const x=s*W*u,z=-L-.045+.09*u**4-.026;
+        add(trim,new T.CylinderGeometry(.043,.043,.018,16).rotateX(Math.PI/2),x,lightY+.006,z,0x778783);
+        add(trim,new T.SphereGeometry(.028,12,6).scale(1,1,.25),x,lightY+.006,z-.013,0xdbe4df);
+      }
     } else {
       box(trim,.48,.18,.075,s*(W-.27),lightY,front,rubber);
       box(trim,.42,.13,.082,s*(W-.28),lightY,front-.012,lens);
@@ -184,19 +227,33 @@ export function createVehicleParts(model,index) {
   }
   const grillW=index===0?W*.93:index===3?W*.69:W*1.1;
   box(trim,grillW,.19,.075,0,lightY,front,rubber);
-  for(let i=-1;i<=1;i++)box(trim,grillW-.035,.013,.082,0,lightY+i*.053,front-.015,chrome);
+  if(index===3) {
+    for(let row=0;row<3;row++)for(let col=0;col<10;col++) {
+      const x=(col-4.5)*.056+(row%2)*.018,y=lightY+(row-1)*.047;
+      add(trim,new T.TorusGeometry(.025,.004,4,6),x,y,front-.043,0x666d6c);
+    }
+  } else for(let i=-1;i<=1;i++)box(trim,grillW-.035,.013,.082,0,lightY+i*.053,front-.015,chrome);
   box(trim,.06,.045,.09,0,lightY,front-.02,chrome);
   for(const end of [-1,1]) {
     const bumper=new T.BoxGeometry(width*.99,.105,.14,12,1,1),p=bumper.attributes.position;
     for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)-end*.095*(Math.abs(p.getX(i))/W)**4);
     bumper.computeVertexNormals();
-    add(trim,bumper,0,sill+.09,end*(L+.015),modern||suv?rubber:chrome);
+    add(modern?paint:trim,bumper,0,sill+.09,end*(L+.015),suv?rubber:chrome);
     box(trim,.53,.145,.045,0,sill+.235,end*(L+.102),rubber);
     box(trim,.48,.112,.049,0,sill+.235,end*(L+.108),0xe5e4d8);
   }
   if(index===3)for(const s of [-1,1]) {
-    rod(trim,[s*.22,lightY-.08,front-.05],[s*(W-.11),sill+.20,front-.04],.028,.03,chrome);
-    box(trim,.18,.085,.075,s*(W-.24),sill+.16,front-.03,lens);
+    // The Vesta's X-shaped fascia follows the bumper contour.
+    function fascia(points,color,offset) {
+      const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(s*x,y)));
+      const g=new T.ShapeGeometry(shape),p=g.attributes.position,ix=g.index;
+      for(let i=0;i<p.count;i++)p.setZ(i,-L-offset+.09*(Math.abs(p.getX(i))/W)**4);
+      for(let i=0;i<ix.count;i+=3){const q=ix.getX(i);ix.setX(i,ix.getX(i+1));ix.setX(i+1,q);}
+      g.computeVertexNormals();add(trim,g,0,0,0,color);
+    }
+    fascia([[.20,lightY-.08],[W*.88,lightY-.10],[W*.92,sill+.18],[W*.62,sill+.17]],rubber,.068);
+    fascia([[.23,lightY-.09],[.28,lightY-.085],[W*.76,sill+.21],[W*.68,sill+.21]],chrome,.074);
+    box(trim,.15,.065,.055,s*(W-.23),sill+.19,-L-.055+.09*((W-.23)/W)**4,lens);
   }
   if(van)for(let x=-.65;x<=.66;x+=.22)
     box(paint,.032,.034,length-.44,x,top+.015,0);
@@ -232,7 +289,7 @@ export function createVehicleParts(model,index) {
       Math.cos(ang)*(radius-.011),Math.sin(ang)*(radius-.011),0x212429);
   }
   const parts={paint:mergeGeometries(paint),trim:mergeGeometries(trim),glass:mergeGeometries(glass),
-    tail:mergeGeometries(tail),wheel:mergeGeometries(wheel),radius,axles:[]};
+    tail:mergeGeometries(tail),wheel:mergeGeometries(wheel),interior:mergeGeometries(interior),radius,axles:[]};
   const plates=[];
   for(const end of [-1,1]) {
     const p=new T.PlaneGeometry(.445,.095);

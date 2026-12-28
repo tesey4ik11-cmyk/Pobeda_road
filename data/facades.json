@@ -1176,6 +1176,42 @@
       "roof": "#5a5a52",
       "material": "brick"
     },
+    "50-летия победы|12": {
+      "frame": 12, "material": "panel", "wall": "#c8c0aa", "roof": "#55534c",
+      "plinth": "#71685b", "trim": "#d9d4c6", "loggia": true, "shop": false,
+      "muralEdges": [2], "source": "Яндекс Панорамы, проспект 50-летия Победы"
+    },
+    "50-летия победы|14": {
+      "frame": 14, "material": "panel", "wall": "#c5bdab", "roof": "#55534c",
+      "plinth": "#675e52", "trim": "#ddd4bf", "accent": "#aa603e",
+      "loggia": true, "shop": false, "rails": ["#b66a40", "#c5b8a1", "#8c735e"],
+      "source": "Яндекс Панорамы, проспект 50-летия Победы"
+    },
+    "50-летия победы|16а": {
+      "frame": 16, "material": "brick", "wall": "#a65d42", "roof": "#55534c",
+      "plinth": "#6d6359", "trim": "#ded5c4", "flat": true, "shop": false,
+      "source": "Яндекс Панорамы, проспект 50-летия Победы"
+    },
+    "50-летия победы|29": {
+      "frame": 29, "material": "panel", "wall": "#b7ad9c", "roof": "#55534c",
+      "accent": "#8f6554", "plinth": "#67675c", "trim": "#e0d9ca", "shop": false,
+      "source": "Яндекс Панорамы, кадр 664"
+    },
+    "50-летия победы|30а": {
+      "frame": 30, "material": "plaster", "wall": "#b7bcb1", "roof": "#55534c",
+      "trim": "#46734d", "plinth": "#656a60", "flat": true, "shop": true,
+      "source": "Яндекс Панорамы, кадр 661"
+    },
+    "50-летия победы|30": {
+      "frame": 30, "material": "panel", "wall": "#c0b9a7", "roof": "#55534c",
+      "accent": "#9b6b57", "plinth": "#68675e", "trim": "#ddd8ca", "loggia": true,
+      "shop": false, "source": "Яндекс Панорамы, кадр 663"
+    },
+    "50-летия победы|34": {
+      "frame": 34, "material": "panel", "wall": "#dadbd5", "roof": "#ba2632",
+      "trim": "#c52c36", "plinth": "#68685f", "flat": true, "shop": true,
+      "source": "Яндекс Панорамы, кадр 663"
+    },
     "50-летия победы|32": {
       "school": true, "ribbonWindows": true, "shop": false, "frame": 32,
       "material": "brick", "wall": "#dfc394", "plinth": "#dddcd4", "roof": "#58504b"

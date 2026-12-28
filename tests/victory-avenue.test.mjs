@@ -30,7 +30,7 @@ for(let i=0;i<MODELS.length;i++) {
   const parts=createVehicleParts(MODELS[i],i);
   assert.equal(parts.axles.length,4);
   assert(parts.radius>.29 && parts.radius<.42);
-  for(const key of ['paint','trim','glass','tail','wheel','parked']) {
+  for(const key of ['paint','trim','glass','tail','wheel','parked','interior']) {
     const g=parts[key];
     assert(g.attributes.position.count>0,key);
     for(const attr of ['position','normal']) {
@@ -38,7 +38,7 @@ for(let i=0;i<MODELS.length;i++) {
       assert(g.attributes[attr].array.every(Number.isFinite),key+' '+attr);
     }
   }
-  assert(parts.trim.attributes.color && parts.parked.attributes.color);
+  assert(parts.trim.attributes.color && parts.parked.attributes.color && parts.interior.attributes.color);
   assert(parts.plate.attributes.uv);
   assert(!parts.paint.attributes.color);
   const distant=createDistantVehicleParts(MODELS[i],i);

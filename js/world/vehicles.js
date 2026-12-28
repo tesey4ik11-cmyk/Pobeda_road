@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createVehicleParts, createDistantVehicleParts } from './vehicle-mesh.js?v=2026-12-25-23';
+import { createVehicleParts, createDistantVehicleParts } from './vehicle-mesh.js?v=2026-12-28-25';
 
 // Original silhouettes, in metres. Forward is local -Z.
 export const MODELS=[
@@ -19,6 +19,7 @@ function makeParts(index) {
 }
 
 const trimMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.22});
+const interiorMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.02});
 const glassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.12,metalness:.38,side:T.DoubleSide,envMapIntensity:1.15});
 const tailMat=new T.MeshStandardMaterial({color:0xb31008,emissive:0xff1306,emissiveIntensity:.035});
 const coarse=globalThis.matchMedia?.('(pointer: coarse)').matches;
@@ -94,15 +95,19 @@ function addReflections(){
 export function playerCar(index) {
   addReflections();
   const root=new T.Group(),parts=makeParts(index),paint=paintMat.clone(),rear=tailMat.clone(),wheels=[];
+  const glazing=glassMat.clone();
+  glazing.transparent=true;glazing.opacity=.53;glazing.depthWrite=false;glazing.metalness=.19;
   root.name=MODELS[index].name;
   paint.color.set(MODELS[index].color);
-  for(const [key,material] of [['paint',paint],['trim',trimMat],['tail',rear],['glass',glassMat],['plate',plateMat]])
+  for(const [key,material] of [['paint',paint],['trim',trimMat],['interior',interiorMat],['tail',rear],['glass',glazing],['plate',plateMat]])
     root.add(new T.Mesh(parts[key],material));
   for(const pos of parts.axles) {
     const axle=new T.Group(),wheel=new T.Mesh(parts.wheel,trimMat);
     axle.position.set(...pos); axle.add(wheel); root.add(axle); wheels.push({wheel,axle});
   }
   root.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true;});
+  const windows=root.children.find(m=>m.material===glazing);
+  windows.castShadow=false;windows.receiveShadow=false;windows.renderOrder=2;
   const blur=document.createElement('canvas');blur.width=blur.height=64;
   const ctx=blur.getContext('2d'),grad=ctx.createRadialGradient(32,32,12,32,32,32);
   grad.addColorStop(0,'rgba(0,0,0,.82)');grad.addColorStop(1,'rgba(0,0,0,0)');

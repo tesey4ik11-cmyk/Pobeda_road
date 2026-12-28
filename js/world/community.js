@@ -1,8 +1,8 @@
 /** Детали городской среды: заборы школ и садов, детские площадки, кусты и клумбы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { schools, fenceRuns } from './school-boundaries.js?v=2026-12-25-23';
-import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-25-23';
+import { schools, fenceRuns } from './school-boundaries.js?v=2026-12-28-25';
+import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-28-25';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);
@@ -227,7 +227,7 @@ function schoolFence(terrain, six, barriers) {
   return parts;
 }
 
-export function buildCommunity({ amenities = [], buildings = [], terrain, greenery = [] } = {}) {
+export function buildCommunity({ amenities = [], buildings = [], terrain, greenery = [], detailedArea = () => false } = {}) {
   const group = new THREE.Group();
   group.name = 'community';
   group.userData.barriers=[];
@@ -241,6 +241,7 @@ export function buildCommunity({ amenities = [], buildings = [], terrain, greene
 
   for (const amenity of amenities) {
     if (amenity.type !== 'school' && amenity.type !== 'kindergarten') continue;
+    if (amenity.type === 'kindergarten' && detailedArea(amenity.x, amenity.z)) continue;
     if (amenity.type==='school' && /№\s*[46]$/.test(amenity.name)) {
       const six=amenity.name.endsWith('6');
       fenceParts.push(...schoolFence(terrain,six,group.userData.barriers));
@@ -305,6 +306,7 @@ export function buildCommunity({ amenities = [], buildings = [], terrain, greene
   }
   for (const amenity of amenities) {
     if (amenity.type !== 'playground') continue;
+    if (detailedArea(amenity.x, amenity.z)) continue;
     slideParts.push(...playgroundParts(amenity.x, amenity.z, terrain, random));
   }
 

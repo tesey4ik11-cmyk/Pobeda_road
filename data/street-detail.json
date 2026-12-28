@@ -11,7 +11,7 @@
     { "pattern": "панина", "kind": "historic", "sidewalk": 2.0, "lampStep": 28, "treeStep": 15, "benchStep": 72 },
     { "pattern": "волжская", "kind": "historic", "sidewalk": 2.2, "lampStep": 30, "treeStep": 12, "benchStep": 58 },
     { "pattern": "толбухина", "kind": "historic", "sidewalk": 2.0, "lampStep": 28, "treeStep": 14, "benchStep": 70 },
-    { "pattern": "розы люксембург|люксембург", "kind": "mixed", "sidewalk": 2.4, "lampStep": 28, "treeStep": 13, "benchStep": 58 },
+    { "pattern": "розы люксембург|люксембург", "kind": "modern", "sidewalk": 2.4, "lampStep": 28, "treeStep": 13, "benchStep": 58 },
     { "pattern": "дементьева", "kind": "modern", "sidewalk": 2.6, "lampStep": 30, "treeStep": 14, "benchStep": 76 },
     { "pattern": "комсомольская", "kind": "modern", "sidewalk": 2.6, "lampStep": 28, "treeStep": 13, "benchStep": 66 },
     { "pattern": "крупской", "kind": "modern", "sidewalk": 2.5, "lampStep": 30, "treeStep": 14, "benchStep": 78 },

@@ -1,8 +1,8 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, mergeGeometries } from './street-arc.js?v=2026-12-25-23';
-import { makePlazaTexture } from './moto-textures.js?v=2026-12-25-23';
-import { isVictoryAvenue, roadWidth, sampleLane, victorySignalColor } from './avenue-layout.js?v=2026-12-25-23';
-import { spatialInstances, spatialMesh } from '../graphics/spatial-batches.js?v=2026-12-25-23';
+import { makeStreetChain, mergeGeometries } from './street-arc.js?v=2026-12-28-25';
+import { makePlazaTexture } from './moto-textures.js?v=2026-12-28-25';
+import { isVictoryAvenue, roadWidth, sampleLane, victorySignalColor } from './avenue-layout.js?v=2026-12-28-25';
+import { spatialInstances, spatialMesh } from '../graphics/spatial-batches.js?v=2026-12-28-25';
 
 const Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1);
 const v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -37,35 +37,45 @@ function closest(samples,p) {
   return best;
 }
 
-export function buildVictoryAvenue(layout,terrain,isBlocked=()=>false,{buildings=[],pads=[],shops=[],roads=[]}={}) {
+export function buildVictoryAvenue(layout,terrain,isBlocked=()=>false,
+  {buildings=[],pads=[],shops=[],roads=[],infrastructure=null,colliders=[]}={}) {
   const group=new T.Group();group.name='Проспект 50-летия Победы';
-  const steel=new T.MeshStandardMaterial({color:0x747c7c,roughness:.65,metalness:.48});
+  const steel=new T.MeshStandardMaterial({color:0x929999,roughness:.69,metalness:.34});
   const metal=new T.MeshStandardMaterial({color:0x535b5d,roughness:.62,metalness:.5});
   const box=new T.BoxGeometry(1,1,1),posts=[],rails=[],bars=[],caps=[];
   const height=p=>terrain.meshHeightAt(...p);
   const samples=new Map(layout.avenues.map(r=>[r,sampleLane(r,2)]));
   const nearCross=(p)=>layout.junctions.some(j=>dist(p,[j.x,j.z])<Math.max(9,roadWidth(j.crossRoad)/2+5));
-  for(const road of layout.avenues)for(const s of samples.get(road)) {
-    const m=layout.medianAt(s.point,s.dir,road);
-    if(!m || layout.avenues.indexOf(road)>layout.avenues.indexOf(m.other.road))continue;
-    if(nearCross(m.point) || terrain.waterAt?.(...m.point) ||
-      terrain.roadIndex?.hit(...m.point,{drivable:true,margin:.55}) || isBlocked(...m.point,.4))continue;
-    const offset=dist(s.point,m.point);
-    const a=add(s.start,m.normal,offset),b=add(s.end,m.normal,offset);
-    if([a,b].some(p=>terrain.roadIndex?.hit(...p,{drivable:true,margin:.55}) || isBlocked(...p,.4)))continue;
-    const ya=height(a)+.045,yb=height(b)+.045;
-    for(const h of [.23,1.04])rails.push(beam(vec(a,ya+h),vec(b,yb+h),.045,.055));
-    posts.push(new T.Matrix4().compose(vec(a,ya+.56),new T.Quaternion(),v(.075,1.12,.075)));
-    caps.push(new T.Matrix4().compose(vec(a,ya+1.14),new T.Quaternion(),v(.103,.06,.103)));
-    const n=Math.max(2,Math.round(dist(a,b)/.23));
-    for(let i=1;i<n;i++) {
-      const t=i/n,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],y=ya+(yb-ya)*t;
-      bars.push(new T.Matrix4().compose(vec(p,y+.62),new T.Quaternion(),v(.025,.8,.025)));
+  // The mapped railing follows the median between Motorostroiteley and
+  // Tereshkovoy. Do not extend it along unverified sections of the avenue.
+  const postAt=(p,y)=>{
+    posts.push(new T.Matrix4().compose(vec(p,y+.5),new T.Quaternion(),v(.065,1,.065)));
+    caps.push(new T.Matrix4().compose(vec(p,y+1.02),new T.Quaternion(),v(.095,.05,.095)));
+  };
+  for(const fence of infrastructure?.fences || [])for(let j=1;j<fence.p.length;j++) {
+    const start=fence.p[j-1],end=fence.p[j],length=dist(start,end),n=Math.ceil(length/2);
+    for(let k=0;k<n;k++) {
+      const point=t=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
+      const a=point(k/n),b=point((k+1)/n),mid=point((k+.5)/n);
+      if(nearCross(mid) || terrain.waterAt?.(...mid) || isBlocked(...mid,.25) ||
+        [a,b].some(p=>terrain.roadIndex?.hit(...p,{drivable:true,margin:.35})))continue;
+      const ya=height(a)+.045,yb=height(b)+.045;
+      for(const h of [.18,.94])rails.push(beam(vec(a,ya+h),vec(b,yb+h),.045,.05));
+      postAt(a,ya);
+      if(k===n-1)postAt(b,yb);
+      bars.push(beam(vec(a,ya+.22),vec(b,yb+.90),.032,.035));
+      bars.push(beam(vec(a,ya+.90),vec(b,yb+.22),.032,.035));
+      const d=[(b[0]-a[0])/dist(a,b),(b[1]-a[1])/dist(a,b)],r=right(d);
+      const polygon=[add(a,r,-.075),add(b,r,-.075),add(b,r,.075),add(a,r,.075)];
+      const xs=polygon.map(p=>p[0]),zs=polygon.map(p=>p[1]);
+      colliders.push({polygon,bounds:{minX:Math.min(...xs),maxX:Math.max(...xs),
+        minZ:Math.min(...zs),maxZ:Math.max(...zs)},padY:Math.min(ya,yb),
+        topY:Math.max(ya,yb)+1.04,floors:1});
     }
   }
   instances(group,box,steel,posts,'Стойки ограды');
   instances(group,box,steel,rails,'Поручни ограды');
-  instances(group,box,steel,bars,'Вертикальные прутья',false);
+  instances(group,box,steel,bars,'Диагонали ограды',false);
   instances(group,box,steel,caps,'Оголовки стоек');
   group.userData.fencePanels=rails.length/2;
 
@@ -160,7 +170,9 @@ export function buildVictoryAvenue(layout,terrain,isBlocked=()=>false,{buildings
     approaches.push({p:add(stop,d,1.2),dir:d,width:oneWay?width:width/2,axis,offset});
   }
   layout.junctions.forEach((j,index)=>{
-    const signalized=/моторостроител|комсомольск/i.test(j.name);
+    const signalized=infrastructure?.signals
+      ? infrastructure.signals.some(s=>dist(s.p,[j.x,j.z])<18)
+      : /моторостроител|комсомольск/i.test(j.name);
     const marked=signalized||/розы люксембург/i.test(j.name);
     if(!marked)return;
     const center=[j.x,j.z],offset=(index%3)*7;

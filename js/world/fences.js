@@ -19,7 +19,7 @@ import {
   polygonArea,
   polygonBounds,
   polygonCentroid,
-} from '../core/utils.js?v=2026-12-25-23';
+} from '../core/utils.js?v=2026-12-28-25';
 
 /** Памятники, рядом с которыми находятся школы № 2 и № 4. */
 const SCHOOL_MONUMENT_IDS = ['shkola-2', 'shitov', 'egorov'];
@@ -514,7 +514,7 @@ function accumulatorToGeometry(data) {
  * @param {object} [options.city] — data/city.json
  * @returns {THREE.Group}
  */
-export function buildFences({ colliders = [], terrain, monuments = [], poi = {}, city = {} } = {}) {
+export function buildFences({ colliders = [], terrain, monuments = [], poi = {}, city = {}, excludeArea = () => false } = {}) {
   const group = new THREE.Group();
   group.name = 'fences';
   group.userData = { buildings: [], anchors: [], gates: 0, posts: 0, drawCalls: 0 };
@@ -554,6 +554,9 @@ export function buildFences({ colliders = [], terrain, monuments = [], poi = {},
     if (area < FENCE.schoolMinArea) continue;
     const floors = resolveFloors(building);
     if (floors < FENCE.minFloors || floors > FENCE.maxFloors) continue;
+    const centroid=polygonCentroid(polygon);
+    // The marked courtyards use their mapped site boundaries.
+    if (excludeArea(centroid[0],centroid[1])) continue;
 
     let distance = Infinity;
     let anchorId = null;
@@ -580,7 +583,7 @@ export function buildFences({ colliders = [], terrain, monuments = [], poi = {},
       polygon,
       sourcePolygon: building.p,
       bounds: polygonBounds(polygon),
-      centroid: polygonCentroid(polygon),
+      centroid,
       area,
       floors,
       distance,

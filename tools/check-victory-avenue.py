@@ -32,16 +32,19 @@ with sync_playwright() as pw:
           if(w.terrain.roadIndex.hit(m.elements[12],m.elements[14],{drivable:true}))bad++;
         }
       });
-      return {panels,signals,postsOnRoad:bad};
+      return {panels,signals,postsOnRoad:bad,powerSupports:w.powerNetwork.userData.supportCount};
     }""")
     print(stats,flush=True)
     assert stats['panels']>100 and stats['signals']>=4 and stats['postsOnRoad']==0,stats
+    assert stats['powerSupports']>=10,stats
     for label,view in {
         'median':[-881,493,2.1,-945,453,2.8],
         'signals':[-927,464,2.2,-957,444,4.0],
         'rosa':[-422,788,2.0,-405,775,2.5],
         'tereshkova':[-580,689,2.0,-564,679,2.7],
         'shops':[-902,379,2.0,-858,373,2.4],
+        'mural':[-751,573,2.1,-853,561,12.5],
+        'power':[-420,760,2.1,-445,715,15],
         'school':[-805,815,2.0,-804,780,6.0],
     }.items():
         img=page.evaluate("""([x,z,h,tx,tz,th])=>{
@@ -56,7 +59,7 @@ with sync_playwright() as pw:
     for index in range(7):
         img=page.evaluate("""async(index)=>{
           const a=window.__TUETAEV__,T=await import('./assets/vendor/three.module.min.js?v=2026-12-08-3');
-          const {playerCar}=await import('./js/world/vehicles.js?v=2026-12-25-23');
+          const {playerCar}=await import('./js/world/vehicles.js?v=2026-12-28-25');
           const s=new T.Scene();s.background=new T.Color(0xacc7dd);
           s.add(new T.HemisphereLight(0xfff4dd,0x776b5e,2.1));
           const sun=new T.DirectionalLight(0xfff1de,2.5);sun.position.set(6,10,7);s.add(sun);

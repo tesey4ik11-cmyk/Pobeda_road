@@ -1,8 +1,37 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-25-23';
+import { applySurface } from '../graphics/materials.js?v=2026-12-28-25';
+
+function muralElevation() {
+  const canvas=document.createElement('canvas');
+  canvas.width=512;canvas.height=1024;
+  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  const polygon=(points,color)=>{
+    c.fillStyle=color;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+    c.closePath();c.fill();
+  };
+  c.fillStyle='#d18c46';c.fillRect(0,0,w,h);
+  for(let y=-170;y<h+340;y+=340) {
+    polygon([[0,y-170],[256,y],[512,y-170],[512,y+30],[256,y+200],[0,y+30]],'#bd4e3b');
+    polygon([[0,y+28],[256,y+199],[512,y+28],[512,y+64],[256,y+237],[0,y+64]],'#477c96');
+    polygon([[256,y-135],[445,y],[256,y+135],[67,y]],'#d8793b');
+    polygon([[256,y-85],[375,y],[256,y+85],[137,y]],'#e3aa50');
+    polygon([[256,y-43],[318,y],[256,y+43],[194,y]],'#bd4d3e');
+  }
+  // Fine ceramic joints and slight variation across individual tiles.
+  let seed=127;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let y=0;y<h;y+=12)for(let x=0;x<w;x+=12) {
+    c.fillStyle=rand()<.5?'#ffffff0d':'#3e2e2412';c.fillRect(x+1,y+1,11,11);
+    c.fillStyle='#5041362c';c.fillRect(x,y,12,.8);c.fillRect(x,y,.8,12);
+  }
+  c.fillStyle='#745e48';c.fillRect(0,0,9,h);c.fillRect(w-9,0,9,h);
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  return {material:applySurface(new T.MeshStandardMaterial({map,roughness:.82}),'masonry'),period:1};
+}
 
 // One elevation per address, repeated in whole bays. Frame numbers refer to panoramas_ref.
 export function elevation(profile, floors, blank=false, bayCount=null) {
+  if(profile.mural)return muralElevation();
   const {wall,material,frame,plinth,trim,shopName,loggia}=profile;
   const wood=material==='wood', brick=material==='brick';
   const bays=blank?1:Math.max(1,Math.min(wood?4:6,bayCount|| (wood?4:6)));
