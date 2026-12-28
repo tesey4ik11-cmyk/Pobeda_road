@@ -231,6 +231,7 @@
       "material": "panel"
     },
     "моторостроителей|49": {
+      "loggia": true, "trim": "#9eaaa2",
       "wall": "#bfbcb1",
       "roof": "#4d4d4d",
       "material": "panel",
@@ -281,6 +282,7 @@
       "trim": "#e1ddd2"
     },
     "моторостроителей|56а": {
+      "frame": 616, "flat": true, "shop": true, "trim": "#c32b23",
       "wall": "#e8e6df",
       "roof": "#6a6a62",
       "material": "plaster"
@@ -1073,12 +1075,13 @@
       "material": "panel"
     },
     "моторостроителей|48": {
-      "frame": 618, "shop": false, "loggia": true, "trim": "#ac8667",
+      "frame": 618, "shop": false, "loggia": true, "trim": "#386eb7",
       "wall": "#dcd2b2",
       "roof": "#555550",
       "material": "panel"
     },
     "моторостроителей|50": {
+      "frame": 617, "loggia": true, "shop": false, "trim": "#93a9b5",
       "wall": "#ded6b8",
       "roof": "#555550",
       "material": "panel"
@@ -1217,6 +1220,10 @@
       "shop": true
     },
     "моторостроителей|51": {
+      "byFloor": {
+        "9": {"frame":618,"wall":"#c7c9c5","material":"panel","shop":false,"loggia":true,"trim":"#8ca99d"},
+        "1": {"frame":618,"wall":"#adb7bb","material":"panel","shop":true,"trim":"#367766","flat":true}
+      },
       "wall": "#c8bfae",
       "roof": "#4d4d4d",
       "material": "brick"
@@ -1232,9 +1239,18 @@
       "material": "brick"
     },
     "моторостроителей|63б": {
+      "frame": 614, "shop": true, "trim":"#435b4c",
       "wall": "#cfc8bc",
-      "roof": "#5a5a52",
+      "roof": "#364f43",
       "material": "plaster"
+    },
+    "50-летия победы|9а": {
+      "frame":613,"material":"panel","wall":"#ad7144","trim":"#a96837",
+      "frieze":"#315e94","shop":true,"flat":true,"roof":"#466584"
+    },
+    "50-летия победы|7а": {
+      "frame":614,"material":"brick","wall":"#ab745a","trim":"#614636",
+      "shop":true,"roof":"#64493d"
     },
     "моторостроителей|69б": {
       "wall": "#d8d0b4",
@@ -1439,6 +1455,11 @@
   },
   "shopSigns": {},
   "coordinateOverrides": [
+    {
+      "x": -728.2, "z": 115.7, "radius": 4,
+      "frame": 618, "material":"panel", "wall":"#a45531",
+      "lowerWall":"#454c54", "roof":"#3f454a", "trim":"#424955", "flat":true, "shop":true
+    },
     {
       "x": -756.3,
       "z": 282.8,

@@ -250,11 +250,11 @@ export function makePromenadeTexture() {
     }
   }
 
-  /* --- центральная полоса крупных плит: 4 x 8 плит --- */
+  // Rectangular pavers between the two edge bands, panorama 618.
   ctx.fillStyle = joint;
   ctx.fillRect(center.x, 0, center.w, SIZE);
-  const cols = 4;
-  const rows = 8;
+  const cols = 24;
+  const rows = 40;
   const slabW = center.w / cols;
   const slabH = SIZE / rows;
   for (let row = 0; row < rows; row += 1) {
@@ -263,7 +263,7 @@ export function makePromenadeTexture() {
       const y = row * slabH;
       const tone = shade(pick(rng, slabTones), randomRange(rng, -0.07, 0.07));
       ctx.fillStyle = tone;
-      ctx.fillRect(x + 2, y + 2, slabW - 4, slabH - 4);
+      ctx.fillRect(x + .65, y + .65, slabW - 1.3, slabH - 1.3);
 
       // мягкий перепад освещения по плите (верх светлее, низ темнее)
       const gradient = ctx.createLinearGradient(x, y, x + slabW, y + slabH);
@@ -274,7 +274,7 @@ export function makePromenadeTexture() {
       ctx.fillRect(x + 2, y + 2, slabW - 4, slabH - 4);
 
       // износ: водяные разводы, потёртости, въевшаяся пыль
-      const blotches = 2 + Math.floor(rng() * 2);
+      const blotches = rng()<.12 ? 1 : 0;
       for (let i = 0; i < blotches; i += 1) {
         const bx = x + randomRange(rng, 12, slabW - 12);
         const by = y + randomRange(rng, 12, slabH - 12);

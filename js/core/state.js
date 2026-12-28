@@ -1,6 +1,6 @@
 /** Состояние игры, прогресс и сохранение. */
 
-import { SAVE_KEY, SPEED } from './config.js?v=2026-12-25-16';
+import { SAVE_KEY, SPEED } from './config.js?v=2026-12-25-17';
 
 /** Приводит сохранённые настройки к допустимому виду (старые сейвы → значения по умолчанию). */
 function normalizeSettings(raw) {

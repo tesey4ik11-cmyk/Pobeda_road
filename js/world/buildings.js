@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-16';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-16';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-16';
+import { elevation } from './elevation.js?v=2026-12-25-17';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-17';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-17';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-16';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-17';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1182,16 +1182,16 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
       edges.push({ a, b, length, from: perimeterTotal });
       perimeterTotal += length;
     }
-    const surveyed = Boolean(addressOverride?.frame);
+    const surveyed = Boolean(override?.frame);
     const sobornaya=overrideKey.startsWith('соборная|');
     const boulevard=overrideKey.startsWith('моторостроителей|');
     const standard = !surveyed && (sobornaya || boulevard || floors >= 4 || (materialKey === 'brick' && floors <= 3));
     if (surveyed || standard) {
-      const baseProfile = surveyed ? addressOverride : {
+      const baseProfile = surveyed ? override : {
         frame: 41 + floors, material: materialKey, wall: '#d8d6cf',
         shop: shopGround, loggia: floors >= 5,
       };
-      const key = surveyed ? overrideKey + "-f" + floors : [materialKey, floors, Number(shopGround)].join('-');
+      const key = surveyed ? (addressOverride ? overrideKey : 'point-'+override.frame) + "-f" + floors : [materialKey, floors, Number(shopGround)].join('-');
       const dominant = dominantFacadeEdge(edges);
       const outward = signedArea(polygon)>0 ? -1 : 1;
       for (const edge of edges) {

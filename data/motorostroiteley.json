@@ -14,13 +14,13 @@
     {
       "kind": "promenade",
       "from": 608,
-      "to": 790,
+      "to": 994,
       "halfWidth": 7,
       "lawn": 8.5
     },
     {
       "kind": "asphalt",
-      "from": 790,
+      "from": 994,
       "to": 2000,
       "halfWidth": 4.8,
       "sidewalk": 2.5,
@@ -30,6 +30,7 @@
   ],
   "arch": {
     "s": 645,
+    "exit": 982,
     "width": 15.6,
     "height": 7.4,
     "text": "С ДНЁМ ВЕЛИКОЙ ПОБЕДЫ!",

@@ -1,12 +1,12 @@
-import { Fleet } from './vehicles.js?v=2026-12-25-16';
-import { canopy } from './foliage.js?v=2026-12-25-16';
-import { subtractCrossings } from './street-intersections.js?v=2026-12-25-16';
+import { Fleet } from './vehicles.js?v=2026-12-25-17';
+import { canopy } from './foliage.js?v=2026-12-25-17';
+import { subtractCrossings } from './street-intersections.js?v=2026-12-25-17';
 /** Улица Моторостроителей: покрытия, бульвар, арка, малые формы, деревья, транспорт.
  *  Всё строится по осевой линии из OSM и параметрам data/motorostroiteley.json.
  *  Ничего не меняет в существующих мешах — только добавляет детализацию поверх. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-16';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-25-17';
 import {
   makePromenadeTexture,
   makePlazaTexture,
@@ -16,7 +16,7 @@ import {
   makeStreetFlagTexture,
   makeClearanceTexture,
   makeGarlandTexture,
-} from './moto-textures.js?v=2026-12-25-16';
+} from './moto-textures.js?v=2026-12-25-17';
 
 /* Высоты над рельефом: дорога в игре лежит на +0.2, площадки — чуть выше. */
 const Y_PAVED = 0.12;
@@ -445,12 +445,13 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
   // зебры: полосы поперёк улицы
   for (const crossing of Array.isArray(config.crossings) ? config.crossings : []) {
     const s = Number(crossing) || 0;
+    const paved=promenadeSections.some(section=>s>=section.from&&s<=section.to);
     const dir = chain.dir(s);
     for (let i = -4; i <= 4; i += 1) {
       const [x, z] = chain.lateral(s,i*.94);
       const bar = new THREE.BoxGeometry(.48,.012,3.8);
       const matrix = new THREE.Matrix4().compose(
-        new THREE.Vector3(x, terrain.meshHeightAt(x, z) + Y_MARK, z),
+        new THREE.Vector3(x, terrain.meshHeightAt(x, z) + (paved ? Y_PAVED+.014 : Y_MARK), z),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(dir[0], dir[1])),
         new THREE.Vector3(1, 1, 1),
       );
@@ -469,6 +470,7 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
   const bollardSpots = [];
   const skipNear = (s, list, radius) => list.some((value) => Math.abs(value - s) < radius);
   const crossings = (Array.isArray(config.crossings) ? config.crossings : []).map(Number);
+  if(config.arch?.exit) crossings.push(config.arch.exit);
   const archS = Number(config.arch?.s) || -100;
   for (const section of promenadeSections) {
     for (let s = section.from + 4; s <= section.to - 3; s += Number(config.props?.bollardStep) || 3.2) {
@@ -505,15 +507,9 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
     for (let s = section.from + 10; s <= section.to - 8; s += step) {
       if (skipNear(s, crossings, 7) || Math.abs(s - archS) < 6) continue;
       const dir = chain.dir(s);
-      // как на панораме: часть блоков стоит по центру бульвара поперёк, часть — у кромки
-      if (index % 2 === 0) {
-        const [x, z] = chain.lateral(s, 0);
-        benchSpots.push({ x, z, angle: Math.atan2(dir[0], dir[1]) + Math.PI / 2 });
-      } else {
-        const side = index % 4 === 1 ? -1 : 1;
-        const [x, z] = chain.lateral(s, side * (section.halfWidth - 1.5));
-        benchSpots.push({ x, z, angle: Math.atan2(dir[0], dir[1]) });
-      }
+      const side = index % 2 ? -1 : 1;
+      const [x, z] = chain.lateral(s, side * (section.halfWidth - 1.5));
+      benchSpots.push({ x, z, angle: Math.atan2(dir[0], dir[1]) });
       index += 1;
     }
   }
@@ -697,6 +693,7 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
 
   /* ---------- арка ---------- */
   if (config.arch) group.add(buildArch({ chain, terrain, config }));
+  if(config.arch?.exit) group.add(buildArch({chain,terrain,config:{arch:{...config.arch,s:config.arch.exit}}}));
 
   /* ---------- киоски ---------- */
   for (const kiosk of Array.isArray(config.kiosks) ? config.kiosks : []) {
@@ -711,6 +708,7 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
 
   /* ---------- припаркованные машины ---------- */
   const carSpots = (Array.isArray(config.parkedCars) ? config.parkedCars : []).filter(car => {
+    if(promenadeSections.some(section=>car.s>=section.from && car.s<=section.to && Math.abs(car.offset)<=section.halfWidth+1.5)) return false;
     const [x,z] = chain.lateral(Number(car.s) || 0, (Number(car.side) || 1) * (Number(car.offset) || 7));
     return !terrain.roadIndex?.hit(x,z,{margin:2.5,drivable:true,matches:r=>/50-летия победы/i.test(r.l || '')});
   });
