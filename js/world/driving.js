@@ -1,6 +1,6 @@
-import { MODELS, playerCar, Fleet } from './vehicles.js?v=2026-12-25-19';
-import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-25-19';
-import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-19';
+import { MODELS, playerCar, Fleet } from './vehicles.js?v=2026-12-25-20';
+import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-25-20';
+import { cameraClearFraction } from './camera-collision.js?v=2026-12-25-20';
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
 
 export class Driving {
@@ -209,6 +209,7 @@ export class Driving {
 
   parkCurrent() {
     if(!this.current?.body) return;
+    this.p.input.setDriving(false);
     this.active=false;this.current.body.kind='parked';
     this.current.body.vx=this.current.body.vz=this.current.body.omega=0;
     this.speed=0;this.syncBody(this.current.body);
@@ -257,10 +258,11 @@ export class Driving {
     } else {this.personal=spot;this.paint.color.set(this.model.color);}
     this.speed=initialSpeed;this.steer=0;
     this.active=this.root.visible=true;
+    p.input.setDriving(true);
     p.position.set(spot.x,this.world.sampleHeight(spot.x,spot.z),spot.z);
     this.yaw=p.camYaw=spot.yaw;p.camPitch=.26;
     p.humanoid.group.visible=false;p.velocityY=0;
-    this.update(0);this.toast(this.model.name+' · Пробел — ручник · F — выйти');
+    this.update(0);this.toast(this.model.name+(p.input.isTouch()?' · R — задний ход':' · Пробел — ручник · F — выйти'));
   }
 
   storeCar(hide) {

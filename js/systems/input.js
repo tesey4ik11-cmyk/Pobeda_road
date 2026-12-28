@@ -1,6 +1,6 @@
 /** Управление: клавиатура, мышь с pointer lock, тач-джойстик и свайп-обзор. */
 
-import { KEYMAP } from '../core/config.js?v=2026-12-25-19';
+import { KEYMAP } from '../core/config.js?v=2026-12-25-20';
 
 /** Чувствительность свайпа: полный свайп по ширине телефона ≈ 130–150°. */
 const TOUCH_LOOK_X = 2.4;
@@ -12,6 +12,7 @@ export class Input {
   constructor(canvas) {
     this.canvas = canvas;
     this.keys = new Set();
+    this.drivePointers = new Map();
     this.mouseDelta = { x: 0, y: 0 };
     this.locked = false;
     this.canLock = false;
@@ -97,7 +98,16 @@ export class Input {
     this.touchMode = Boolean(enabled);
   }
 
+  setDriving(active) {
+    this.resetTouch();
+    this.driving = active;
+    document.body.classList.toggle('is-driving', active);
+  }
+
   resetTouch() {
+    this.stickId = null;
+    for (const button of this.drivePointers.values()) button.classList.remove('held');
+    this.drivePointers.clear();
     this.touch.active = false;
     this.touch.x = 0;
     this.touch.y = 0;
@@ -113,7 +123,32 @@ export class Input {
     const action = document.getElementById('touch-action');
     if (!stick || !knob) return;
 
-    let stickId = null;
+    this.stickId = null;
+    const release = event => {
+      const button = this.drivePointers.get(event.pointerId);
+      if (!button) return;
+      this.drivePointers.delete(event.pointerId);
+      if (![...this.drivePointers.values()].includes(button)) button.classList.remove('held');
+    };
+    for (const button of document.querySelectorAll('[data-drive]')) {
+      const press = event => {
+        if (!this.enabled || !this.driving || event.button !== 0) return;
+        event.preventDefault();
+        this.drivePointers.set(event.pointerId, button);
+        button.classList.add('held');
+        button.setPointerCapture?.(event.pointerId);
+      };
+      button.addEventListener('pointerdown', press);
+      button.addEventListener('lostpointercapture', release);
+      this.bindings.push(() => {
+        button.removeEventListener('pointerdown', press);
+        button.removeEventListener('lostpointercapture', release);
+      });
+    }
+    for (const type of ['pointerup', 'pointercancel']) {
+      window.addEventListener(type, release, true);
+      this.bindings.push(() => window.removeEventListener(type, release, true));
+    }
     let center = { x: 0, y: 0 };
 
     const paintStick = (dx, dy) => {
@@ -141,9 +176,9 @@ export class Input {
     };
 
     const stickStart = (event) => {
-      if (stickId !== null) return;
+      if (this.driving || this.stickId !== null) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
-      stickId = event.pointerId;
+      this.stickId = event.pointerId;
       const rect = stick.getBoundingClientRect();
       center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       this.touch.active = true;
@@ -157,13 +192,13 @@ export class Input {
       event.preventDefault();
     };
     const stickMove = (event) => {
-      if (event.pointerId !== stickId) return;
+      if (event.pointerId !== this.stickId) return;
       applyStick(event.clientX, event.clientY);
       event.preventDefault();
     };
     const stickEnd = (event) => {
-      if (event.pointerId !== stickId) return;
-      stickId = null;
+      if (event.pointerId !== this.stickId) return;
+      this.stickId = null;
       this.touch.active = false;
       this.touch.x = 0;
       this.touch.y = 0;
@@ -299,6 +334,10 @@ export class Input {
       for (const code of codes) {
         if (this.keys.has(code)) return true;
       }
+    }
+    if (this.driving) {
+      for (const button of this.drivePointers.values()) if (button.dataset.drive === action) return true;
+      return false;
     }
     if (action === 'forward') return this.touch.y < -0.35;
     if (action === 'back') return this.touch.y > 0.35;

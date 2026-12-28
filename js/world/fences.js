@@ -19,7 +19,7 @@ import {
   polygonArea,
   polygonBounds,
   polygonCentroid,
-} from '../core/utils.js?v=2026-12-25-19';
+} from '../core/utils.js?v=2026-12-25-20';
 
 /** Памятники, рядом с которыми находятся школы № 2 и № 4. */
 const SCHOOL_MONUMENT_IDS = ['shkola-2', 'shitov', 'egorov'];

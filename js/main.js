@@ -1,23 +1,23 @@
-import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-25-19';
+import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-25-20';
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-25-19';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-19';
-import { formatDistance } from './core/utils.js?v=2026-12-25-19';
-import { World } from './world/world.js?v=2026-12-25-19';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-19';
-import { Driving } from './world/driving.js?v=2026-12-25-19';
-import { Player } from './world/player.js?v=2026-12-25-19';
-import { Input } from './systems/input.js?v=2026-12-25-19';
-import { Interaction } from './systems/interaction.js?v=2026-12-25-19';
-import { QuestSystem } from './systems/quests.js?v=2026-12-25-19';
-import { AudioEngine } from './systems/audio.js?v=2026-12-25-19';
-import { HUD } from './ui/hud.js?v=2026-12-25-19';
-import { Screens } from './ui/screens.js?v=2026-12-25-19';
-import { PHOTOS } from './content/photos.js?v=2026-12-25-19';
+import { GameState } from './core/state.js?v=2026-12-25-20';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-25-20';
+import { formatDistance } from './core/utils.js?v=2026-12-25-20';
+import { World } from './world/world.js?v=2026-12-25-20';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-25-20';
+import { Driving } from './world/driving.js?v=2026-12-25-20';
+import { Player } from './world/player.js?v=2026-12-25-20';
+import { Input } from './systems/input.js?v=2026-12-25-20';
+import { Interaction } from './systems/interaction.js?v=2026-12-25-20';
+import { QuestSystem } from './systems/quests.js?v=2026-12-25-20';
+import { AudioEngine } from './systems/audio.js?v=2026-12-25-20';
+import { HUD } from './ui/hud.js?v=2026-12-25-20';
+import { Screens } from './ui/screens.js?v=2026-12-25-20';
+import { PHOTOS } from './content/photos.js?v=2026-12-25-20';
 
-const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-19';
+const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-25-20';
 
 const hardReload = () => {
   const url = new URL(window.location.href);
@@ -127,21 +127,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js?v=2026-12-25-19');
+    const module = await import('./content/monuments.js?v=2026-12-25-20');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js?v=2026-12-25-19');
+    const module = await import('./content/npcs.js?v=2026-12-25-20');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js?v=2026-12-25-19');
+    const module = await import('./content/quests.js?v=2026-12-25-20');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);
@@ -418,7 +418,7 @@ class App {
     this.applyProgressToWorld();
     this.enterGame();
     this.hud.toast(`Старт: ${spawn.name}`);
-    this.hud.toast('Добро пожаловать в Тутаев! Кликните по сцене для обзора мышью, M — список памятников.');
+    this.hud.toast(this.input.isTouch() ? 'Для обзора проведите пальцем по экрану' : 'Добро пожаловать в Тутаев! Кликните по сцене для обзора мышью, M — список памятников.');
     this.showChapterIntro(this.state.chapter || 1);
   }
 
@@ -515,6 +515,7 @@ class App {
       this.resume();
       return;
     }
+    this.input.resetTouch();
     this.paused = true;
     this.releasePointer();
     this.save();
@@ -802,6 +803,7 @@ class App {
     const elapsed = Math.min(.125,this.clock.getDelta());
     const dt = Math.min(.05,elapsed);
     const active = this.started && !this.paused && !this.screens.anyOpen();
+    if (!active && this.input.enabled) this.input.resetTouch();
     this.input.enabled = active;
     if (this.started) {
       try {

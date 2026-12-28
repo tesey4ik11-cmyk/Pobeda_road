@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=2026-12-25-19">
+<link rel="stylesheet" href="css/style.css?v=2026-12-25-20">
 </head>
 <body>
 <canvas id="game-canvas" aria-label="3D-сцена города"></canvas>
@@ -147,6 +147,17 @@
   </div>
 
   <div id="touch-controls" class="touch-controls hidden">
+    <div class="drive-pad" role="group" aria-label="Управление автомобилем">
+      <div class="drive-steer">
+        <button type="button" data-drive="left" aria-label="Повернуть влево">◀</button>
+        <button type="button" data-drive="right" aria-label="Повернуть вправо">▶</button>
+      </div>
+      <div class="drive-pedals">
+        <button type="button" data-drive="back" aria-label="Задний ход">R</button>
+        <button type="button" data-drive="jump">Тормоз</button>
+        <button type="button" data-drive="forward">Газ</button>
+      </div>
+    </div>
     <div id="touch-stick" class="touch-stick" role="presentation"><div id="touch-stick-knob" class="touch-stick-knob"></div></div>
     <button type="button" id="touch-action" class="touch-action" aria-label="Действие (E)">E</button>
   </div>
@@ -331,7 +342,7 @@
 <script>
   /* version guard: сверяем сборку с version.json и чистим старый кэш/SW */
   (function () {
-    var BUILD = '2026-12-25-19';
+    var BUILD = '2026-12-25-20';
     var reloadOnce = function () {
       try {
         var key = 'dw_reload_' + BUILD;
@@ -360,6 +371,6 @@
     } catch (e) {}
   })();
 </script>
-<script type="module" src="js/main.js?v=2026-12-25-19"></script>
+<script type="module" src="js/main.js?v=2026-12-25-20"></script>
 </body>
 </html>
