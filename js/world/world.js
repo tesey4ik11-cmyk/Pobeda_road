@@ -1,6 +1,6 @@
-import { createTraffic } from './traffic.js?v=2026-12-25-15';
-import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-15';
-import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-15';
+import { createTraffic } from './traffic.js?v=2026-12-25-16';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-16';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-16';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
@@ -87,25 +87,25 @@ function schoolEntrance(y,terrain,colliders) {
   school.add(sign);
   return school;
 }
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-15';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-15';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-15';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-15';
-import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-15';
-import { buildInfoStands } from './infostands.js?v=2026-12-25-15';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-25-15';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-15';
-import { buildStreetscape } from './streetscape.js?v=2026-12-25-15';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-15';
-import { makeStreetChain } from './street-arc.js?v=2026-12-25-15';
-import { roadsWithPromenade } from './promenade-roads.js?v=2026-12-25-15';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-15';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-25-15';
-import { buildCommunity } from './community.js?v=2026-12-25-15';
-import { buildFences } from './fences.js?v=2026-12-25-15';
-import { createNameLabel } from './characters.js?v=2026-12-25-15';
-import { WORLD } from '../core/config.js?v=2026-12-25-15';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-15';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-16';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-16';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-16';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-16';
+import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-16';
+import { buildInfoStands } from './infostands.js?v=2026-12-25-16';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-25-16';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-16';
+import { buildStreetscape } from './streetscape.js?v=2026-12-25-16';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-16';
+import { makeStreetChain } from './street-arc.js?v=2026-12-25-16';
+import { roadsWithPromenade } from './promenade-roads.js?v=2026-12-25-16';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-16';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-25-16';
+import { buildCommunity } from './community.js?v=2026-12-25-16';
+import { buildFences } from './fences.js?v=2026-12-25-16';
+import { createNameLabel } from './characters.js?v=2026-12-25-16';
+import { WORLD } from '../core/config.js?v=2026-12-25-16';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-16';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -516,6 +516,8 @@ export class World {
       city: this.city,
     });
     scene.add(this.fences);
+    this.colliders.push(...this.community.userData.barriers);
+    this.colliderGrid=new ColliderGrid(this.colliders);
 
     onProgress(0.88, 'Информационные стенды');
     const stands = await buildInfoStands(this.monuments, this.photos, {
@@ -1461,7 +1463,8 @@ export class World {
       nx /= length;
       nz /= length;
     }
-    return [closestX + nx * (inside ? radius + 0.06 : radius), closestZ + nz * (inside ? radius + 0.06 : radius)];
+    const clearance=inside ? -(radius+.06) : radius;
+    return [closestX + nx * clearance, closestZ + nz * clearance];
   }
 
   isWalkable(x, z) {

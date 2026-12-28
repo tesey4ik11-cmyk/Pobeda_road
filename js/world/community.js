@@ -1,7 +1,8 @@
 /** Детали городской среды: заборы школ и садов, детские площадки, кусты и клумбы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-25-15';
+import { schools, fenceRuns } from './school-boundaries.js?v=2026-12-25-16';
+import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-25-16';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);
@@ -196,23 +197,22 @@ function parkDetails(greenery, terrain, random) {
 }
 
 // Local axes follow the long wall of Шитова, 63. Keep the approach to the plaque open.
-function schoolFence(terrain, six) {
+function schoolFence(terrain, six, barriers) {
   const parts=[];
-  const point=six ? (u,v)=>[-815.7+.594*u+.804*v,126.5-.804*u+.594*v]
-    : (u,v)=>[-400.6+.819*u+.574*v,-415+.574*u-.819*v];
-  const edges=six ? [[[-45,11],[-4,11]],[[4,11],[37,11]],[[37,11],[37,-55]],
-    [[37,-55],[-45,-55]],[[-45,-55],[-45,11]]] :
-    [[[-37,40],[-4,40]],[[4,40],[37,40]],[[37,40],[37,-33]],[[37,-33],[-37,-33]],[[-37,-33],[-37,40]]];
-  for(const [a,b] of edges) {
-    const [x,z]=point(...a),[ex,ez]=point(...b);
+  for(const [[x,z],[ex,ez]] of fenceRuns(schools[six?6:4])) {
     const count=Math.ceil(Math.hypot(ex-x,ez-z)/2.55);
     const dx=(ex-x)/count,dz=(ez-z)/count;
     const yaw=Math.atan2(dx,dz);
     for(let i=0;i<count;i++) {
       const px=x+i*dx,pz=z+i*dz;
       const y=terrain.meshHeightAt(px,pz),end=terrain.meshHeightAt(px+dx,pz+dz);
-      if(terrain.roadIndex?.hit(px+dx/2,pz+dz/2,{margin:1.3})) continue;
+      const ox=Math.cos(yaw)*.05,oz=-Math.sin(yaw)*.05;
+      const polygon=[[px+ox,pz+oz],[px+dx+ox,pz+dz+oz],
+        [px+dx-ox,pz+dz-oz],[px-ox,pz-oz]];
+      barriers.push({polygon,bounds:polygonBounds(polygon),padY:Math.min(y,end),
+        topY:Math.max(y,end)+1.64,floors:1,schoolFence:six?6:4});
       for(let j=0;j<=10;j++) {
+        if(j===0 && i>0) continue;
         const t=j/10,post=j===0||j===10;
         const w=post?.078:.025;
         parts.push(box(w,post?1.64:1.36,w,px+t*dx,y+t*(end-y)+.81,pz+t*dz,yaw));
@@ -230,6 +230,7 @@ function schoolFence(terrain, six) {
 export function buildCommunity({ amenities = [], buildings = [], terrain, greenery = [] } = {}) {
   const group = new THREE.Group();
   group.name = 'community';
+  group.userData.barriers=[];
   if (!terrain) return group;
   const random = mulberry32(4242);
 
@@ -242,7 +243,7 @@ export function buildCommunity({ amenities = [], buildings = [], terrain, greene
     if (amenity.type !== 'school' && amenity.type !== 'kindergarten') continue;
     if (amenity.type==='school' && /№\s*[46]$/.test(amenity.name)) {
       const six=amenity.name.endsWith('6');
-      fenceParts.push(...schoolFence(terrain,six));
+      fenceParts.push(...schoolFence(terrain,six,group.userData.barriers));
       const entry=new THREE.Group();
       entry.name=six?'Школа № 6':'Школа № 4';
       function panel(w,h,d,x,y,z,color) {

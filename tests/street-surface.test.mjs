@@ -5,6 +5,22 @@ import { streetCrossings, subtractCrossings } from '../js/world/street-intersect
 import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from '../js/world/road-surfaces.js';
 import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from '../js/world/facade-layout.js';
 import { roadsWithPromenade } from '../js/world/promenade-roads.js';
+import { schools, fenceRuns } from '../js/world/school-boundaries.js';
+import { segmentDistanceSquared } from '../js/world/road-surfaces.js';
+
+for (const [id,area] of [[4,11060.5],[6,28077.7]]) {
+  const school=schools[id], p=school.outline;
+  const actual=Math.abs(p.reduce((sum,[x,z],i)=>{
+    const [u,v]=p[(i+1)%p.length];
+    return sum+x*v-z*u;
+  },0))/2;
+  assert.ok(Math.abs(actual-area)<20, 'OSM school site '+id);
+  const runs=fenceRuns(school);
+  for(const [x,z,width] of Object.values(school.gates)){
+    const gap=Math.min(...runs.map(([a,b])=>Math.sqrt(segmentDistanceSquared(x,z,...a,...b))));
+    assert.ok(Math.abs(gap-width/2)<.02);
+  }
+}
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const chain = makeStreetChain([
