@@ -1,4 +1,4 @@
-import { pointInPolygon } from '../core/utils.js?v=2026-12-25-12';
+import { pointInPolygon } from '../core/utils.js?v=2026-12-25-13';
 
 function nearFootprint(x, z, polygon, radius) {
   if (pointInPolygon(x, z, polygon)) return true;
@@ -24,7 +24,7 @@ export function cameraClearFraction(grid, from, to, radius = .22) {
     for (const c of colliders) {
       const b = c.bounds;
       if (x < b.minX - radius || x > b.maxX + radius || z < b.minZ - radius || z > b.maxZ + radius) continue;
-      if (y + radius < c.padY - 1 || y - radius > c.padY + c.floors * 3 + 2.9) continue;
+      if (y + radius < c.padY - 1 || y - radius > (c.topY ?? c.padY + c.floors * 3 + 2.9)) continue;
       if (nearFootprint(x, z, c.polygon, radius)) return true;
     }
     return false;

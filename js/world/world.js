@@ -1,16 +1,21 @@
-import { createTraffic } from './traffic.js?v=2026-12-25-12';
-import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-12';
-import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-12';
+import { createTraffic } from './traffic.js?v=2026-12-25-13';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-25-13';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-25-13';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
 
-function schoolEntrance(y,terrain) {
+function schoolEntrance(y,terrain,colliders) {
   const school=new THREE.Group();
   school.name='school-3';
   school.position.set(-804,y,793);
   const parts=[];
-  const box=(x,h,z,w,t,d,color)=>parts.push([x,h,z,w,t,d,color]);
+  const box=(x,h,z,w,t,d,color,shear=0)=>parts.push([x,h,z,w,t,d,color,shear]);
+  function barrier(x,z,w,d,height) {
+    const l=x-804-w/2,r=l+w,a=z+793-d/2,b=a+d;
+    const polygon=[[l,a],[l,b],[r,b],[r,a]];
+    colliders.push({polygon,bounds:{minX:l,maxX:r,minZ:a,maxZ:b},padY:y,floors:1,topY:y+height});
+  }
   for(const s of [-1,1]){
     const x=s*21.65;
     box(x,10.48,6.35,11.27,3.04,24.5,0xd1b384);
@@ -28,6 +33,8 @@ function schoolEntrance(y,terrain) {
       box(x+i*3.1,10.4,18.76,.055,1.8,.04,0xe2dbcd);
     }
     box(s*3.65,1.69,2.57,.18,2.8,.18,0x394252);
+    barrier(s*3.65,2.57,.18,.18,3.1);
+    barrier(s*9.95,2.92,11.8,.42,1.04);
     box(s*9.95,.49,2.92,11.8,.98,.32,0xdad9d0);
     box(s*9.95,1,2.92,11.9,.08,.42,0x5d6368);
   }
@@ -49,9 +56,20 @@ function schoolEntrance(y,terrain) {
   for(let i=0;i<16;i++) for(let j=0;j<10;j++)
     box(-15+i*2,-.057,1+j*2,1.993,.18,1.993,(i+3*j)%5===0?0x9a958e:0xa39e96);
   surface(32,20,.033);
+  // Join the surveyed footpath without a raised lip across the entrance.
+  for(let i=0;i<18;i++){
+    const x=-.1*(i+.5), z=20.5+i;
+    const level=terrain.meshHeightAt(x-804,z+793)+.055+i*.005;
+    box(x,level-y-.08,z,3.8,.16,1,i%3===0?0x999994:0xa39e96,-.1);
+    const left=x-804-1.9,right=left+3.8;
+    terrain.walkIndex.add([[left+.05,z+792.5],[right+.05,z+792.5],
+      [right-.05,z+793.5],[left-.05,z+793.5]],0,level);
+  }
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial(),parts.length);
-  parts.forEach(([x,h,z,w,t,d,color],i)=>{
-    mesh.setMatrixAt(i,new THREE.Matrix4().makeScale(w,t,d).setPosition(x,h,z));
+  parts.forEach(([x,h,z,w,t,d,color,shear],i)=>{
+    const matrix=new THREE.Matrix4().makeScale(w,t,d).setPosition(x,h,z);
+    matrix.elements[8]=shear;
+    mesh.setMatrixAt(i,matrix);
     mesh.setColorAt(i,new THREE.Color(color));
   });
   mesh.castShadow=mesh.receiveShadow=true;
@@ -69,25 +87,25 @@ function schoolEntrance(y,terrain) {
   school.add(sign);
   return school;
 }
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-12';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-12';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-12';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-12';
-import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-12';
-import { buildInfoStands } from './infostands.js?v=2026-12-25-12';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-25-12';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-12';
-import { buildStreetscape } from './streetscape.js?v=2026-12-25-12';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-12';
-import { makeStreetChain } from './street-arc.js?v=2026-12-25-12';
-import { roadsWithPromenade } from './promenade-roads.js?v=2026-12-25-12';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-12';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-25-12';
-import { buildCommunity } from './community.js?v=2026-12-25-12';
-import { buildFences } from './fences.js?v=2026-12-25-12';
-import { createNameLabel } from './characters.js?v=2026-12-25-12';
-import { WORLD } from '../core/config.js?v=2026-12-25-12';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-12';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-25-13';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-25-13';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-25-13';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-25-13';
+import { buildSidewalks, buildStreetProps, buildCars, buildTrafficLights, buildParkLamps } from './streetprops.js?v=2026-12-25-13';
+import { buildInfoStands } from './infostands.js?v=2026-12-25-13';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-25-13';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-25-13';
+import { buildStreetscape } from './streetscape.js?v=2026-12-25-13';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-25-13';
+import { makeStreetChain } from './street-arc.js?v=2026-12-25-13';
+import { roadsWithPromenade } from './promenade-roads.js?v=2026-12-25-13';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-25-13';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-25-13';
+import { buildCommunity } from './community.js?v=2026-12-25-13';
+import { buildFences } from './fences.js?v=2026-12-25-13';
+import { createNameLabel } from './characters.js?v=2026-12-25-13';
+import { WORLD } from '../core/config.js?v=2026-12-25-13';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-25-13';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -388,7 +406,7 @@ export class World {
     });
     scene.add(buildings.group);
     const schoolPad=this.buildingPads.find(p=>p.building===this.school3);
-    if(this.school3 && schoolPad) scene.add(schoolEntrance(schoolPad.padY,this.terrain));
+    if(this.school3 && schoolPad) scene.add(schoolEntrance(schoolPad.padY,this.terrain,buildings.colliders));
     this.buildingGroup = buildings.group;
     this.colliders = buildings.colliders;
     this.colliderGrid = new ColliderGrid(buildings.colliders);

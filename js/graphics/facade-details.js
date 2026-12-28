@@ -74,7 +74,7 @@ export class FacadeDetails {
         for (let row = 0; row < floors; row++) {
           const bottom = row === floors - 1, shop = bottom && profile.shop;
           const balcony = profile.loggia && !bottom && (c === 1 || c === 4);
-          if (balcony || (bottom && c === 2 && !profile.school)) continue;
+          if (balcony || (bottom && c === 2 && !profile.school && (shop || !profile.noDoor))) continue;
           const wide = shop, width = wide ? 100 : wood ? 40 : 54, height = wide ? 66 : wood ? 59 : 54;
           const top = shop ? 28 : 21;
           const y = baseY + (floors - row - (top + height / 2) / 112) * 3;

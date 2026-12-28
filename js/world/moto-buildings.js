@@ -18,8 +18,8 @@
  */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-25-12';
-import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-12';
+import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-25-13';
+import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-25-13';
 
 /** Этаж реальных домов, м. */
 const FLOOR_HEIGHT = 3.0;
@@ -625,6 +625,13 @@ export function buildMotoBuildings({ buildings = [], pads = [], chain, terrain, 
     };
 
     const house = normalizeAddress(building.hn);
+    // The address elevation already includes the glazed bays and courtyard entries.
+    if (house==='46' && floors===9) {
+      addPlaque(ctx,ctx.length/2-1,baseY+2.35);
+      addDrainpipes(ctx);
+      processed++;
+      return;
+    }
     if (['53а','55','57а','59'].includes(house)) {
       const points=building.p;
       const area=points.reduce((sum,[x,z],i)=>{

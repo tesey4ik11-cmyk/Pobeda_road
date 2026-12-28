@@ -1,10 +1,10 @@
-import { elevation } from './elevation.js?v=2026-12-25-12';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-12';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-12';
+import { elevation } from './elevation.js?v=2026-12-25-13';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-25-13';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-25-13';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-12';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-25-13';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1017,6 +1017,7 @@ function facadeColor(materialKey, modern, historic, cx, cz, street, facades = nu
 export function buildCityBuildings({ data, terrain, excludePoints = [], facade, waterPolygons = [], spawn = null, pads = null, shopCenters = [], facades = null }) {
   const buckets = new Map();
   const relief = [];
+  const entries = {};
   const facadeEdges = [];
   const cornicePositions = [];
   const corniceNormals = [];
@@ -1185,7 +1186,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     const boulevard=overrideKey.startsWith('моторостроителей|');
     const standard = !surveyed && (sobornaya || boulevard || floors >= 4 || (materialKey === 'brick' && floors <= 3));
     if (surveyed || standard) {
-      const profile = surveyed ? addressOverride : {
+      const baseProfile = surveyed ? addressOverride : {
         frame: 41 + floors, material: materialKey, wall: '#d8d6cf',
         shop: shopGround, loggia: floors >= 5,
       };
@@ -1194,13 +1195,18 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
       const outward = signedArea(polygon)>0 ? -1 : 1;
       for (const edge of edges) {
         if (edge.length < .05) continue;
-        const tower = profile.mosaicEdges?.includes(edges.indexOf(edge));
-        const end = tower || isBlankFacadeEdge(edge, dominant, profile.loggia);
+        const index=edges.indexOf(edge);
+        const count=baseProfile.entryEdges?.[index];
+        const profile=baseProfile.entryEdges ? {...baseProfile, noDoor:!count,
+          shop:baseProfile.shopEdges?.includes(index) ?? false} : baseProfile;
+        const tower = profile.mosaicEdges?.includes(index);
+        const end = tower || (!count && isBlankFacadeEdge(edge, dominant, profile.loggia));
         const bays = end ? 1 : facadeBayCount(edge.length, materialKey === 'wood');
-        const bucket = getBucket(surveyed ? 'pano' : 'typical', key + (tower ? '-tower' : end ? '-end' : '-b' + bays));
+        const side = profile.entryEdges ? (count ? '-entry' : profile.shop ? '-retail' : '-wall') : '';
+        const bucket = getBucket(surveyed ? 'pano' : 'typical', key + side + (tower ? '-tower' : end ? '-end' : '-b' + bays));
         bucket.profile ??= elevation(tower ? {...profile, mosaic:true} : profile, floors, end, bays);
         bucket.profile.material.vertexColors = true;
-        const repeats = tower ? 1 : Math.max(1, Math.round(edge.length / bucket.profile.period));
+        const repeats = count || (tower ? 1 : Math.max(1, Math.round(edge.length / bucket.profile.period)));
         const tint = surveyed ? [1,1,1] : colorValue;
         pushWall(bucket, edge.a, edge.b, baseY, topY, 0, repeats, 0, 1, tint);
         if (!end && !profile.school) facadeEdges.push({
@@ -1239,7 +1245,8 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
             for (const sign of [-1,1]) slab(u+sign*bay*.5,.36,baseY+(height+3)/2,.095,height-3,.77,profile.wall);
             for (let f=1; f<=floors; f++) slab(u,.39,baseY+3*f,bay+.19,.13,.86,'#aaa9a1');
           }
-          if (floors===9 && (boulevard || overrideKey.startsWith('дементьева|')) && col===2 && !profile.shop) {
+          if (floors===9 && (boulevard || overrideKey.startsWith('дементьева|')) && col===2 && !profile.shop && !profile.noDoor) {
+            if(count) entries[overrideKey]=(entries[overrideKey]||0)+1;
             const width=Math.min(2.42,bay*.94);
             slab(u,.65,baseY+2.55,width,.18,1.43,'#a49e91');
             slab(u,1.38,baseY+2.5,width,.14,.065,'#555b5b');
@@ -1252,7 +1259,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
             slab(u+.39,.265,baseY+1.03,.047,.29,.05,'#c7c0ab');
             slab(u,.24,baseY+2.34,.4,.11,.21,'#e1ddc2');
             slab(u,.65,baseY+.06,width,.12,1.45,'#9b968b');
-          } else if (!profile.school && (profile.shop || col===2)) {
+          } else if (!profile.school && (profile.shop || (col===2 && !profile.noDoor))) {
             slab(u,.33,baseY+2.55,bay,.115,.72,profile.trim||'#666764');
           }
           if (materialKey==='wood') for(let f=0;f<floors;f++) {
@@ -1349,6 +1356,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     group.add(spatialInstances(details));
   }
   group.name = 'buildings';
+  group.userData.entries=entries;
   if (cornicePositions.length > 0) {
     const corniceGeometry = new THREE.BufferGeometry();
     corniceGeometry.setAttribute('position', new THREE.Float32BufferAttribute(cornicePositions, 3));

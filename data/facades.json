@@ -1169,17 +1169,40 @@
       "school": true, "ribbonWindows": true, "shop": false, "frame": 32,
       "material": "brick", "wall": "#dfc394", "plinth": "#dddcd4", "roof": "#58504b"
     },
+    "моторостроителей|73": {
+      "frame": 73, "material": "panel", "wall": "#c8c4b8", "shop": false,
+      "loggia": true, "trim": "#9b8a78", "plinth": "#676963",
+      "entryEdges": {"3": 4}, "source": "https://prawdom.ru/dom.php?hm=motorostroitelej-60020732_73"
+    },
     "моторостроителей|77": {
-      "byFloor": {"9":{"frame":77,"material":"panel","wall":"#cbc6b9","shop":false,"loggia":true,"trim":"#867565","plinth":"#695e55"}}
+      "byFloor": {
+        "9": {
+          "frame": 77, "material": "panel", "wall": "#cbc6b9", "shop": false,
+          "loggia": true, "trim": "#867565", "plinth": "#695e55",
+          "entryEdges": {"10": 1, "12": 4},
+          "source": "https://openaddress.ru/houses/b85de6c8-8d6b-4602-b022-e0b58234e21e"
+        }
+      }
+    },
+    "моторостроителей|79": {
+      "frame": 79, "material": "panel", "wall": "#c9c6ba", "shop": false,
+      "loggia": true, "trim": "#928778", "plinth": "#616664",
+      "entryEdges": {"1": 6}, "source": "https://openaddress.ru/houses/e6fcda84-e210-4a5b-886f-066dfe866fa3"
     },
     "моторостроителей|81": {
-      "frame":81,"material":"panel","wall":"#d4cdbc","shop":false,"loggia":true,"trim":"#a39986","plinth":"#6c6860"
+      "frame": 81, "material": "panel", "wall": "#d4cdbc", "shop": false,
+      "loggia": true, "trim": "#a39986", "plinth": "#6c6860",
+      "entryEdges": {"0": 2, "2": 1}, "source": "https://openaddress.ru/houses/564362c0-d00c-44b5-abd5-3bbda3b8dd00"
     },
     "дементьева|8": {
-      "frame":8,"material":"panel","wall":"#cdc8b9","shop":false,"loggia":true,"trim":"#a2aea3","plinth":"#59675b"
+      "frame": 8, "material": "panel", "wall": "#cdc8b9", "shop": false,
+      "loggia": true, "trim": "#a2aea3", "plinth": "#59675b",
+      "entryEdges": {"2": 1}, "source": "https://openaddress.ru/houses/2ada3c49-3f7a-4f39-b066-335aa38233ae"
     },
     "моторостроителей|46": {
       "frame":46, "loggia":true, "trim":"#877163",
+      "entryEdges": {"3": 2}, "shopEdges": [1],
+      "source": "https://openaddress.ru/houses/1a03af53-cfe8-4ad2-b347-507e5d4fe515",
       "wall": "#cfc9bd",
       "roof": "#4d4d4d",
       "material": "panel",
@@ -1251,7 +1274,8 @@
       "plinth": "#8a5a44"
     },
     "дементьева|6": {
-      "trim":"#689e8b", "accent":"#c9b588",
+      "trim": "#68a895", "accent": "#c9b588", "lowerWall": "#b2bfc1",
+      "entryEdges": {"1": 4}, "source": "https://openaddress.ru/houses/a0867208-d642-4320-90bf-81ad33b667d6",
       "wall": "#a9a89b",
       "roof": "#555550",
       "material": "panel",
