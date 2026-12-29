@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-28-25';
+import { spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-28-26';
 
 const Y = new T.Vector3(0, 1, 0);
 

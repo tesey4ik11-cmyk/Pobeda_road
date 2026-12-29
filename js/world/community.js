@@ -1,8 +1,8 @@
 /** Детали городской среды: заборы школ и садов, детские площадки, кусты и клумбы. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { schools, fenceRuns } from './school-boundaries.js?v=2026-12-28-25';
-import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-28-25';
+import { schools, fenceRuns } from './school-boundaries.js?v=2026-12-28-26';
+import { mulberry32, polygonBounds, pointInPolygon } from '../core/utils.js?v=2026-12-28-26';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);

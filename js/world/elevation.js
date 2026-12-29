@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-28-25';
+import { applySurface } from '../graphics/materials.js?v=2026-12-28-26';
 
 function muralElevation() {
   const canvas=document.createElement('canvas');

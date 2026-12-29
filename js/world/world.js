@@ -1,6 +1,7 @@
-import { createTraffic } from './traffic.js?v=2026-12-28-25';
-import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-28-25';
-import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-28-25';
+import { locateChurch,buildChurch } from './veniamin.js?v=2026-12-28-26';
+import { createTraffic } from './traffic.js?v=2026-12-28-26';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-28-26';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-28-26';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
@@ -87,29 +88,29 @@ function schoolEntrance(y,terrain,colliders) {
   school.add(sign);
   return school;
 }
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-28-25';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-28-25';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-28-25';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-28-25';
-import { buildSidewalks, buildStreetProps, buildCars, buildParkLamps } from './streetprops.js?v=2026-12-28-25';
-import { makeVictoryLayout } from './avenue-layout.js?v=2026-12-28-25';
-import { buildVictoryAvenue } from './victory-avenue.js?v=2026-12-28-25';
-import { buildPowerNetwork } from './power-network.js?v=2026-12-28-25';
-import { buildInfoStands } from './infostands.js?v=2026-12-28-25';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-28-25';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-28-25';
-import { buildStreetscape } from './streetscape.js?v=2026-12-28-25';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-28-25';
-import { makeStreetChain } from './street-arc.js?v=2026-12-28-25';
-import { roadsWithPromenade, streetSectionBounds, withinStreetBounds } from './promenade-roads.js?v=2026-12-28-25';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-28-25';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-28-25';
-import { buildCommunity } from './community.js?v=2026-12-28-25';
-import { buildFences } from './fences.js?v=2026-12-28-25';
-import { buildCourtyards, buildCourtyardTrees, isDetailedCourtyard, isCourtyardStructure } from './courtyards.js?v=2026-12-28-25';
-import { createNameLabel } from './characters.js?v=2026-12-28-25';
-import { WORLD } from '../core/config.js?v=2026-12-28-25';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-28-25';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-28-26';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-28-26';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-28-26';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-28-26';
+import { buildSidewalks, buildStreetProps, buildCars, buildParkLamps } from './streetprops.js?v=2026-12-28-26';
+import { makeVictoryLayout } from './avenue-layout.js?v=2026-12-28-26';
+import { buildVictoryAvenue } from './victory-avenue.js?v=2026-12-28-26';
+import { buildPowerNetwork } from './power-network.js?v=2026-12-28-26';
+import { buildInfoStands } from './infostands.js?v=2026-12-28-26';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-28-26';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-28-26';
+import { buildStreetscape } from './streetscape.js?v=2026-12-28-26';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-28-26';
+import { makeStreetChain } from './street-arc.js?v=2026-12-28-26';
+import { roadsWithPromenade, streetSectionBounds, withinStreetBounds } from './promenade-roads.js?v=2026-12-28-26';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-28-26';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-28-26';
+import { buildCommunity } from './community.js?v=2026-12-28-26';
+import { buildFences } from './fences.js?v=2026-12-28-26';
+import { buildCourtyards, buildCourtyardTrees, isDetailedCourtyard, isCourtyardStructure } from './courtyards.js?v=2026-12-28-26';
+import { createNameLabel } from './characters.js?v=2026-12-28-26';
+import { WORLD } from '../core/config.js?v=2026-12-28-26';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-28-26';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -277,6 +278,7 @@ export class World {
     for(const b of city.buildings||[])if(/моторостроител/i.test(b.st||'')&&b.hn==='54А'){
       b.f=1;b.h=3;
     }
+    this.church=locateChurch(city);
     this.city = city;
     this.heightmap = heightmap;
     this.poi = poi || {};
@@ -411,7 +413,8 @@ export class World {
     if (courtyardDetails) {
       facades = {...(facades || {}), courtyardBuildings:courtyardDetails.buildings};
     }
-    const detailedArea=(x,z)=>isDetailedCourtyard(x,z,courtyardDetails);
+    const church=this.church;
+    const detailedArea=(x,z)=>!!(church && x>-1146 && x<-1093 && z>699 && z<735)||isDetailedCourtyard(x,z,courtyardDetails);
     let avenueInfrastructure = null;
     try {
       const response = await fetch(`data/avenue-infrastructure.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -439,6 +442,7 @@ export class World {
     const schoolPad=this.buildingPads.find(p=>p.building===this.school3);
     if(this.school3 && schoolPad) scene.add(schoolEntrance(schoolPad.padY,this.terrain,buildings.colliders));
     this.buildingGroup = buildings.group;
+    if(church) scene.add(buildChurch(this.terrain,buildings.colliders,this.buildingPads.find(p=>p.building===church)?.padY ?? this.terrain.meshHeightAt(-1123,715)));
     this.colliders = buildings.colliders;
     this.colliderGrid = new ColliderGrid(buildings.colliders);
     this.facadeDetails = new FacadeDetails(buildings.facadeEdges);
@@ -460,11 +464,11 @@ export class World {
     this.cars.updateVisibility(this.poi.spawn);
     this.roadDetails = buildRoadDetails({ roads: surfaceRoads, terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
     scene.add(spatializeStatic(this.roadDetails));
-    this.streetscape = buildStreetscape({ roads: city.roads || [], buildings: city.buildings || [], sidewalkPoints: this.sidewalkPoints || [], terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
+    this.streetscape = buildStreetscape({ roads: city.roads || [], buildings: (city.buildings || []).filter(b=>b!==church), sidewalkPoints: this.sidewalkPoints || [], terrain: this.terrain, isOnRoad: (x, z) => this.isOnRoad(x, z) });
     scene.add(this.streetscape);
     this.motorostroiteley = buildMotorostroiteley({
       roads: city.roads || [],
-      buildings: city.buildings || [],
+      buildings: (city.buildings || []).filter(b=>b!==church),
       terrain: this.terrain,
       pads: this.buildingPads,
       shops: this.shops,
@@ -516,7 +520,7 @@ export class World {
       });
     });
     this.shopSigns = buildShopSigns({
-      buildings: city.buildings || [],
+      buildings: (city.buildings || []).filter(b=>b!==church),
       roads: city.roads || [],
       terrain: this.terrain,
       centers: [this.poi.yubileynaya, this.poi['park-pobedy'], this.poi.voskresensky, this.poi.krestovozdvizhensky].filter(Boolean),
@@ -526,7 +530,7 @@ export class World {
     scene.add(this.shopSigns);
     this.community = buildCommunity({
       amenities,
-      buildings: city.buildings || [],
+      buildings: (city.buildings || []).filter(b=>b!==church),
       terrain: this.terrain,
       greenery: city.greenery || [],
       detailedArea,

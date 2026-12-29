@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createVehicleParts, createDistantVehicleParts } from './vehicle-mesh.js?v=2026-12-28-25';
+import { createVehicleParts, createDistantVehicleParts } from './vehicle-mesh.js?v=2026-12-28-26';
 
 // Original silhouettes, in metres. Forward is local -Z.
 export const MODELS=[

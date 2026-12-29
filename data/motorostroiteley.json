@@ -194,12 +194,8 @@
       "roof": "#5a5a52",
       "shopBand": true
     },
-    "74": {
-      "kind": "shop2",
-      "wall": "#d8cfa8",
-      "roof": "#5a5a52",
-      "shopBand": true
-    },
+    "74": {"kind": "veniamin", "shopBand": false},
+
     "53а": {
       "kind": "shop2",
       "wall": "#c8834a",
