@@ -1,6 +1,7 @@
-import { MODELS, playerCar, Fleet } from './vehicles.js?v=2026-12-29-29';
-import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-29-29';
-import { cameraClearFraction } from './camera-collision.js?v=2026-12-29-29';
+import { MODELS, playerCar, serviceCar, ownedCar, Fleet } from './vehicles.js?v=2026-12-29-31';
+import {CARS,PAINTS} from '../content/economy.js?v=2026-12-29-31';
+import { heading, right, makeBody, resolveContact, contact, advanceVelocity } from './vehicle-physics.js?v=2026-12-29-31';
+import { cameraClearFraction } from './camera-collision.js?v=2026-12-29-31';
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
 
 export class Driving {
@@ -11,6 +12,7 @@ export class Driving {
     for(const car of this.models) {this.world.scene.add(car.root);car.root.visible=false;}
     Object.assign(this,this.models[0]);
     this.selected=0; this.active=false; this.backup=[];
+    this.serviceRigs={};this.serviceSpots=[];
     this.meter=document.getElementById('speedometer');
     this.hint=document.getElementById('car-hint');
     this.moving=(this.world.traffic?.cars||[]).map((state,i)=>({
@@ -36,6 +38,7 @@ export class Driving {
 
   bodies(except=null) {
     const list=this.spots.map(s=>s.body);
+    for(const s of this.serviceSpots)list.push(s.body);
     if(this.personal?.body && !list.includes(this.personal.body)) list.push(this.personal.body);
     for(const s of this.world.traffic?.cars||[]) if(s.body&&!s.taken) list.push(s.body);
     return list.filter(b=>b&&b!==except);
@@ -70,6 +73,8 @@ export class Driving {
       }
       this.root.position.set(body.x,body.y+.02,body.z);
       this.root.rotation.y=body.yaw;
+    } else if(spot.service){
+      const root=spot.rig.root;root.position.set(body.x,body.y,body.z);root.rotation.y=body.yaw;
     } else if(spot.fleet) {
       const m=new T.Matrix4().makeRotationY(body.yaw).setPosition(body.x,body.y,body.z);
       spot.fleet.setMatrixAt(spot.i,m);
@@ -104,7 +109,7 @@ export class Driving {
 
   stepParked(dt) {
     if(dt<=0) return;
-    for(const spot of this.spots) {
+    for(const spot of [...this.spots,...this.serviceSpots]) {
       const b=spot.body;
       if(!b||b.kind!=='parked') continue;
       const friction=Math.exp(-2.3*dt);
@@ -136,6 +141,7 @@ export class Driving {
     const pos=this.p.position; let nearest=null,best=4.2;
     const consider=item=>{const d=Math.hypot(item.x-pos.x,item.z-pos.z);if(d<best){best=d;nearest=item;}};
     for(const item of this.spots) consider(item);
+    for(const item of this.serviceSpots)consider(item);
     if(this.personal) consider(this.personal);
     for(const car of this.moving) {
       if(!car.state.body||car.state.taken) continue;
@@ -148,7 +154,7 @@ export class Driving {
   updateHint(enabled) {
     const item=enabled&&!this.active?this.nearest():null;
     this.hint.hidden=!item;
-    if(item) this.hint.textContent='F · Сесть в '+MODELS[item.model].name;
+    if(item) this.hint.textContent='F · Сесть в '+(item.rig?.model.name||MODELS[item.model].name);
   }
 
   reserve(item,color) {
@@ -166,6 +172,7 @@ export class Driving {
   }
 
   selectCar() {
+    if(this.active&&this.current?.service)return this.toast('Модель служебной машины менять нельзя');
     if(this.active && Math.abs(this.speed)>.3) return this.toast('Остановитесь для смены машины');
     this.selected=(this.selected+1)%MODELS.length;
     if(this.active) {
@@ -230,8 +237,55 @@ export class Driving {
       }
       return this.toast('Нужно больше места для выхода');
     }
-    const p=this.p;let spot=this.nearest()??this.road();
+    const spot=this.nearest()??this.road();
     if(!spot) return this.toast('Подойдите ближе к дороге');
+    this.enter(spot);
+  }
+
+  callService(type){
+    if(!['taxi','ambulance','fire'].includes(type))return false;
+    return this.callSpecial(type,()=>serviceCar(type));
+  }
+
+  resetSpecial(){
+    if(this.current?.service){this.current=null;this.personal=null;Object.assign(this,this.models[0]);this.root.visible=false;}
+    for(const rig of Object.values(this.serviceRigs))this.world.scene.remove(rig.root);
+    this.serviceRigs={};this.serviceSpots=[];
+  }
+
+  callOwned(id,finish){
+    const spec=CARS.find(c=>c.id===id);if(!spec)return false;
+    const paint=PAINTS.find(p=>p.id===finish.paint),key='owned:'+id;
+    if(this.active){this.toast('Сначала выйдите из автомобиля');return false;}
+    const old=this.serviceRigs[key];
+    if(old){
+      const spot=this.serviceSpots.find(s=>s.service===key);
+      if(this.current===spot)this.current=null;
+      this.serviceSpots=this.serviceSpots.filter(s=>s!==spot);this.world.scene.remove(old.root);delete this.serviceRigs[key];
+    }
+    return this.callSpecial(key,()=>ownedCar(spec,{color:paint?.color,kit:finish.kit}),spec.profile);
+  }
+
+  callSpecial(type,factory,index=type==='taxi'?3:2){
+    if(this.active){this.toast('Сначала выйдите из автомобиля');return false;}
+    const previous=this.selected;this.selected=index;
+    const spot=this.road();this.selected=previous;
+    if(!spot){this.toast('Для служебной машины нужна дорога поблизости');return false;}
+    let rig=this.serviceRigs[type];
+    if(!rig){rig=factory();this.serviceRigs[type]=rig;this.world.scene.add(rig.root);}
+    const old=this.serviceSpots.find(s=>s.service===type);
+    if(old){
+      this.serviceSpots=this.serviceSpots.filter(s=>s!==old);
+      if(this.current===old)this.current=null;
+      rig.root.visible=false;
+    }
+    spot.body=makeBody(spot.x,spot.z,spot.yaw,rig.model,'parked',this.world.sampleHeight(spot.x,spot.z));
+    Object.assign(spot,{service:type,rig});spot.body.owner=spot;
+    this.serviceSpots.push(spot);this.enter(spot);return true;
+  }
+
+  enter(spot){
+    const p=this.p;
     let initialSpeed=0;
     if(spot.state) {
       const color=new T.Color();spot.fleet.getColorAt(spot.i,color);
@@ -243,19 +297,21 @@ export class Driving {
       spot=this.reserve(item,color);
     }
     if(this.current && this.current!==spot) {
-      if(this.current===this.personal) {
+      if(this.current===this.personal&&!this.current.service) {
         this.current=this.reserve(this.current,this.paint.color);this.personal=null;
       }
-      this.current.body.kind='parked';this.storeCar(false);
+      this.current.body.kind='parked';if(!this.current.service)this.storeCar(false);
     }
     if(spot.i!=null) this.personal=null;
-    this.root.visible=false;this.current=spot;spot.model??=this.selected;
+    if(!this.current?.service)this.root.visible=false;
+    this.current=spot;spot.model??=this.selected;
     if(!spot.body) spot.body=makeBody(spot.x,spot.z,spot.yaw,MODELS[spot.model]);
     spot.body.owner=spot;spot.body.kind='player';
-    this.selected=spot.model;Object.assign(this,this.models[this.selected]);
+    this.selected=spot.model;Object.assign(this,spot.rig||this.models[this.selected]);
     if(spot.i!=null) {
       spot.fleet.getColorAt(spot.i,this.paint.color);this.storeCar(true);
-    } else {this.personal=spot;this.paint.color.set(this.model.color);}
+    } else if(spot.service){this.personal=null;this.root.position.set(spot.x,this.world.sampleHeight(spot.x,spot.z),spot.z);this.root.rotation.y=spot.yaw;}
+    else {this.personal=spot;this.paint.color.set(this.model.color);}
     this.speed=initialSpeed;this.steer=0;
     this.active=this.root.visible=true;
     p.input.setDriving(true);
@@ -315,6 +371,10 @@ export class Driving {
       this.speed=b.vx*dir.x+b.vz*dir.z;
     }
     this.syncBody(b);
+    if(this.current?.rig?.lamps?.length){
+      const t=performance.now()*.012;
+      this.current.rig.lamps.forEach((m,i)=>m.emissiveIntensity=Math.sin(t+i*Math.PI)>0?2.8:.25);
+    }
     const sx=Math.sin(this.yaw),cz=Math.cos(this.yaw);
     const height=d=>w.sampleHeight(pos.x-d*sx,pos.z-d*cz);
     this.root.rotation.set(Math.atan2(height(1.35)-height(-1.35),2.7),this.yaw,-this.steer*this.speed*.002,'YXZ');

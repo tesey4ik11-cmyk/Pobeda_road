@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import {mergeGeometries} from './street-arc.js?v=2026-12-29-29';
+import {mergeGeometries} from './street-arc.js?v=2026-12-29-31';
 
 // Plan coordinates are measured from the top left of the apartment outline.
 // The bed, doors and kitchen units give a scale of approximately 165 units/m.

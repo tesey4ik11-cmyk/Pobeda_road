@@ -1,6 +1,9 @@
 /** Состояние игры, прогресс и сохранение. */
 
-import { SAVE_KEY, SPEED } from './config.js?v=2026-12-29-29';
+import { SAVE_KEY, SPEED } from './config.js?v=2026-12-29-31';
+import {initialCareer,restoreCareer} from '../systems/career.js?v=2026-12-29-31';
+import {initialEnvironment,restoreEnvironment} from '../systems/environment.js?v=2026-12-29-31';
+import {initialEconomy,restoreEconomy} from '../systems/economy.js?v=2026-12-29-31';
 
 /** Приводит сохранённые настройки к допустимому виду (старые сейвы → значения по умолчанию). */
 function normalizeSettings(raw) {
@@ -20,6 +23,9 @@ export class GameState {
     this.character = null;
     this.target = null;
     this.route = null;
+    this.career = initialCareer();
+    this.environment = initialEnvironment();
+    this.economy = initialEconomy();
     this.visited = new Set();
     this.flowers = 0;
     this.medals = [];
@@ -89,6 +95,11 @@ export class GameState {
     return (this.items[id] || 0) > 0;
   }
 
+  takeItem(id) {
+    if(!this.hasItem(id))return false;
+    this.items[id]--;this.emit('item',{id,count:this.items[id]});return true;
+  }
+
   placeFlowers(monumentId) {
     this.placed[monumentId] = (this.placed[monumentId] || 0) + 1;
     this.emit('place-flowers', { id: monumentId, count: this.placed[monumentId] });
@@ -140,6 +151,9 @@ export class GameState {
       character: this.character,
       target: this.target,
       route: this.route,
+      career: this.career,
+      environment: this.environment,
+      economy: this.economy,
       visited: [...this.visited],
       flowers: this.flowers,
       medals: this.medals,
@@ -159,6 +173,9 @@ export class GameState {
     if (!raw || typeof raw !== 'object') return false;
     this.character = typeof raw.character === 'string' ? raw.character : null;
     this.target = typeof raw.target === 'string' ? raw.target : null;
+    this.career=restoreCareer(raw.career);
+    this.environment=restoreEnvironment(raw.environment);
+    this.economy=restoreEconomy(raw.economy);
     this.route = Number.isFinite(raw.route?.x)&&Number.isFinite(raw.route?.z)?
       {x:raw.route.x,z:raw.route.z,name:typeof raw.route.name==='string'?raw.route.name.slice(0,160):''}:null;
     this.visited = new Set(Array.isArray(raw.visited) ? raw.visited.filter((id) => typeof id === 'string') : []);

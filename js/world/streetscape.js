@@ -1,9 +1,9 @@
-import { canopy } from './foliage.js?v=2026-12-29-29';
+import { canopy } from './foliage.js?v=2026-12-29-31';
 /** Уличная детализация: заборы частных домов, пешеходные переходы, таблички улиц. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32, polygonBounds } from '../core/utils.js?v=2026-12-29-29';
-import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-29';
+import { mulberry32, polygonBounds } from '../core/utils.js?v=2026-12-29-31';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-31';
 
 function mergeGeometries(geometries) {
   const list = geometries.filter(Boolean);

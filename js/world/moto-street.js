@@ -1,12 +1,12 @@
-import { Fleet } from './vehicles.js?v=2026-12-29-29';
-import { canopy, leafTexture } from './foliage.js?v=2026-12-29-29';
-import { subtractCrossings } from './street-intersections.js?v=2026-12-29-29';
+import { Fleet } from './vehicles.js?v=2026-12-29-31';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-29-31';
+import { subtractCrossings } from './street-intersections.js?v=2026-12-29-31';
 /** Улица Моторостроителей: покрытия, бульвар, арка, малые формы, деревья, транспорт.
  *  Всё строится по осевой линии из OSM и параметрам data/motorostroiteley.json.
  *  Ничего не меняет в существующих мешах — только добавляет детализацию поверх. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-29-29';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-29-31';
 import {
   makePromenadeTexture,
   makePlazaTexture,
@@ -16,7 +16,7 @@ import {
   makeStreetFlagTexture,
   makeClearanceTexture,
   makeGarlandTexture,
-} from './moto-textures.js?v=2026-12-29-29';
+} from './moto-textures.js?v=2026-12-29-31';
 
 /* Высоты над рельефом: дорога в игре лежит на +0.2, площадки — чуть выше. */
 const Y_PAVED = 0.12;
@@ -411,7 +411,9 @@ export function buildMotoStreet({ chain, terrain, config, crossings: roadCrossin
   const promenadeMaterial = tiledMaterial(promenadeTexture, { color: 0xd8d0c2, roughness: 0.94 });
   const plazaMaterial = tiledMaterial(plazaTexture, { color: 0xcfc8bb, roughness: 0.94 });
   const lawnMaterial = tiledMaterial(grassTexture, { color: 0xaab292, roughness: 1 });
+  lawnMaterial.userData.seasonRole='ground';
   const walkMaterial = tiledMaterial(plazaTexture, { color: 0xe7ded2, roughness: 0.96 });
+  for(const m of [promenadeMaterial,plazaMaterial,walkMaterial])m.userData.seasonRole='paving';
   const curbMaterial = simpleMaterial(0x9d9a91, { roughness: 0.9 });
 
   const promenadeSections = [];

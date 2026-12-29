@@ -1,8 +1,8 @@
-import { southProfile,southGround } from './moto-south.js?v=2026-12-29-29';
-import { locateChurch,buildChurch } from './veniamin.js?v=2026-12-29-29';
-import { createTraffic } from './traffic.js?v=2026-12-29-29';
-import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-29-29';
-import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-29-29';
+import { southProfile,southGround } from './moto-south.js?v=2026-12-29-31';
+import { locateChurch,buildChurch } from './veniamin.js?v=2026-12-29-31';
+import { createTraffic } from './traffic.js?v=2026-12-29-31';
+import { FacadeDetails } from '../graphics/facade-details.js?v=2026-12-29-31';
+import { spatializeStatic } from '../graphics/spatial-batches.js?v=2026-12-29-31';
 /** Сборка мира: небо, свет, рельеф, вода, дороги, здания, памятники, горожане. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
@@ -89,31 +89,31 @@ function schoolEntrance(y,terrain,colliders) {
   school.add(sign);
   return school;
 }
-import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-29-29';
-import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-29-29';
-import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-29-29';
-import { spawnNPCs, NPC } from './npc.js?v=2026-12-29-29';
-import { buildSidewalks, buildStreetProps, buildCars, buildParkLamps } from './streetprops.js?v=2026-12-29-29';
-import { makeVictoryLayout } from './avenue-layout.js?v=2026-12-29-29';
-import { buildVictoryAvenue } from './victory-avenue.js?v=2026-12-29-29';
-import { buildPowerNetwork } from './power-network.js?v=2026-12-29-29';
-import { buildInfoStands } from './infostands.js?v=2026-12-29-29';
-import { buildShopSigns } from './shopsigns.js?v=2026-12-29-29';
-import { buildRoadDetails } from './roaddetails.js?v=2026-12-29-29';
-import { buildStreetscape } from './streetscape.js?v=2026-12-29-29';
-import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-29-29';
-import { findMoto81 } from './moto81-layout.js?v=2026-12-29-29';
-import { buildMoto81Exterior } from './moto81-exterior.js?v=2026-12-29-29';
-import { makeStreetChain } from './street-arc.js?v=2026-12-29-29';
-import { roadsWithPromenade, streetSectionBounds, withinStreetBounds } from './promenade-roads.js?v=2026-12-29-29';
-import { buildMemorialEnvironments } from './memorials.js?v=2026-12-29-29';
-import { buildStreetDetail } from './street-detail.js?v=2026-12-29-29';
-import { buildCommunity } from './community.js?v=2026-12-29-29';
-import { buildFences } from './fences.js?v=2026-12-29-29';
-import { buildCourtyards, buildCourtyardTrees, isDetailedCourtyard, isCourtyardStructure } from './courtyards.js?v=2026-12-29-29';
-import { createNameLabel } from './characters.js?v=2026-12-29-29';
-import { WORLD } from '../core/config.js?v=2026-12-29-29';
-import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-29-29';
+import { Terrain, computeWaterLevel, buildWater, buildRoads, buildTrees } from './ground.js?v=2026-12-29-31';
+import { buildCityBuildings, buildBuildingPads, ColliderGrid } from './buildings.js?v=2026-12-29-31';
+import { buildMonument, addBouquetAt } from './monuments.js?v=2026-12-29-31';
+import { spawnNPCs, NPC } from './npc.js?v=2026-12-29-31';
+import { buildSidewalks, buildStreetProps, buildCars, buildParkLamps } from './streetprops.js?v=2026-12-29-31';
+import { makeVictoryLayout } from './avenue-layout.js?v=2026-12-29-31';
+import { buildVictoryAvenue } from './victory-avenue.js?v=2026-12-29-31';
+import { buildPowerNetwork } from './power-network.js?v=2026-12-29-31';
+import { buildInfoStands } from './infostands.js?v=2026-12-29-31';
+import { buildShopSigns } from './shopsigns.js?v=2026-12-29-31';
+import { buildRoadDetails } from './roaddetails.js?v=2026-12-29-31';
+import { buildStreetscape } from './streetscape.js?v=2026-12-29-31';
+import { buildMotorostroiteley } from './motorostroiteley.js?v=2026-12-29-31';
+import { findMoto81 } from './moto81-layout.js?v=2026-12-29-31';
+import { buildMoto81Exterior } from './moto81-exterior.js?v=2026-12-29-31';
+import { makeStreetChain } from './street-arc.js?v=2026-12-29-31';
+import { roadsWithPromenade, streetSectionBounds, withinStreetBounds } from './promenade-roads.js?v=2026-12-29-31';
+import { buildMemorialEnvironments } from './memorials.js?v=2026-12-29-31';
+import { buildStreetDetail } from './street-detail.js?v=2026-12-29-31';
+import { buildCommunity } from './community.js?v=2026-12-29-31';
+import { buildFences } from './fences.js?v=2026-12-29-31';
+import { buildCourtyards, buildCourtyardTrees, isDetailedCourtyard, isCourtyardStructure } from './courtyards.js?v=2026-12-29-31';
+import { createNameLabel } from './characters.js?v=2026-12-29-31';
+import { WORLD } from '../core/config.js?v=2026-12-29-31';
+import { clamp, clamp01, lerp, closestPointOnSegment, dist2, mulberry32, polygonCentroid, polygonArea, pointInPolygon } from '../core/utils.js?v=2026-12-29-31';
 
 /** Название стартовой точки по умолчанию (мини-вокзал). */
 const DEFAULT_SPAWN_NAME = 'проспект 50-летия Победы, 10';
@@ -157,6 +157,7 @@ function addCathedralTerrace(group, site, terrain) {
     new THREE.BoxGeometry(42.9, .10, 40.6),
     new THREE.MeshStandardMaterial({ color: 0xcac0a8, map: paving, roughness: .94 }),
   );
+  surface.userData.seasonRole='paving';
   surface.position.set(0, .07, -2);
   surface.receiveShadow = true;
   group.add(surface);
@@ -175,6 +176,7 @@ const SKY_FRAGMENT = /* glsl */ `
   uniform vec3 horizonColor;
   uniform vec3 sunDirection;
   uniform float skyTime;
+  uniform float nightFactor;
   varying vec3 direction;
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -201,11 +203,19 @@ const SKY_FRAGMENT = /* glsl */ `
     float sun = max(dot(d,normalize(sunDirection)),0.0);
     vec3 col = mix(horizonColor,topColor,pow(h,0.42));
     col += vec3(1.0,0.77,0.47) * (pow(sun,420.0)*2.5 + pow(sun,16.0)*0.12);
+    float moon = max(dot(d,normalize(-sunDirection)),0.0);
+    col += nightFactor * vec3(0.69,0.79,1.0) * (smoothstep(0.9994,0.9998,moon)*1.6 + pow(moon,80.0)*0.12);
+    if(d.y>0.08 && nightFactor>0.01){
+      vec2 cell = d.xz / (d.y+0.35) * 260.0;
+      float star = step(0.996,hash(floor(cell))) * (1.0-smoothstep(0.02,0.23,length(fract(cell)-0.5)));
+      col += vec3(0.8,0.87,1.0)*star*nightFactor;
+    }
     if(h>0.015) {
       vec2 uv = d.xz / (h+0.16) * 2.2 + vec2(skyTime*0.0015,0.0);
       float cloud = smoothstep(0.57,0.79,clouds(uv));
       cloud *= smoothstep(0.015,0.19,h);
       vec3 lit = mix(vec3(0.75,0.80,0.83),vec3(1.02,0.98,0.90),pow(sun,5.0));
+      lit *= mix(1.0,0.14,nightFactor);
       col = mix(col,lit,cloud*0.65);
     }
     gl_FragColor = vec4(col,1.0);
@@ -617,6 +627,7 @@ export class World {
         horizonColor: { value: new THREE.Color(0xd5e1e4) },
         skyTime: { value: 0 },
         sunDirection: { value: new THREE.Vector3(...WORLD.sunDirection).normalize() },
+        nightFactor: { value: 0 },
       },
       vertexShader: SKY_VERTEX,
       fragmentShader: SKY_FRAGMENT,
@@ -631,7 +642,7 @@ export class World {
     scene.add(sky);
     this.sky = sky;
 
-    scene.add(new THREE.HemisphereLight(0xc5ddff, 0x846d51, 1.05));
+    this.hemi=new THREE.HemisphereLight(0xc5ddff, 0x846d51, 1.05);scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(0xffe4c4, 2.65);
     sun.position.set(...WORLD.sunDirection).multiplyScalar(120);
     sun.castShadow = true;
@@ -647,6 +658,7 @@ export class World {
     scene.add(sun);
     scene.add(sun.target);
     this.sun = sun;
+    this.lightDirection=new THREE.Vector3(...WORLD.sunDirection).normalize();
 
   }
 
@@ -1646,7 +1658,7 @@ export class World {
       const x = Math.round(playerPosition.x / grid) * grid;
       const z = Math.round(playerPosition.z / grid) * grid;
       this.sun.target.position.set(x, playerPosition.y, z);
-      this.sun.position.set(...WORLD.sunDirection).multiplyScalar(155).add(this.sun.target.position);
+      this.sun.position.copy(this.lightDirection).multiplyScalar(155).add(this.sun.target.position);
       this.sun.target.updateMatrixWorld();
     }
     // небо/купол следуют за камерой, чтобы не было видно край сферы

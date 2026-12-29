@@ -119,6 +119,7 @@ export const KEYMAP = {
   monuments: ['KeyM'],
     map: ['KeyL'],
   quests: ['KeyJ'],
+  career: ['KeyB'],
   help: ['KeyH'],
   sound: ['KeyK'],
   pause: ['Escape'],

@@ -1,7 +1,7 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import {OlyaHome,portal,freeAt} from './olya-home.js?v=2026-12-29-29';
-import {makeMoto81Flat,PLAN_UNIT,ENTRY} from './moto81-flat.js?v=2026-12-29-29';
-import {findMoto81,moto81Layout} from './moto81-layout.js?v=2026-12-29-29';
+import {OlyaHome,portal,freeAt} from './olya-home.js?v=2026-12-29-31';
+import {makeMoto81Flat,PLAN_UNIT,ENTRY} from './moto81-flat.js?v=2026-12-29-31';
+import {findMoto81,moto81Layout} from './moto81-layout.js?v=2026-12-29-31';
 
 export class Moto81Home extends OlyaHome {
   constructor(game){

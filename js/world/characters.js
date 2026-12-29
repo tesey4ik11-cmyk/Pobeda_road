@@ -1,7 +1,7 @@
 /** Низкополигональные персонажи: игрок и NPC. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-29';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-31';
 
 function material(color, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
@@ -19,6 +19,9 @@ export function createHumanoid(options = {}) {
   const hair = material(options.hair ?? (gender === 'f' ? 0x4a3524 : 0x2b2119), 0.9);
   const skin = material(options.skin ?? (gender === 'f' ? 0xe6c2a2 : 0xd9b28e), 0.7);
   const boots = material(options.boots ?? 0x1b2126, 0.75);
+  const glove = material(0x39312b), wool=material(0x685849), trimWool=material(0x51483e);
+  const seasonalParts=[];
+  const changeable=part=>{part.userData.seasonPart=true;return part;};
 
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -70,18 +73,20 @@ export function createHumanoid(options = {}) {
     const hip=joint(body,side*.106,.93,0);
     profile(hip,pants,[[.061,-.447],[.086,-.413],[.083,-.32],[.108,-.13],[.109,.025],[0,.06]],1.15,0,0,0);
     const knee=joint(hip,0,-.413,0);
-    profile(knee,pants,[[.072,-.42],[.082,-.39],[.071,-.31],[.091,-.14],[.082,.015],[0,.04]],1.12,0,0,0);
+    const shin=changeable(profile(knee,pants,[[.072,-.42],[.082,-.39],[.071,-.31],[.091,-.14],[.082,.015],[0,.04]],1.12,0,0,0));
     oval(knee,boots,0,-.497,-.049,.091,.022,.159);
     oval(knee,boots,0,-.438,-.049,.09,.078,.156);
     oval(knee,boots,0,-.39,.003,.085,.084,.093);
     const shoulder=joint(body,side*(female?.215:.243),1.449,0);
     shoulder.rotation.z=side*.095;
-    profile(shoulder,coat,[[.067,-.324],[.08,-.28],[.087,-.14],[.089,0],[.068,.055],[0,.076]],1.08,0,0,0);
+    const sleeve=changeable(profile(shoulder,coat,[[.067,-.324],[.08,-.28],[.087,-.14],[.089,0],[.068,.055],[0,.076]],1.08,0,0,0));
     const elbow=joint(shoulder,0,-.296,0);
-    profile(elbow,coat,[[.054,-.288],[.061,-.27],[.078,-.1],[.078,.009],[0,.043]],1,0,0,0);
-    profile(elbow,seam,[[.058,0],[.061,.044]],1,0,-.281,0);
-    oval(elbow,skin,0,-.339,0,.044,.089,.056);
-    oval(elbow,skin,-side*.035,-.327,-.035,.023,.047,.021);
+    const forearm=changeable(profile(elbow,coat,[[.054,-.288],[.061,-.27],[.078,-.1],[.078,.009],[0,.043]],1,0,0,0));
+    const cuff=changeable(profile(elbow,seam,[[.058,0],[.061,.044]],1,0,-.281,0));
+    const hand=changeable(oval(elbow,skin,0,-.339,0,.044,.089,.056));
+    const thumb=changeable(oval(elbow,skin,-side*.035,-.327,-.035,.023,.047,.021));
+    const bare=profile(shoulder,skin,[[.049,-.331],[.059,-.25],[.072,-.15],[.066,-.11]],1.08,0,0,0);
+    seasonalParts.push({shin,sleeve,forearm,cuff,hand,thumb,bare});
     limbs.push({hip,knee,shoulder,elbow,side});
   }
   const [legLeftPivot,legRightPivot]=limbs.map(l=>l.hip);
@@ -106,13 +111,14 @@ export function createHumanoid(options = {}) {
     oval(head,seam,0,-.123,.191,.081,.022,.049);
     oval(head,hair,-.042,.086,-.073,.089,.047,.061).rotation.z=.37;
   }
+  const summerCap=joint(head,0,0,0),beret=joint(head,0,0,0),scarf=joint(body,0,0,0);
   if(options.hat==='cap') {
-    oval(head,seam,0,.124,0,.128,.071,.149);
-    oval(head,seam,0,.09,-.119,.116,.013,.103);
+    oval(summerCap,seam,0,.124,0,.128,.071,.149);
+    oval(summerCap,seam,0,.09,-.119,.116,.013,.103);
   } else if(options.hat==='beret') {
-    oval(head,material(0x5b2430),.017,.12,0,.14,.065,.145).rotation.z=.15;
+    oval(beret,material(0x5b2430),.017,.12,0,.14,.065,.145).rotation.z=.15;
   } else if(options.hat==='scarf') {
-    profile(body,material(0x8f3a3a),[[.139,0],[.134,.05],[.117,.09]],.98,0,1.522,0);
+    profile(scarf,material(0x8f3a3a),[[.139,0],[.134,.05],[.117,.09]],.98,0,1.522,0);
   }
 
   // Merge rigid pieces on each joint while keeping animated pivots intact.
@@ -120,7 +126,7 @@ export function createHumanoid(options = {}) {
     for (const child of [...parent.children]) if (child.isGroup) mergeJointParts(child);
     const byMaterial = new Map();
     for (const child of parent.children) {
-      if (!child.isMesh || child === torso) continue;
+      if (!child.isMesh || child === torso || child.userData.seasonPart) continue;
       if (!byMaterial.has(child.material)) byMaterial.set(child.material, []);
       byMaterial.get(child.material).push(child);
     }
@@ -140,6 +146,42 @@ export function createHumanoid(options = {}) {
   }
   mergeJointParts(body);
 
+  // Seasonal layers follow the body and the animated head.
+  const winter=joint(body,0,0,0),coldScarf=joint(body,0,0,0),knit=joint(head,0,0,0);
+  winter.name='winter-clothing';coldScarf.name='season-scarf';knit.name='winter-hat';
+  const puffer=((options.coat??0x3b4a5a)>>>8)%2===0;
+  const rings=puffer?[[0,-.43],[.244,-.43],[.25,-.37],[.243,-.30],[.258,-.22],[.25,-.14],
+    [.266,-.05],[.255,.03],[.269,.12],[.251,.20],[.12,.28],[0,.28]]:
+    [[0,-.48],[.247,-.48],[.245,-.34],[.231,-.13],[.252,.09],[.252,.18],[.12,.28],[0,.28]];
+  profile(winter,coat,rings,.74,0,1.255,0);
+  if(puffer)for(const y of [.96,1.06,1.16,1.26,1.36])
+    profile(winter,seam,[[.247,0],[.252,.012],[.247,.018]],.745,0,y,0);
+  oval(winter,coat,0,1.47,.155,.171,.143,.095);
+  profile(coldScarf,wool,[[.138,0],[.145,.04],[.134,.10],[.116,.13]],1,0,1.505,0);
+  const tail=oval(coldScarf,wool,.071,1.365,-.16,.057,.19,.037);tail.rotation.z=.14;
+  profile(knit,wool,[[.117,0],[.132,.025],[.132,.079],[.115,.137],[.069,.168],[0,.176]],1.13,0,.065,.006);
+  profile(knit,trimWool,[[.129,0],[.136,.012],[.136,.044],[.129,.052]],1.13,0,.063,.006);
+  mergeJointParts(winter);mergeJointParts(coldScarf);mergeJointParts(knit);
+  const baseCoat=coat.color.clone(),baseSeam=seam.color.clone(),light=new THREE.Color(0xe1d7c6);
+  let season=null;
+  function setSeason(next){
+    if(next===season)return;season=next;
+    const cold=next==='winter',summer=next==='summer',mild=next==='autumn'||next==='spring';
+    winter.visible=cold;coldScarf.visible=cold||next==='autumn';knit.visible=cold;
+    summerCap.visible=options.hat==='cap'&&!cold;beret.visible=options.hat==='beret'&&mild;
+    scarf.visible=options.hat==='scarf'&&mild;
+    coat.color.copy(baseCoat).lerp(light,summer?.16:next==='spring'?.08:0);
+    seam.color.copy(baseSeam).lerp(light,summer?.07:0);
+    const shorts=summer&&(((options.coat??0x3b4a5a)>>>8)%3===0);
+    for(const p of seasonalParts){
+      p.sleeve.scale.set(cold?1.13:1,summer?.61:1,cold?1.13:1);
+      p.forearm.scale.set(cold?1.12:1,1,cold?1.12:1);p.forearm.material=summer?skin:coat;
+      p.cuff.visible=!summer;p.bare.visible=summer;
+      p.hand.material=p.thumb.material=cold?glove:skin;p.shin.material=shorts?skin:pants;
+    }
+  }
+  setSeason('summer');
+
   root.scale.setScalar(scale);
   let walkPhase = 0;
 
@@ -147,6 +189,8 @@ export function createHumanoid(options = {}) {
     group: root,
     body,
     head,
+    setSeason,
+    get season(){return season;},
     parts: { legLeftPivot, legRightPivot, armLeftPivot, armRightPivot, torso },
     /**
      * @param {number} dt секунды

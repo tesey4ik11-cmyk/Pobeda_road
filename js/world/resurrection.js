@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-29';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-31';
 
 // Proportions from ref-041, ref-049 and the public-domain Berillium photograph.
 export function resurrectionCathedral() {
@@ -226,6 +226,7 @@ export function resurrectionCathedral() {
   group.userData.enclosure=enclosure;
   for(const [material,geos] of batches) {
     const mesh=new T.Mesh(mergeGeometries(geos),material);
+    if(material===roof||material===copper)mesh.userData.seasonRole='roof';
     mesh.castShadow=mesh.receiveShadow=true;
     group.add(mesh);
   }
@@ -275,6 +276,7 @@ function cathedralTrees() {
     }
   }
   trees.add(new T.Mesh(mergeGeometries(branches),new T.MeshStandardMaterial({color:0x574636})));
-  trees.add(new T.Mesh(mergeGeometries(sprays),new T.MeshLambertMaterial({map:leaves,alphaTest:.47,side:T.DoubleSide})));
+  const crown=new T.Mesh(mergeGeometries(sprays),new T.MeshLambertMaterial({map:leaves,alphaTest:.47,side:T.DoubleSide}));
+  crown.userData.seasonRole='deciduous';trees.add(crown);
   return trees;
 }

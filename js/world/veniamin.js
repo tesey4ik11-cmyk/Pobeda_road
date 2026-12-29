@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-29';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-31';
 
 // Моторостроителей, 74. Ось X направлена от звонницы к алтарю.
 // План и восточный фасад — Яндекс, 57.86165,39.50958. Запад — sobory.ru/photo/377861.
@@ -212,6 +212,7 @@ export function buildChurch(terrain,colliders,y){
   const map=masonry();
   for(const [c,parts] of batches){
     const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial(c===brick?{map}:{color:c,roughness:c===roof||c===0x212431?.42:.85}));
+    if(c===roof||c===0x212431)mesh.userData.seasonRole='roof';
     mesh.castShadow=mesh.receiveShadow=true;
     group.add(mesh);
   }

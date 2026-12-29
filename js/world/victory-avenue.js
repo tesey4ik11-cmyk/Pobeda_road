@@ -1,8 +1,8 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { makeStreetChain, mergeGeometries } from './street-arc.js?v=2026-12-29-29';
-import { makePlazaTexture } from './moto-textures.js?v=2026-12-29-29';
-import { isVictoryAvenue, roadWidth, sampleLane, victorySignalColor } from './avenue-layout.js?v=2026-12-29-29';
-import { spatialInstances, spatialMesh } from '../graphics/spatial-batches.js?v=2026-12-29-29';
+import { makeStreetChain, mergeGeometries } from './street-arc.js?v=2026-12-29-31';
+import { makePlazaTexture } from './moto-textures.js?v=2026-12-29-31';
+import { isVictoryAvenue, roadWidth, sampleLane, victorySignalColor } from './avenue-layout.js?v=2026-12-29-31';
+import { spatialInstances, spatialMesh } from '../graphics/spatial-batches.js?v=2026-12-29-31';
 
 const Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1);
 const v=(x,y,z)=>new T.Vector3(x,y,z);

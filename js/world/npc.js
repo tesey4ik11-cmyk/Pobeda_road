@@ -1,8 +1,8 @@
 /** Горожане: прогулка вокруг якорной точки, реакции на игрока. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createHumanoid, createNameLabel } from './characters.js?v=2026-12-29-29';
-import { dist2, normalizeAngle, mulberry32 } from '../core/utils.js?v=2026-12-29-29';
+import { createHumanoid, createNameLabel } from './characters.js?v=2026-12-29-31';
+import { dist2, normalizeAngle, mulberry32 } from '../core/utils.js?v=2026-12-29-31';
 
 export class NPC {
   constructor(definition, { world, position, index = 0 }) {
@@ -20,6 +20,7 @@ export class NPC {
       hat: definition.look?.hat,
       scale: 0.96 + this.random() * 0.1,
     });
+    this.humanoid.setSeason(world.season||'summer');
     this.humanoid.group.name = `npc-${this.id}`;
     this.humanoid.group.traverse((child) => {
       if (child.isMesh) {

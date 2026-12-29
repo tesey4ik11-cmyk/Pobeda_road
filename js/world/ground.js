@@ -1,11 +1,11 @@
-import { canopy, leafTexture } from './foliage.js?v=2026-12-29-29';
-import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-29-29';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-29';
-import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from './road-surfaces.js?v=2026-12-29-29';
+import { canopy, leafTexture } from './foliage.js?v=2026-12-29-31';
+import { applySurface, applyRoadMarkings } from '../graphics/materials.js?v=2026-12-29-31';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-31';
+import { RoadSurfaceIndex, WalkSurfaceIndex, roadStyle, roadOffset } from './road-surfaces.js?v=2026-12-29-31';
 /** Земля: рельеф по heightmap, Волга, дороги, деревья. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-29-29';
+import { geoToWorld, mulberry32, clamp01, lerp, polygonArea } from '../core/utils.js?v=2026-12-29-31';
 
 /** Текстура травы, сгенерированная на canvas. */
 function createGrassTexture() {
@@ -511,7 +511,8 @@ export class Terrain {
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
       texture.colorSpace = THREE.SRGBColorSpace;
-      material.map = texture;
+      material.userData.grassMap = texture;
+      if (!material.userData.winterGround) material.map = texture;
       material.needsUpdate = true;
     }, undefined, () => {});
     const mesh = new THREE.Mesh(geometry, material);

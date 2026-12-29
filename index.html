@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=2026-12-29-29">
+<link rel="stylesheet" href="css/style.css?v=2026-12-29-31">
 </head>
 <body>
 <canvas id="game-canvas" aria-label="3D-сцена города"></canvas>
@@ -119,6 +119,8 @@
       </div>
     </div>
     <div class="hud-counters">
+    <span id="world-clock-label" class="world-clock"></span>
+    <span class="hud-counter" title="Баланс"><i>₽</i><b id="count-money">0 ₽</b></span>
       <span class="hud-counter" title="Цветы"><i>✿</i><b id="count-flowers">0</b></span>
       <span class="hud-counter" title="Медали"><i>★</i><b id="count-medals">0</b></span>
       <span class="hud-counter" title="Осмотрено памятников"><i>⌂</i><b id="count-visited">0/12</b></span>
@@ -132,6 +134,7 @@
     </button>
     <button type="button" class="hud-btn" id="btn-monuments" aria-label="Список памятников" title="Список памятников (M)">М</button>
     <button type="button" class="hud-btn" id="btn-quests" aria-label="Квесты" title="Квесты (J)">J</button>
+    <button type="button" class="hud-btn" id="btn-career" aria-label="Работа и сюжет" title="Работа и сюжет (B)">₽</button>
     <button type="button" class="hud-btn" id="btn-help" aria-label="Помощь" title="Помощь (H)">?</button>
     <button type="button" class="hud-btn" id="btn-sound" aria-label="Звук" aria-pressed="true" title="Звук (K)">♪</button>
     <button type="button" class="hud-btn" id="btn-drive" title="Вызвать машину / сесть / выйти (F)" aria-label="Автомобиль (F)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 17v-6l2-2 2-5h10l2 5 2 2v6H3ZM5 9h14M5 13h4m6 0h4M5 17v3m14-3v3"/></svg></button>
@@ -239,6 +242,13 @@
   </div>
 </div>
 
+<div id="modal-career" class="modal">
+  <section class="modal-card career-panel" role="dialog" aria-modal="true" aria-labelledby="career-title">
+    <div class="modal-head"><h2 id="career-title">Работа и сюжет</h2><button id="career-close" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+    <div id="career-body" class="career-body"></div>
+  </section>
+</div>
+
 <div id="modal-dialogue" class="modal">
   <div class="modal-card modal-card--dialogue">
     <div class="dialogue-head">
@@ -275,6 +285,7 @@
       <li><b>Shift</b> — бег; скорость можно поменять в паузе. <b>Space</b> — прыжок, <b>R</b> — выбраться к точке старта.</li>
       <li><b>E</b> — осмотреть памятник или поговорить с NPC. В воде герой плывёт.</li>
         <li><b>L</b> — полная карта и маршрут, <b>M</b> — список памятников, <b>J</b> — квесты, <b>K</b> — звук, <b>Esc</b> — пауза.</li>
+      <li><b>B</b> или кнопка <b>₽</b> — сюжет, работы и магазин. Следуйте к отметке и нажмите <b>E</b> для действия. Служебную машину можно получить в меню работы.</li>
         <li>На карте нажмите на место. Колесо или щипок меняют масштаб, перетаскивание перемещает карту.</li>
       <li>В списке памятников выберите цель: компас и столб света покажут направление, мини-карта — маршрут.</li>
       <li>Цветы можно получить у продавщицы цветов, а затем возложить у мемориала.</li>
@@ -306,6 +317,17 @@
         <button type="button" class="speed-btn" data-quality="hd" aria-pressed="false">HD</button>
       </div>
       <p class="muted small">HD — максимальное разрешение и тени; Низкая — для слабых телефонов.</p>
+    </div>
+    <div class="pause-world">
+      <div class="pause-section-title">Мир и время</div>
+      <div class="world-settings">
+        <label>Год <input id="world-year" type="number" min="1900" max="2100" value="2026"></label>
+        <label>Сезон <select id="world-season"><option value="winter">Зима</option><option value="spring">Весна</option><option value="summer" selected>Лето</option><option value="autumn">Осень</option></select></label>
+        <label>Часы <select id="world-clock-mode"><option value="auto">Автоматически</option><option value="fixed">Фиксированное время</option></select></label>
+        <label>Время <input id="world-hour" type="time" value="12:00"></label>
+      </div>
+      <button id="world-apply" type="button" class="btn btn--ghost">Применить</button>
+      <p class="muted small">В автоматическом режиме сутки проходят за 12 минут игры. Смена года меняет календарь.</p>
     </div>
     <div class="pause-actions">
       <button id="btn-resume" class="btn btn--gold">Продолжить</button>
@@ -386,7 +408,7 @@
 <script>
   /* version guard: сверяем сборку с version.json и чистим старый кэш/SW */
   (function () {
-    var BUILD = '2026-12-29-27';
+    var BUILD = '2026-12-29-31';
     var reloadOnce = function () {
       try {
         var key = 'dw_reload_' + BUILD;
@@ -415,6 +437,6 @@
     } catch (e) {}
   })();
 </script>
-<script type="module" src="js/main.js?v=2026-12-29-29"></script>
+<script type="module" src="js/main.js?v=2026-12-29-31"></script>
 </body>
 </html>

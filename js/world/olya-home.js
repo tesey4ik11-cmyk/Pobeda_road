@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-29';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-31';
 
 // Coordinates follow the supplied drawing. Its doors and furniture set the scale.
 const unit=53, ceiling=139, PI=Math.PI;

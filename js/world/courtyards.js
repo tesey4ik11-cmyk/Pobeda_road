@@ -1,7 +1,7 @@
 /** Детали отмеченных дворов. Геометрия участков и источники хранятся в данных. */
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { applySurface } from '../graphics/materials.js?v=2026-12-29-29';
-import { pointInPolygon, polygonBounds } from '../core/utils.js?v=2026-12-29-29';
+import { applySurface } from '../graphics/materials.js?v=2026-12-29-31';
+import { pointInPolygon, polygonBounds } from '../core/utils.js?v=2026-12-29-31';
 
 export function isDetailedCourtyard(x, z, config) {
   if (!Number.isFinite(x) || !Number.isFinite(z) || !config) return false;

@@ -1,4 +1,4 @@
-import {MapView} from './map-view.js?v=2026-12-29-29';
+import {MapView} from './map-view.js?v=2026-12-29-31';
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const shortName=s=>String(s||'').replace(/^улица /i,'ул. ').replace(/^проспект /i,'пр. ');

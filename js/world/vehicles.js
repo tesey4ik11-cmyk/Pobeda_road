@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createVehicleParts, createDistantVehicleParts } from './vehicle-mesh.js?v=2026-12-29-29';
+import { createVehicleParts, createDistantVehicleParts } from './vehicle-mesh.js?v=2026-12-29-31';
 
 // Original silhouettes, in metres. Forward is local -Z.
 export const MODELS=[
@@ -93,12 +93,16 @@ function addReflections(){
 }
 
 export function playerCar(index) {
+  return makeCar(MODELS[index],makeParts(index));
+}
+
+function makeCar(model,parts){
   addReflections();
-  const root=new T.Group(),parts=makeParts(index),paint=paintMat.clone(),rear=tailMat.clone(),wheels=[];
+  const root=new T.Group(),paint=paintMat.clone(),rear=tailMat.clone(),wheels=[];
   const glazing=glassMat.clone();
   glazing.transparent=true;glazing.opacity=.53;glazing.depthWrite=false;glazing.metalness=.19;
-  root.name=MODELS[index].name;
-  paint.color.set(MODELS[index].color);
+  root.name=model.name;
+  paint.color.set(model.color);
   for(const [key,material] of [['paint',paint],['trim',trimMat],['interior',interiorMat],['tail',rear],['glass',glazing],['plate',plateMat]])
     root.add(new T.Mesh(parts[key],material));
   for(const pos of parts.axles) {
@@ -112,9 +116,99 @@ export function playerCar(index) {
   const ctx=blur.getContext('2d'),grad=ctx.createRadialGradient(32,32,12,32,32,32);
   grad.addColorStop(0,'rgba(0,0,0,.82)');grad.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);
-  const shade=new T.Mesh(new T.PlaneGeometry(3.2,MODELS[index].length+1.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(blur),transparent:true,depthWrite:false}));
+  const shade=new T.Mesh(new T.PlaneGeometry(3.2,model.length+1.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(blur),transparent:true,depthWrite:false}));
   shade.rotation.x=-Math.PI/2;shade.position.y=.018;root.add(shade);
-  return {root,paint,rear,wheels,model:MODELS[index],radius:parts.radius};
+  return {root,paint,rear,wheels,model,radius:parts.radius};
+}
+
+const ownedParts=new Map();
+export function ownedCar(spec,finish){
+  if(!ownedParts.has(spec.id))ownedParts.set(spec.id,createVehicleParts(spec,spec.profile));
+  const car=makeCar(spec,ownedParts.get(spec.id)),root=car.root;
+  if(finish?.color!=null)car.paint.color.set(finish.color);
+  const trim=new T.MeshStandardMaterial({color:0x202426,roughness:.43,metalness:.4});
+  const chrome=new T.MeshStandardMaterial({color:0xb8bec3,roughness:.28,metalness:.65});
+  const box=(w,h,d,x,y,z,mat)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;root.add(o);};
+  const lamp=(r,x,y,z,mat)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,.055,20),mat);
+    o.rotation.x=Math.PI/2;o.position.set(x,y,z);root.add(o);};
+  const led=new T.MeshStandardMaterial({color:0xe8f1f3,emissive:0x9ab8c9,emissiveIntensity:.23,roughness:.2});
+  const red=new T.MeshStandardMaterial({color:0x9c201b,emissive:0x6d0805,emissiveIntensity:.23});
+  const W=spec.width/2,L=spec.length/2;
+  if(spec.id==='bmw-m5')for(const s of [-1,1]){
+    box(.22,.23,.06,s*.13,spec.belt-.22,-L-.06,chrome);
+    box(.16,.18,.07,s*.13,spec.belt-.22,-L-.09,trim);
+  }
+  if(spec.id==='audi-a7'){
+    box(1.13,.22,.07,0,spec.belt-.21,-L-.06,chrome);
+    box(1.06,.17,.08,0,spec.belt-.21,-L-.08,trim);
+    box(1.55,.055,.05,0,spec.belt-.14,L+.02,red);
+  }
+  if(spec.id==='tank-300'){
+    box(1.02,.29,.07,0,spec.belt-.20,-L-.05,trim);
+    for(let i=-2;i<=2;i++)box(.046,.22,.035,i*.18,spec.belt-.20,-L-.10,chrome);
+    for(const s of [-1,1]){lamp(.15,s*.73,spec.belt-.16,-L-.045,chrome);lamp(.11,s*.73,spec.belt-.16,-L-.08,led);}
+  }
+  if(spec.id==='tenet-t7'){
+    box(1.10,.14,.075,0,spec.belt-.23,-L-.04,trim);
+    box(1.56,.055,.06,0,spec.belt-.12,L+.02,red);
+  }
+  if(spec.id==='ferrari-458'){
+    box(1.22,.13,.09,0,spec.belt-.24,-L-.04,trim);
+    for(const s of [-1,1]){
+      lamp(.125,s*.71,spec.belt-.13,L+.04,red);
+      box(.045,.19,.54,s*(W+.008),spec.belt-.19,.72,trim);
+      for(let j=0;j<3;j++)box(.055,.014,.43,s*(W+.025),spec.belt-.25+j*.055,.72,chrome);
+      box(.35,.035,.065,s*.70,spec.belt-.10,-L-.06,led);
+    }
+  }
+  if(finish?.kit){
+    box(spec.width*1.03,.095,.25,0,.33,-L-.08,trim);
+    for(const s of [-1,1])box(.095,.12,spec.length*.68,s*(W+.025),.36,0,trim);
+    if(spec.profile!==1){
+      for(const s of [-1,1])box(.06,.22,.07,s*W*.55,spec.belt+.04,L-.30,trim);
+      box(spec.width*.94,.065,.28,0,spec.belt+.16,L-.3,trim);
+    }
+  }
+  car.index=spec.profile;car.lamps=[];return car;
+}
+
+// Dedicated service liveries retain the dimensions and collision bodies of their base vehicles.
+export function serviceCar(type){
+  const index=type==='taxi'?3:2,car=playerCar(index),root=car.root;
+  const colors={taxi:0xe8b82f,ambulance:0xf2f1e8,fire:0xb72d24};
+  car.paint.color.set(colors[type]);
+  const material=color=>new T.MeshStandardMaterial({color,roughness:.48,metalness:.12});
+  const stripe=material(type==='fire'?0xf1d36d:type==='taxi'?0x282624:0xc52b30);
+  const box=(w,h,d,x,y,z,mat)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
+    m.position.set(x,y,z);m.castShadow=true;root.add(m);return m;};
+  const model=MODELS[index],W=model.width/2,L=model.length/2;
+  for(const s of [-1,1]){
+    if(type==='taxi'){
+      for(let j=0;j<12;j++)box(.025,.075,.075,s*(W+.009),model.belt-.18,(j-5.5)*.11,stripe);
+    }else{
+      box(.025,.16,model.length-.36,s*(W+.012),model.belt-.20,0,stripe);
+      if(type==='ambulance'){
+        box(.03,.38,.12,s*(W+.022),1.55,.65,stripe);
+        box(.03,.12,.38,s*(W+.023),1.55,.65,stripe);
+      }else for(const z of [.2,.75,1.3])box(.035,.38,.43,s*(W+.025),1.48,z,material(0x9d3028));
+    }
+  }
+  const lamps=[];
+  if(type==='taxi')box(.55,.20,.25,0,model.top+.10,0,stripe);
+  else{
+    box(1.05,.08,.28,0,model.top+.035,-.55,material(0x343b3c));
+    for(const s of [-1,1]){
+      const m=new T.MeshStandardMaterial({color:0x287ce8,emissive:0x1767dd,emissiveIntensity:.3});
+      box(.32,.15,.25,s*.32,model.top+.13,-.55,m);lamps.push(m);
+    }
+    if(type==='fire'){
+      const rail=material(0xc3c5bf);
+      for(const s of [-1,1])box(.06,.08,2.1,s*.31,model.top+.13,.72,rail);
+      for(let j=0;j<8;j++)box(.65,.055,.05,0,model.top+.13,-.27+j*.27,rail);
+    }
+  }
+  car.model={...model,name:{taxi:'Такси',ambulance:'Скорая помощь',fire:'Пожарная машина'}[type]};
+  car.index=index;car.lamps=lamps;root.name=car.model.name;return car;
 }
 
 // Keep accessories untinted. Each silhouette uses four draw calls, independent of fleet size.

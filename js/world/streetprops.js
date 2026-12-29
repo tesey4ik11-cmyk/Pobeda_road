@@ -1,11 +1,11 @@
-import { Fleet } from './vehicles.js?v=2026-12-29-29';
-import { applySurface } from '../graphics/materials.js?v=2026-12-29-29';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-29';
+import { Fleet } from './vehicles.js?v=2026-12-29-31';
+import { applySurface } from '../graphics/materials.js?v=2026-12-29-31';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-31';
 /** Тротуары, фонари, скамейки, урны и припаркованные машины. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-29-29';
-import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-29';
+import { mulberry32 } from '../core/utils.js?v=2026-12-29-31';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-31';
 
 function loadTexture(loader, path) {
   return new Promise((resolve) => {
@@ -261,6 +261,7 @@ export function buildStreetProps(points, terrain, colliders, isOnRoad = () => fa
   const postMesh = new THREE.InstancedMesh(postGeometry, postMaterial, Math.max(1, lamps.length));
   const globeGeometry = new THREE.SphereGeometry(0.2, 8, 6);
   const globeMaterial = new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffb861, emissiveIntensity: 1.2 });
+  globeMaterial.userData.streetLamp=true;
   const globeMesh = new THREE.InstancedMesh(globeGeometry, globeMaterial, Math.max(1, lamps.length));
   lamps.forEach((point, index) => {
     const y = terrain.sampleHeight(point.x, point.z);
@@ -372,6 +373,7 @@ export function buildParkLamps(polygons, terrain, isOnRoad = () => false) {
   const postMaterial = new THREE.MeshStandardMaterial({ color: 0x2f3438, roughness: 0.6, metalness: 0.5 });
   const globeGeometry = new THREE.SphereGeometry(0.18, 8, 6);
   const globeMaterial = new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffb861, emissiveIntensity: 1.2 });
+  globeMaterial.userData.streetLamp=true;
   const posts = new THREE.InstancedMesh(postGeometry, postMaterial, Math.max(1, spots.length));
   const globes = new THREE.InstancedMesh(globeGeometry, globeMaterial, Math.max(1, spots.length));
   const matrix = new THREE.Matrix4();

@@ -1,6 +1,6 @@
 /** HUD: компас-стрелка, счётчики, подсказка, мини-карта, тосты. */
 
-import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-29-29';
+import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-29-31';
 
 export class HUD {
   constructor({ state, world, quests, navigation, callbacks }) {
@@ -66,6 +66,7 @@ export class HUD {
     bind('route-cancel', () => this.callbacks.onClearRoute?.());
     this.el.minimap?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();this.callbacks.onMap?.();});
     bind('btn-quests', () => this.callbacks.onQuests?.());
+    bind('btn-career', () => this.callbacks.onCareer?.());
     bind('btn-help', () => this.callbacks.onHelp?.());
     bind('btn-sound', () => {
       this.callbacks.onSound?.();
@@ -113,6 +114,8 @@ export class HUD {
 
   updateCounters() {
     const state = this.state;
+    const money=document.getElementById('count-money');
+    if(money)money.textContent=new Intl.NumberFormat('ru-RU').format(state.career?.money||0)+' ₽';
     if (this.el.flowers) this.el.flowers.textContent = String(state.flowers);
     if (this.el.medals) this.el.medals.textContent = String(state.medals.length);
     const ticketCount = this.state.items?.['ferry-ticket'] || 0;
@@ -130,12 +133,14 @@ export class HUD {
     if (hint) {
       this.el.questTracker.textContent = `«${hint.quest.title}»: ${hint.text}`;
     } else {
-      this.el.questTracker.textContent = 'Выберите памятник в списке (M) и идите к нему';
+      const a=this.state.career?.active;
+      this.el.questTracker.textContent = a?'Работа в процессе · откройте меню B для деталей':'Выберите работу или сюжет (B)';
     }
   }
 
   setPrompt(target) {
     if (!this.el.prompt) return;
+    const key=target?.label||'';if(key===this.promptKey)return;this.promptKey=key;
     if (target) {
       this.el.prompt.classList.remove('hidden');
       this.el.action?.classList.remove('hidden');

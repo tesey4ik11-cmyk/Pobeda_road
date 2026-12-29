@@ -1,10 +1,10 @@
 /** Игрок: ходьба/бег, коллизии, камера от третьего лица, шаги. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { createHumanoid } from './characters.js?v=2026-12-29-29';
-import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-29-29';
-import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-29-29';
-import { cameraClearFraction } from './camera-collision.js?v=2026-12-29-29';
+import { createHumanoid } from './characters.js?v=2026-12-29-31';
+import { CHARACTERS, PLAYER, WORLD } from '../core/config.js?v=2026-12-29-31';
+import { clamp, damp, normalizeAngle } from '../core/utils.js?v=2026-12-29-31';
+import { cameraClearFraction } from './camera-collision.js?v=2026-12-29-31';
 
 export class Player {
   constructor({ world, input, characterId = 'm', onStep }) {
@@ -40,6 +40,8 @@ export class Player {
     const config = CHARACTERS[characterId] || CHARACTERS.m;
     this.characterId = config.id;
     this.humanoid = createHumanoid(config);
+    this.humanoid.setSeason(this.world.season||'summer');
+    this.world.playerHumanoid=this.humanoid;
     this.humanoid.group.name = 'player';
     this.humanoid.group.traverse((child) => {
       if (child.isMesh) {

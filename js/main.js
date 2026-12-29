@@ -1,26 +1,35 @@
-import { Homes } from './world/homes.js?v=2026-12-29-29';
-import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-29-29';
+import { Homes } from './world/homes.js?v=2026-12-29-31';
+import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-29-31';
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-29-29';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-29-29';
-import { formatDistance } from './core/utils.js?v=2026-12-29-29';
-import { World } from './world/world.js?v=2026-12-29-29';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-29-29';
-import { Driving } from './world/driving.js?v=2026-12-29-29';
-import { Player } from './world/player.js?v=2026-12-29-29';
-import { Input } from './systems/input.js?v=2026-12-29-29';
-import { Interaction } from './systems/interaction.js?v=2026-12-29-29';
-import { QuestSystem } from './systems/quests.js?v=2026-12-29-29';
-import { AudioEngine } from './systems/audio.js?v=2026-12-29-29';
-import { HUD } from './ui/hud.js?v=2026-12-29-29';
-import { Screens } from './ui/screens.js?v=2026-12-29-29';
-import { Navigator } from './systems/navigation.js?v=2026-12-29-29';
-import { FullMap } from './ui/full-map.js?v=2026-12-29-29';
-import { PHOTOS } from './content/photos.js?v=2026-12-29-29';
+import { GameState } from './core/state.js?v=2026-12-29-31';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-29-31';
+import { formatDistance } from './core/utils.js?v=2026-12-29-31';
+import { World } from './world/world.js?v=2026-12-29-31';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-29-31';
+import { Driving } from './world/driving.js?v=2026-12-29-31';
+import { Player } from './world/player.js?v=2026-12-29-31';
+import { Input } from './systems/input.js?v=2026-12-29-31';
+import { Interaction } from './systems/interaction.js?v=2026-12-29-31';
+import { QuestSystem } from './systems/quests.js?v=2026-12-29-31';
+import { AudioEngine } from './systems/audio.js?v=2026-12-29-31';
+import { HUD } from './ui/hud.js?v=2026-12-29-31';
+import { Screens } from './ui/screens.js?v=2026-12-29-31';
+import { Navigator } from './systems/navigation.js?v=2026-12-29-31';
+import { FullMap } from './ui/full-map.js?v=2026-12-29-31';
+import { PHOTOS } from './content/photos.js?v=2026-12-29-31';
+import {Career} from './systems/career.js?v=2026-12-29-31';
+import {CareerMarkers} from './world/career-markers.js?v=2026-12-29-31';
+import {CareerUI} from './ui/career.js?v=2026-12-29-31';
+import {JOBS,ACTIONS} from './content/career.js?v=2026-12-29-31';
+import {Atmosphere} from './graphics/atmosphere.js?v=2026-12-29-31';
+import {worldClock,changeEnvironment} from './systems/environment.js?v=2026-12-29-31';
+import {Economy} from './systems/economy.js?v=2026-12-29-31';
+import {EconomyPlaces} from './world/economy-places.js?v=2026-12-29-31';
+import {CityEconomyUI} from './ui/city-economy.js?v=2026-12-29-31';
 
-const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-29-29';
+const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-29-31';
 
 const hardReload = () => {
   const url = new URL(window.location.href);
@@ -130,21 +139,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js?v=2026-12-29-29');
+    const module = await import('./content/monuments.js?v=2026-12-29-31');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js?v=2026-12-29-29');
+    const module = await import('./content/npcs.js?v=2026-12-29-31');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js?v=2026-12-29-29');
+    const module = await import('./content/quests.js?v=2026-12-29-31');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);
@@ -322,6 +331,8 @@ class App {
 
     this.state = new GameState();
     this.state.load();
+    this.atmosphere=new Atmosphere(this.world);
+    this.atmosphere.update(this.state.environment,this.state.playTime,null);
     this.quests = new QuestSystem({
       state: this.state,
       quests: this.questDefs,
@@ -355,6 +366,20 @@ class App {
       onPrompt: (target) => this.hud?.setPrompt(target),
     });
     this.navigation = new Navigator(this.world);
+    this.career=new Career(this.state,event=>this.onCareerChange(event));
+    this.careerMarkers=new CareerMarkers(this.world);
+    this.careerUI=new CareerUI({career:this.career,screens:this.screens,callbacks:{
+      start:(job,mode)=>{if(this.career.start(job,mode,this.state.playTime))this.careerUI.close();},
+      cancel:()=>{this.career.cancel();this.careerUI.close();},
+      buy:id=>{if(this.career.buy(id)){this.careerUI.render();this.audio.ui();}},
+      route:()=>{this.routeToCareer();this.careerUI.close();},
+      call:type=>{if(this.driving.callService(type))this.careerUI.close();},
+      clean:i=>this.career.clean(i,this.state.playTime),
+    }});
+    this.economy=new Economy(this.state,()=>{this.hud?.updateCounters();this.save();});
+    this.economyPlaces=new EconomyPlaces(this.world);
+    this.economyPlaces.showProperty(this.state.economy.property?.id);
+    this.cityUI=new CityEconomyUI(this);this.careerUI.cityUI=this.cityUI;
     this.hud = new HUD({
       state: this.state,
       world: this.world,
@@ -365,6 +390,7 @@ class App {
         onClearRoute: () => this.clearRoute(),
         onMonuments: () => this.openMonuments(),
         onQuests: () => this.openQuests(),
+        onCareer: () => this.openCareer(),
         onHelp: () => this.screens.open('modal-help'),
         onSound: () => this.toggleSound(),
         onView: () => this.toggleView(),
@@ -403,6 +429,7 @@ class App {
   }
 
   bindUi() {
+    document.getElementById('world-apply').onclick=()=>this.applyEnvironmentSettings();
     document.getElementById('modal-monuments')?.addEventListener('click', (event) => {
       if (event.target.id === 'modal-monuments') this.audio.ui();
     });
@@ -484,6 +511,8 @@ class App {
     this.input.enabled = true;
     this.hud.updateCounters();
     this.hud.updateQuestHint();
+    this.showCareerTarget();
+    if(this.career.active&&!this.navigation.destination)this.routeToCareer();
     this.save();
   }
 
@@ -492,7 +521,10 @@ class App {
     if (this.driving.active) this.driving.parkCurrent();
     this.driving.meter.hidden = true;
     this.state.clearSave();
+    this.driving?.resetSpecial();
     this.state.reset();
+    this.careerMarkers?.show(null);
+    this.economyPlaces?.showProperty(null);
     this.state.save();
     this.paused = false;
     this.started = false;
@@ -549,6 +581,86 @@ class App {
     this.screens.open('modal-quests');
   }
 
+  openCareer(){
+    if(!this.started||this.paused||this.screens.anyOpen()||this.riding||this.home?.inside)return;
+    this.releasePointer();this.input.resetTouch();this.careerUI.open();
+  }
+
+  routeToPlace(id){
+    const p=this.economyPlaces.places[id];if(!p){this.hud.toast('Место не найдено');return;}
+    this.navigation.setDestination({x:p.x,z:p.z,name:p.address||p.name},this.player.position,this.driving.active?'drive':'walk');
+    this.refreshRouteHud();this.careerUI.close();this.save();
+  }
+
+  showVenue(kind){
+    if(!this.home?.city?.inside||this.home.city.kind!==kind)return;
+    this.careerUI.venue(kind);
+  }
+
+  cityPrompt(){
+    if(this.riding||this.home?.inside)return null;
+    const id=this.economyPlaces?.near(this.player.position);if(!id)return null;
+    const p=this.economyPlaces.places[id];return {type:'city',id,label:this.driving.active?'выйдите из машины':(p.name||'Моя квартира')};
+  }
+
+  interactCity(){
+    const target=this.cityPrompt();if(!target)return false;
+    if(this.driving.active){this.hud.toast('Остановитесь и нажмите F, чтобы выйти');return true;}
+    if(target.id==='club'&&!this.economy.enterClub('club')){this.hud.toast('Недостаточно денег для входа в клуб');return true;}
+    this.home.city.enter(target.id);return true;
+  }
+
+  callOwned(id){
+    const car=this.economy.car(id);if(car&&this.driving.callOwned(id,car)){this.careerUI.close();this.save();}
+  }
+
+  showCareerTarget(){this.careerMarkers?.show(this.career.stage?.place,this.career.active?.job==='fire');}
+
+  routeToCareer(){
+    const p=this.careerMarkers?.point;if(!p)return;
+    this.navigation.setDestination(p,this.player.position,this.driving.active?'drive':'walk');
+    this.refreshRouteHud();
+  }
+
+  onCareerChange(event){
+    const old=this.careerMarkers?.point;
+    if(event.type==='start'||event.type==='stage'){
+      this.showCareerTarget();this.routeToCareer();
+      this.hud?.toast(event.type==='start'?'Заказ принят. Следуйте к отметке на карте.':'Следующая точка отмечена на карте.');
+    }else if(event.type==='complete'||event.type==='cancel'){
+      const dest=this.navigation?.destination;
+      if(old&&dest&&Math.hypot(old.x-dest.x,old.z-dest.z)<1)this.navigation.clear();
+      this.showCareerTarget();this.refreshRouteHud();
+      if(event.type==='complete'){this.careerUI.result(event);this.audio.chime();}
+    }
+    this.hud?.updateCounters();this.hud?.updateQuestHint();this.save();
+  }
+
+  careerPrompt(){
+    const p=this.careerMarkers?.point,stage=this.career?.stage;if(!p||!stage||this.riding||this.home?.inside)return null;
+    const job=JOBS[this.career.active.job],d=Math.hypot(this.player.position.x-p.x,this.player.position.z-p.z);
+    if(d>(job.vehicle?18:8))return null;
+    if(job.vehicle&&(!this.driving.active||this.driving.current?.service!==job.vehicle))
+      return {type:'career',label:'открыть заказ · нужна служебная машина'};
+    if(this.driving.active&&Math.abs(this.driving.speed)>1.2)return {type:'career',label:'остановиться для действия'};
+    if(!job.vehicle&&this.driving.active)return {type:'career',label:'выйти из машины для работы'};
+    return {type:'career',label:ACTIONS[stage.action]};
+  }
+
+  interactCareer(){
+    if(!this.careerPrompt())return false;
+    const job=JOBS[this.career.active.job];
+    if(job.vehicle&&(!this.driving.active||this.driving.current?.service!==job.vehicle)){
+      this.openCareer();return true;
+    }
+    if(this.driving.active&&Math.abs(this.driving.speed)>1.2){this.hud.toast('Сначала остановитесь');return true;}
+    if(!job.vehicle&&this.driving.active){this.hud.toast('Нажмите F, чтобы выйти');return true;}
+    this.releasePointer();
+    if(this.career.active.cells)this.careerUI.minigame();
+    else this.career.advance(this.state.playTime);
+    return true;
+  }
+
   /** Переключение вида: от глаз / сзади (клавиша V и кнопка HUD). */
   toggleView() {
     if (!this.player || this.home?.inside) return;
@@ -568,6 +680,25 @@ class App {
     this.releasePointer();
     this.save();
     this.screens.open('modal-pause');
+    this.renderEnvironmentSettings();
+  }
+
+  renderEnvironmentSettings(){
+    const t=worldClock(this.state.environment,this.state.playTime),pad=n=>String(n).padStart(2,'0');
+    document.getElementById('world-year').value=t.year;
+    document.getElementById('world-season').value=t.season;
+    document.getElementById('world-clock-mode').value=this.state.environment.clock;
+    document.getElementById('world-hour').value=pad(Math.floor(t.hour))+':'+pad(Math.floor(t.hour%1*60));
+  }
+
+  applyEnvironmentSettings(){
+    const value=id=>document.getElementById(id).value;
+    const [h,m]=value('world-hour').split(':').map(Number);
+    this.state.environment=changeEnvironment(this.state.environment,this.state.playTime,{
+      year:value('world-year'),season:value('world-season'),clock:value('world-clock-mode'),hour:Number.isFinite(h)&&Number.isFinite(m)?h+m/60:undefined
+    });
+    this.atmosphere.lastUpdate=-Infinity;this.atmosphere.update(this.state.environment,this.state.playTime,this.player.position);
+    this.save();this.hud.toast('Настройки мира сохранены');
   }
 
   resume() {
@@ -602,6 +733,7 @@ class App {
 
   onAction(action) {
     if (!this.started) return;
+    if(action==='career'){this.openCareer();return;}
     if(action==='map'){
       if(this.screens.isOpen('modal-map'))this.closeMap();
       else this.openMap();
@@ -621,12 +753,14 @@ class App {
     }
     if (this.paused || this.riding) return;
     if(this.home?.inside){
-      if(action==='interact'&&this.home.atExit())this.home.leave();
+      if(action==='interact')this.home.interact();
       if(action==='sound')this.toggleSound();
       return;
     }
     if (action === 'chooseCar') return this.driving.selectCar();
     if (action === 'drive') return this.driving.toggle();
+    if(action==='interact'&&this.interactCareer())return;
+    if(action==='interact'&&this.interactCity())return;
     if (action === 'interact' && !this.driving.active) this.handleInteract();
     else if (action === 'monuments') this.openMonuments();
     else if (action === 'quests') this.openQuests();
@@ -661,6 +795,7 @@ class App {
       }
       const target = side === 'a' ? 'b' : 'a';
       if (!this.world.sendFerry(target)) return;
+      this.state.takeItem(requiredItem);
       this.riding = { side, target };
       const deck = this.world.ferryDeckPosition();
       if (deck) {
@@ -896,6 +1031,15 @@ class App {
       if(!this.home?.inside)this.home?.approach(active && !this.driving.active && !this.riding);
       const indoors=this.home?.inside;
       this.world.update(dt, this.player.position, indoors?this.home.streetAngle:this.player.camYaw);
+      this.economyPlaces.update(this.player.position,this.world.time);
+      this.player.speedMultiplier=speedMultiplier(this.state.settings?.speed)*(this.state.economy.mealUntil>this.state.playTime?1.12:1);
+      this.atmosphere.update(this.state.environment,this.state.playTime,this.player.position,active?dt:0);
+      const clock=this.atmosphere.clock,clockLabel=document.getElementById('world-clock-label');
+      if(clockLabel&&clock){const minute=Math.floor(clock.hour*60),pad=n=>String(n).padStart(2,'0');
+        const label=`${clock.date.split('-').reverse().join('.')} · ${pad(Math.floor(minute/60))}:${pad(minute%60)}`;
+        if(clockLabel.textContent!==label)clockLabel.textContent=label;
+      }
+      this.careerMarkers?.update(this.world.time);
       if(active&&!this.riding&&!indoors)this.navigation.update(dt,this.player.position,this.driving.active?'drive':'walk');
       if(this.fullMap.opened&&this.riding){
         const now=performance.now();
@@ -903,8 +1047,11 @@ class App {
       }
       if(!indoors){
         this.driving.updateHint(active && !this.riding);
-        if (!this.riding && !this.driving.active) this.interaction.update();
-        if (!active || this.riding || this.driving.active) this.hud.setPrompt(null);
+        if(!this.riding){
+          const normal=!this.driving.active?this.interaction.update():null;
+          this.hud.setPrompt(this.careerPrompt()||this.cityPrompt()||normal);
+        }
+        if (!active || this.riding || (this.driving.active&&!this.careerPrompt()&&!this.cityPrompt())) this.hud.setPrompt(null);
         this.hud.updateCompass(this.player, this.world.getMonument(this.state.target));
         const now = performance.now();
         if (now - this.lastCounters > 500) {
