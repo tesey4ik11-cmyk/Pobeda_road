@@ -143,19 +143,29 @@ export class RenderPipeline {
     u.texel.value.set(1 / w, 1 / h); u.aspect.value = w / h;
   }
 
-  render(scene, camera) {
+  render(scene, camera, foreground=null, nearCamera=null) {
     const r = this.renderer;
     r.info.reset();
+    const draw=()=>{
+      r.render(scene,camera);
+      if(!foreground)return;
+      const previous=r.autoClear;
+      try{
+        r.autoClear=false;
+        r.clearDepth();
+        r.render(foreground,nearCamera);
+      }finally{r.autoClear=previous;}
+    };
     if (this.mode === 'low' || !this.target) {
       r.setRenderTarget(null);
-      r.render(scene, camera);
+      draw();
       return;
     }
     const u = this.material.uniforms;
     u.inverseProjection.value.copy(camera.projectionMatrixInverse);
     u.projectionScale.value = camera.projectionMatrix.elements[5] * 0.5;
     r.setRenderTarget(this.target);
-    r.render(scene, camera);
+    draw();
     r.setRenderTarget(null);
     r.render(this.screenScene, this.camera);
   }

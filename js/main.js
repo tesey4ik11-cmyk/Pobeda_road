@@ -1,23 +1,24 @@
-import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-28-26';
+import { OlyaHome } from './world/olya-home.js?v=2026-12-29-27';
+import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-29-27';
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-28-26';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-28-26';
-import { formatDistance } from './core/utils.js?v=2026-12-28-26';
-import { World } from './world/world.js?v=2026-12-28-26';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-28-26';
-import { Driving } from './world/driving.js?v=2026-12-28-26';
-import { Player } from './world/player.js?v=2026-12-28-26';
-import { Input } from './systems/input.js?v=2026-12-28-26';
-import { Interaction } from './systems/interaction.js?v=2026-12-28-26';
-import { QuestSystem } from './systems/quests.js?v=2026-12-28-26';
-import { AudioEngine } from './systems/audio.js?v=2026-12-28-26';
-import { HUD } from './ui/hud.js?v=2026-12-28-26';
-import { Screens } from './ui/screens.js?v=2026-12-28-26';
-import { PHOTOS } from './content/photos.js?v=2026-12-28-26';
+import { GameState } from './core/state.js?v=2026-12-29-27';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-29-27';
+import { formatDistance } from './core/utils.js?v=2026-12-29-27';
+import { World } from './world/world.js?v=2026-12-29-27';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-29-27';
+import { Driving } from './world/driving.js?v=2026-12-29-27';
+import { Player } from './world/player.js?v=2026-12-29-27';
+import { Input } from './systems/input.js?v=2026-12-29-27';
+import { Interaction } from './systems/interaction.js?v=2026-12-29-27';
+import { QuestSystem } from './systems/quests.js?v=2026-12-29-27';
+import { AudioEngine } from './systems/audio.js?v=2026-12-29-27';
+import { HUD } from './ui/hud.js?v=2026-12-29-27';
+import { Screens } from './ui/screens.js?v=2026-12-29-27';
+import { PHOTOS } from './content/photos.js?v=2026-12-29-27';
 
-const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-28-26';
+const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-29-27';
 
 const hardReload = () => {
   const url = new URL(window.location.href);
@@ -127,21 +128,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js?v=2026-12-28-26');
+    const module = await import('./content/monuments.js?v=2026-12-29-27');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js?v=2026-12-28-26');
+    const module = await import('./content/npcs.js?v=2026-12-29-27');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js?v=2026-12-28-26');
+    const module = await import('./content/quests.js?v=2026-12-29-27');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);
@@ -366,6 +367,9 @@ class App {
       },
     });
 
+    this.home = new OlyaHome(this);
+    if(!this.home.start)document.querySelector('option[value="olya"]')?.remove();
+    else if(new URLSearchParams(location.search).get('start')==='olya')document.getElementById('start-location').value='olya';
     const spawn = this.world.spawnPoint();
     this.player.spawn(spawn.x, spawn.z, spawn.yaw);
     this.state.player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw };
@@ -406,7 +410,8 @@ class App {
     this.applySpeedSetting(this.state.settings?.speed);
     const cathedral = this.world.getMonument('voskresensky');
     const startAtChurch = cathedral && document.getElementById('start-location').value==='cathedral';
-    const spawn = startAtChurch ? {x:cathedral.position.x-8,z:cathedral.position.z-45,yaw:Math.atan2(-8,-45),name:'Воскресенский собор'} : this.world.spawnPoint();
+    const startAtHome = this.home?.start && document.getElementById('start-location').value==='olya';
+    const spawn = startAtHome ? this.home.start : startAtChurch ? {x:cathedral.position.x-8,z:cathedral.position.z-45,yaw:Math.atan2(-8,-45),name:'Воскресенский собор'} : this.world.spawnPoint();
     this.player.spawn(spawn.x, spawn.z, spawn.yaw);
     if(startAtChurch) {
       this.player.introView=1;
@@ -419,7 +424,8 @@ class App {
     this.enterGame();
     this.hud.toast(`Старт: ${spawn.name}`);
     this.hud.toast(this.input.isTouch() ? 'Для обзора проведите пальцем по экрану' : 'Добро пожаловать в Тутаев! Кликните по сцене для обзора мышью, M — список памятников.');
-    this.showChapterIntro(this.state.chapter || 1);
+    if(startAtHome)this.hud.toast('Войдите пешком в золотой круг у первого подъезда');
+    else this.showChapterIntro(this.state.chapter || 1);
   }
 
   continueGame() {
@@ -463,6 +469,7 @@ class App {
   }
 
   restartGame() {
+    this.home?.leave();
     if (this.driving.active) this.driving.parkCurrent();
     this.driving.meter.hidden = true;
     this.state.clearSave();
@@ -503,7 +510,7 @@ class App {
 
   /** Переключение вида: от глаз / сзади (клавиша V и кнопка HUD). */
   toggleView() {
-    if (!this.player) return;
+    if (!this.player || this.home?.inside) return;
     const mode = this.player.toggleView();
     if (this.driving.active) this.driving.update(0);
     this.hud?.toast(mode === 'first' ? 'Вид от глаз (V — сменить)' : 'Вид сзади (V — сменить)');
@@ -567,6 +574,11 @@ class App {
       return;
     }
     if (this.paused || this.riding) return;
+    if(this.home?.inside){
+      if(action==='interact'&&this.home.atExit())this.home.leave();
+      if(action==='sound')this.toggleSound();
+      return;
+    }
     if (action === 'chooseCar') return this.driving.selectCar();
     if (action === 'drive') return this.driving.toggle();
     if (action === 'interact' && !this.driving.active) this.handleInteract();
@@ -807,7 +819,9 @@ class App {
     this.input.enabled = active;
     if (this.started) {
       try {
-      if (this.riding) {
+      if(this.home?.inside){
+        if(active){this.home.update(elapsed);this.state.playTime+=dt;}
+      }else if (this.riding) {
         const ferry = this.world.ferry;
         const deck = this.world.ferryDeckPosition();
         if (deck) {
@@ -832,24 +846,28 @@ class App {
       if (npc.group && npc.group.visible === false) continue;
       npc.update(dt, this.player.position);
     }
-      this.world.update(dt, this.player.position, this.player.camYaw);
-      this.driving.updateHint(active && !this.riding);
-      if (!this.riding && !this.driving.active) this.interaction.update();
-      if (!active || this.riding || this.driving.active) this.hud.setPrompt(null);
-      this.hud.updateCompass(this.player, this.world.getMonument(this.state.target));
-      const now = performance.now();
-      if (now - this.lastCounters > 500) {
-        this.lastCounters = now;
-        this.hud.updateCounters();
-        for (const npc of this.world.npcs) {
-          if (npc.questMarker) npc.questMarker.visible = Boolean(this.quests.availableFor(npc.id));
+      if(!this.home?.inside)this.home?.approach(active && !this.driving.active && !this.riding);
+      const indoors=this.home?.inside;
+      this.world.update(dt, this.player.position, indoors?this.home.streetAngle:this.player.camYaw);
+      if(!indoors){
+        this.driving.updateHint(active && !this.riding);
+        if (!this.riding && !this.driving.active) this.interaction.update();
+        if (!active || this.riding || this.driving.active) this.hud.setPrompt(null);
+        this.hud.updateCompass(this.player, this.world.getMonument(this.state.target));
+        const now = performance.now();
+        if (now - this.lastCounters > 500) {
+          this.lastCounters = now;
+          this.hud.updateCounters();
+          for (const npc of this.world.npcs) {
+            if (npc.questMarker) npc.questMarker.visible = Boolean(this.quests.availableFor(npc.id));
+          }
+        }
+        if (now - this.lastMinimap > 100) {
+          this.lastMinimap = now;
+          this.hud.drawMinimap(this.player, this.world.getMonument(this.state.target));
         }
       }
-      if (now - this.lastMinimap > 100) {
-        this.lastMinimap = now;
-        this.hud.drawMinimap(this.player, this.world.getMonument(this.state.target));
-      }
-      if (now - this.lastSave > 15000) this.save();
+      if (performance.now() - this.lastSave > 15000) this.save();
       } catch (error) {
         const now = performance.now();
         if (!this._loopErrorAt || now - this._loopErrorAt > 2000) {
@@ -858,7 +876,8 @@ class App {
         }
       }
     }
-    this.pipeline.render(this.scene, this.player.camera);
+    if(this.home?.inside)this.home.render();
+    else this.pipeline.render(this.scene, this.player.camera);
     if (this.debug) this.updateDebug(dt);
   }
 

@@ -1,11 +1,12 @@
-import { elevation } from './elevation.js?v=2026-12-28-26';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-28-26';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-28-26';
-import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-28-26';
+import { southProfile,commercialSide,southSigns } from './moto-south.js?v=2026-12-29-27';
+import { elevation } from './elevation.js?v=2026-12-29-27';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-29-27';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-27';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-27';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-28-26';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-29-27';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;
@@ -1031,7 +1032,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     return best?{point:best,distance:Math.sqrt(dd)}:null;
   };
   const buckets = new Map();
-  const relief = [];
+  const relief = [], southLabels=[];
   const entries = {};
   const facadeEdges = [];
   const cornicePositions = [];
@@ -1130,8 +1131,9 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     usedPads.push(pad);
 
     // единая этажность: высота дома = f * FLOOR_HEIGHT
-    const floors = resolveFloors(building);
-    const height = floors * FLOOR_HEIGHT;
+    const south=southProfile(buildingIndex,building);
+    const floors = south?.f ?? resolveFloors(building);
+    const height = south?.h ?? floors * FLOOR_HEIGHT;
     const topY = baseY + height;
 
     // материал: дерево — только историческая малоэтажная застройка у Волги и старых улиц,
@@ -1171,7 +1173,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     }
     const courtyardProfile=facades?.courtyardBuildings?.[buildingIndex];
     const existingOverride=addressOverride || coordinateOverride;
-    const override=courtyardProfile ? {...courtyardProfile,...(existingOverride || {})} : existingOverride;
+    const override=south || (courtyardProfile ? {...courtyardProfile,...(existingOverride || {})} : existingOverride);
     if (override?.material && WINDOW_STYLES[override.material]) {
       materialKey = override.material;
     }
@@ -1205,19 +1207,23 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
     const courtyardDetail = Boolean(override?.detail);
     const sobornaya=overrideKey.startsWith('соборная|');
     const boulevard=overrideKey.startsWith('моторостроителей|');
-    const standard = !surveyed && (courtyardDetail || sobornaya || boulevard || avenue || floors >= 4 || (materialKey === 'brick' && floors <= 3));
+    const standard = !surveyed && (south?.commercial || courtyardDetail || sobornaya || boulevard || avenue || floors >= 4 || (materialKey === 'brick' && floors <= 3));
     if (surveyed || standard) {
       const baseProfile = surveyed ? override : {
         frame: 41 + floors, material: materialKey, wall: '#d8d6cf',
         shop: shopGround, loggia: floors >= 5,
         ...(courtyardDetail ? {...override, wall:'#d8d6cf'} : {}),
       };
-      const key = surveyed ? (addressOverride ? overrideKey : 'point-'+override.frame) + "-f" + floors : [materialKey, floors, Number(shopGround)].join('-');
+      const key = south ? "south-"+buildingIndex : surveyed ? (addressOverride ? overrideKey : 'point-'+override.frame) + "-f" + floors : [materialKey, floors, Number(shopGround)].join('-');
       const dominant = dominantFacadeEdge(edges);
       const outward = signedArea(polygon)>0 ? -1 : 1;
       for (const edge of edges) {
         if (edge.length < .05) continue;
         const index=edges.indexOf(edge);
+        if(south?.commercial){
+          commercialSide(south,index,edge,outward,baseY,relief,southLabels);
+          continue;
+        }
         const count=baseProfile.entryEdges?.[index];
         const profile=baseProfile.entryEdges ? {...baseProfile, noDoor:!count,
           shop:baseProfile.shopEdges?.includes(index) ?? false} : baseProfile;
@@ -1605,6 +1611,7 @@ export function buildCityBuildings({ data, terrain, excludePoints = [], facade, 
   }
 
   const group = new THREE.Group();
+  if(southLabels.length)group.add(southSigns(southLabels));
   if (relief.length) {
     const details = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({roughness:.83}), relief.length);
     details.name = 'panorama-balconies-and-eaves';

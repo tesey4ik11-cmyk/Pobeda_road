@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=2026-12-28-26">
+<link rel="stylesheet" href="css/style.css?v=2026-12-29-27">
 </head>
 <body>
 <canvas id="game-canvas" aria-label="3D-сцена города"></canvas>
@@ -34,6 +34,7 @@
       <select id="start-location">
         <option value="cathedral">У Воскресенского собора</option>
         <option value="station">На проспекте 50-летия Победы, 10</option>
+        <option value="olya">К бабушке Оле · Моторостроителей, 46</option>
       </select>
     </label>
     <p class="start-lead">Город-госпиталь, город труженик. Пройдите по улицам Тутаева, найдите мемориалы Великой Отечественной войны, возложите цветы и узнайте истории пяти Героев Советского Союза.</p>
@@ -342,7 +343,7 @@
 <script>
   /* version guard: сверяем сборку с version.json и чистим старый кэш/SW */
   (function () {
-    var BUILD = '2026-12-28-26';
+    var BUILD = '2026-12-29-27';
     var reloadOnce = function () {
       try {
         var key = 'dw_reload_' + BUILD;
@@ -371,6 +372,6 @@
     } catch (e) {}
   })();
 </script>
-<script type="module" src="js/main.js?v=2026-12-28-26"></script>
+<script type="module" src="js/main.js?v=2026-12-29-27"></script>
 </body>
 </html>

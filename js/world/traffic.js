@@ -1,7 +1,7 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-28-26';
-import { Fleet, MODELS } from './vehicles.js?v=2026-12-28-26';
-import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-28-26';
+import { mulberry32 } from '../core/utils.js?v=2026-12-29-27';
+import { Fleet, MODELS } from './vehicles.js?v=2026-12-29-27';
+import { makeBody, heading, right, angleDelta, followingSpeed } from './vehicle-physics.js?v=2026-12-29-27';
 
 // Round the lane centreline, keeping its length in metres for continuous motion.
 function makeLane(raw,width,reverse=false) {
@@ -80,7 +80,7 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null,si
     if(raw.length<2) continue;
     for(const reverse of (road.oneway?[false]:[false,true])) {
       const lane=makeLane(raw,width,reverse);
-      if(lane) lanes.push(lane);
+      if(lane){lane.street=road.l;lanes.push(lane);}
     }
   }
   // Match road ends at shared junctions. Reversing into the same lane is excluded.
@@ -121,6 +121,29 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null,si
   const render=(i,b)=>{
     pos.set(b.x,b.y,b.z);q.setFromAxisAngle(up,b.yaw);matrix.compose(pos,q,scale);mesh.setMatrixAt(i,matrix);
   };
+  // During an indoor visit, keep some of the existing fleet on the street below.
+  // Never replace a vehicle taken by the player or bypass placement/traffic physics.
+  let focus=[];
+  function focusStreet(name,eye){
+    focus=[];
+    if(!name)return;
+    for(const lane of lanes){
+      if(lane.street!==name)continue;
+      let best=Infinity,at=0;
+      for(let j=1;j<lane.points.length;j++){
+        const [x,z]=lane.points[j-1],[u,v]=lane.points[j];
+        const dx=u-x,dz=v-z;
+        const t=Math.max(0,Math.min(1,((eye.x-x)*dx+(eye.z-z)*dz)/(dx*dx+dz*dz)));
+        const distance=Math.hypot(x+t*dx-eye.x,z+t*dz-eye.z);
+        if(distance<best){best=distance;at=lane.lengths[j-1]+t*Math.hypot(dx,dz);}
+      }
+      if(best<53 && at>12)focus.push({lane,at});
+    }
+    if(focus.length)cars.slice(0,3).forEach((s,i)=>{
+      if(s.taken)return;
+      s.body=null;s.retry=0;s.initialView=true;hide(i);
+    });
+  }
   function spawn(s,i,player,yaw,physics) {
     if(!lanes.length) return false;
     const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
@@ -130,14 +153,18 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null,si
         local.push(...(spawnCells.get(x+','+z)||[]));
     if(!local.length) return false;
     for(let k=0;k<75;k++) {
-      const section=local[Math.floor(random()*local.length)],lane=section.lane;
-      const d=section.start+random()*(section.end-section.start);
+      const preferred=i<3 && focus.length && k<32 ? focus[i%focus.length] : null;
+      const section=preferred || local[Math.floor(random()*local.length)],lane=section.lane;
+      const lead=s.initialView?[9,23,56][i]:83;
+      const d=preferred ? Math.max(2,preferred.at-lead-random()*(3+k)) :
+        section.start+random()*(section.end-section.start);
       const p=pose(lane,d),dx=p.x-player.x,dz=p.z-player.z,dist=Math.hypot(dx,dz);
-      if(dist<50||dist>190||(dx*fx+dz*fz)/dist<.05) continue;
+      if(preferred ? (dist>185||(!s.initialView&&dist<55)) :
+          (dist<50||dist>190||(dx*fx+dz*fz)/dist<.05)) continue;
       if(lane.length-d<12 || (clear&&!clear(p.x,p.z,p.yaw))) continue;
       const b=makeBody(p.x,p.z,p.yaw,MODELS[i%MODELS.length],'traffic',height(p.x,p.z)+.028);
       if(physics&&!physics.canPlace(b,2.2)) continue;
-      s.lane=lane;s.d=d;s.body=b;s.body.index=i;s.speed=0;s.taken=false;s.plan=null;
+      s.initialView=false;s.lane=lane;s.d=d;s.body=b;s.body.index=i;s.speed=0;s.taken=false;s.plan=null;
       render(i,b);return true;
     }
     return false;
@@ -208,5 +235,5 @@ export function createTraffic(roads,terrain,count=7,surfaceAt=null,clear=null,si
       render(i,s.body);
     }
   }
-  return {group,mesh,cars,update};
+  return {group,mesh,cars,update,focusStreet};
 }

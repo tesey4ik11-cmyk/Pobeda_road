@@ -711,3 +711,4 @@ body::after {
 @media(max-width:540px) and (orientation:landscape){
   .is-touch.is-driving #speedometer {bottom:calc(var(--foot) + var(--key) + 66px)}
 }
+body.at-olya :is(.hud-top,#minimap,#hud-hint,#btn-drive,#btn-view,#btn-quests,#btn-monuments,#btn-help) { display:none !important; }
