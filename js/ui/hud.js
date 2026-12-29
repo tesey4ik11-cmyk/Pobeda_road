@@ -1,6 +1,6 @@
 /** HUD: компас-стрелка, счётчики, подсказка, мини-карта, тосты. */
 
-import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-29-27';
+import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-29-28';
 
 export class HUD {
   constructor({ state, world, quests, callbacks }) {

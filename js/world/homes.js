@@ -1,0 +1,31 @@
+import {OlyaHome} from './olya-home.js?v=2026-12-29-28';
+import {Moto81Home} from './moto81-home.js?v=2026-12-29-28';
+
+export class Homes {
+  constructor(game){
+    this.active=null;
+    this.olya=new OlyaHome(game);this.moto81=new Moto81Home(game);
+    this.list=[this.olya,this.moto81];
+    for(const home of this.list){
+      const enter=home.enter.bind(home),leave=home.leave.bind(home);
+      home.enter=()=>{
+        if(this.active)return;
+        enter();
+        if(home.inside){
+          this.active=home;
+          for(const other of this.list)if(other!==home&&other.marker)other.marker.visible=false;
+        }
+      };
+      home.leave=()=>{leave();if(this.active===home)this.active=null;};
+    }
+  }
+  get start(){return this.olya.start;}
+  get start81(){return this.moto81.start;}
+  get inside(){return !!this.active;}
+  get streetAngle(){return this.active?.streetAngle||0;}
+  approach(active){if(!this.active)for(const home of this.list)home.approach(active&&!this.active);}
+  atExit(){return this.active?.atExit()||false;}
+  update(dt){this.active?.update(dt);}
+  render(){this.active?.render();}
+  leave(){this.active?.leave();}
+}

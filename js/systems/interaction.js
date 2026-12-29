@@ -1,6 +1,6 @@
 /** Взаимодействие: поиск ближайшего объекта и обработка клавиши E. */
 
-import { dist2 } from '../core/utils.js?v=2026-12-29-27';
+import { dist2 } from '../core/utils.js?v=2026-12-29-28';
 
 export class Interaction {
   constructor({ world, player, npcs = [], onPrompt = () => {} }) {

@@ -1,22 +1,22 @@
-import { OlyaHome } from './world/olya-home.js?v=2026-12-29-27';
-import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-29-27';
+import { Homes } from './world/homes.js?v=2026-12-29-28';
+import { RenderPipeline } from './graphics/pipeline.js?v=2026-12-29-28';
 /** Точка входа: загрузка данных, мир, экраны, игровой цикл. */
 
 import * as THREE from '../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { GameState } from './core/state.js?v=2026-12-29-27';
-import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-29-27';
-import { formatDistance } from './core/utils.js?v=2026-12-29-27';
-import { World } from './world/world.js?v=2026-12-29-27';
-import { createFacadeMaterials } from './world/buildings.js?v=2026-12-29-27';
-import { Driving } from './world/driving.js?v=2026-12-29-27';
-import { Player } from './world/player.js?v=2026-12-29-27';
-import { Input } from './systems/input.js?v=2026-12-29-27';
-import { Interaction } from './systems/interaction.js?v=2026-12-29-27';
-import { QuestSystem } from './systems/quests.js?v=2026-12-29-27';
-import { AudioEngine } from './systems/audio.js?v=2026-12-29-27';
-import { HUD } from './ui/hud.js?v=2026-12-29-27';
-import { Screens } from './ui/screens.js?v=2026-12-29-27';
-import { PHOTOS } from './content/photos.js?v=2026-12-29-27';
+import { GameState } from './core/state.js?v=2026-12-29-28';
+import { CHARACTERS, WORLD, PLAYER, VERSION, SPEED, speedMultiplier } from './core/config.js?v=2026-12-29-28';
+import { formatDistance } from './core/utils.js?v=2026-12-29-28';
+import { World } from './world/world.js?v=2026-12-29-28';
+import { createFacadeMaterials } from './world/buildings.js?v=2026-12-29-28';
+import { Driving } from './world/driving.js?v=2026-12-29-28';
+import { Player } from './world/player.js?v=2026-12-29-28';
+import { Input } from './systems/input.js?v=2026-12-29-28';
+import { Interaction } from './systems/interaction.js?v=2026-12-29-28';
+import { QuestSystem } from './systems/quests.js?v=2026-12-29-28';
+import { AudioEngine } from './systems/audio.js?v=2026-12-29-28';
+import { HUD } from './ui/hud.js?v=2026-12-29-28';
+import { Screens } from './ui/screens.js?v=2026-12-29-28';
+import { PHOTOS } from './content/photos.js?v=2026-12-29-28';
 
 const BUILD_TAG = (typeof window !== 'undefined' && window.__BUILD__) || '2026-12-29-27';
 
@@ -128,21 +128,21 @@ async function loadContent() {
   let chapters = [];
   let ferryInfo = null;
   try {
-    const module = await import('./content/monuments.js?v=2026-12-29-27');
+    const module = await import('./content/monuments.js?v=2026-12-29-28');
     if (Array.isArray(module.MONUMENTS) && module.MONUMENTS.length > 0) monuments = module.MONUMENTS;
     if (Array.isArray(module.CHAPTERS)) chapters = module.CHAPTERS;
   } catch (error) {
     console.warn('Контент памятников не загружен:', error);
   }
   try {
-    const module = await import('./content/npcs.js?v=2026-12-29-27');
+    const module = await import('./content/npcs.js?v=2026-12-29-28');
     if (Array.isArray(module.NPCS) && module.NPCS.length > 0) npcs = module.NPCS;
     if (module.FERRY && typeof module.FERRY === 'object') ferryInfo = module.FERRY;
   } catch (error) {
     console.warn('Контент NPC не загружен:', error);
   }
   try {
-    const module = await import('./content/quests.js?v=2026-12-29-27');
+    const module = await import('./content/quests.js?v=2026-12-29-28');
     if (Array.isArray(module.QUESTS) && module.QUESTS.length > 0) quests = module.QUESTS;
   } catch (error) {
     console.warn('Контент квестов не загружен:', error);
@@ -367,7 +367,9 @@ class App {
       },
     });
 
-    this.home = new OlyaHome(this);
+    this.home = new Homes(this);
+    if(!this.home.start81)document.querySelector('option[value="moto81"]')?.remove();
+    else if(new URLSearchParams(location.search).get('start')==='moto81')document.getElementById('start-location').value='moto81';
     if(!this.home.start)document.querySelector('option[value="olya"]')?.remove();
     else if(new URLSearchParams(location.search).get('start')==='olya')document.getElementById('start-location').value='olya';
     const spawn = this.world.spawnPoint();
@@ -411,7 +413,8 @@ class App {
     const cathedral = this.world.getMonument('voskresensky');
     const startAtChurch = cathedral && document.getElementById('start-location').value==='cathedral';
     const startAtHome = this.home?.start && document.getElementById('start-location').value==='olya';
-    const spawn = startAtHome ? this.home.start : startAtChurch ? {x:cathedral.position.x-8,z:cathedral.position.z-45,yaw:Math.atan2(-8,-45),name:'Воскресенский собор'} : this.world.spawnPoint();
+    const startAt81 = this.home?.start81 && document.getElementById('start-location').value==='moto81';
+    const spawn = startAt81 ? this.home.start81 : startAtHome ? this.home.start : startAtChurch ? {x:cathedral.position.x-8,z:cathedral.position.z-45,yaw:Math.atan2(-8,-45),name:'Воскресенский собор'} : this.world.spawnPoint();
     this.player.spawn(spawn.x, spawn.z, spawn.yaw);
     if(startAtChurch) {
       this.player.introView=1;
@@ -424,7 +427,8 @@ class App {
     this.enterGame();
     this.hud.toast(`Старт: ${spawn.name}`);
     this.hud.toast(this.input.isTouch() ? 'Для обзора проведите пальцем по экрану' : 'Добро пожаловать в Тутаев! Кликните по сцене для обзора мышью, M — список памятников.');
-    if(startAtHome)this.hud.toast('Войдите пешком в золотой круг у первого подъезда');
+    if(startAt81)this.hud.toast('Войдите пешком в золотой круг у третьего подъезда');
+    else if(startAtHome)this.hud.toast('Войдите пешком в золотой круг у первого подъезда');
     else this.showChapterIntro(this.state.chapter || 1);
   }
 

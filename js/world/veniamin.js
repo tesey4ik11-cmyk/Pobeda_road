@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-27';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-28';
 
 // Моторостроителей, 74. Ось X направлена от звонницы к алтарю.
 // План и восточный фасад — Яндекс, 57.86165,39.50958. Запад — sobory.ru/photo/377861.

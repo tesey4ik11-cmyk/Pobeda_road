@@ -3,8 +3,8 @@
  *  Работает по массиву world.monuments ({id, def, position, radius}) и дорогам OSM. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-29-27';
-import { makePlazaTexture, makeStreetFlagTexture } from './moto-textures.js?v=2026-12-29-27';
+import { mergeGeometries, hexColor } from './street-arc.js?v=2026-12-29-28';
+import { makePlazaTexture, makeStreetFlagTexture } from './moto-textures.js?v=2026-12-29-28';
 
 /** Площадка и набор элементов по типу памятника. */
 const PRESETS = {

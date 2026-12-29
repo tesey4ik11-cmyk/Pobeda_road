@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-27';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-28';
 
 // Coordinates follow the supplied drawing. Its doors and furniture set the scale.
 const unit=53, ceiling=139, PI=Math.PI;
@@ -386,7 +386,7 @@ export function freeAt(obstacles,x,z,r=9){
   });
 }
 
-function portal(){
+export function portal(title='У бабушки Оли',details='Подъезд 1   •   Этаж 8   •   Квартира 29'){
   const group=new T.Group();
   const c=document.createElement('canvas');c.width=64;c.height=128;
   const g=c.getContext('2d'),fade=g.createLinearGradient(0,0,0,128);
@@ -402,8 +402,8 @@ function portal(){
   const ctx=label.getContext('2d');
   ctx.fillStyle='rgba(40,28,21,.92)';ctx.beginPath();ctx.roundRect(6,6,756,152,28);ctx.fill();
   ctx.strokeStyle='#e7c47b';ctx.lineWidth=4;ctx.stroke();
-  ctx.textAlign='center';ctx.fillStyle='#ffdf97';ctx.font='bold 49px Georgia';ctx.fillText('У бабушки Оли',384,70);
-  ctx.fillStyle='#fff5dc';ctx.font='34px Arial';ctx.fillText('Подъезд 1   •   Этаж 8   •   Квартира 29',384,124);
+  ctx.textAlign='center';ctx.fillStyle='#ffdf97';ctx.font='bold 49px Georgia';ctx.fillText(title,384,70,710);
+  ctx.fillStyle='#fff5dc';ctx.font='34px Arial';ctx.fillText(details,384,124,710);
   const text=new T.CanvasTexture(label);text.colorSpace=T.SRGBColorSpace;
   const badge=new T.Sprite(new T.SpriteMaterial({map:text,transparent:true,depthWrite:false}));
   badge.scale.set(3.45,.74,1);badge.position.y=3.10;group.add(badge);
@@ -411,8 +411,9 @@ function portal(){
 }
 
 export class OlyaHome {
-  constructor(game){
+  constructor(game,{skipPlacement=false}={}){
     this.game=game;this.inside=false;
+    if(skipPlacement)return;
     const pad=game.world.buildingPads.find(({building:b})=>b?.hn==='46'&&/моторостроител/i.test(b.st));
     if(!pad)return;
     const [a,b,c,d]=pad.building.p;

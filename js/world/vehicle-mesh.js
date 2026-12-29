@@ -1,5 +1,5 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-27';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-28';
 
 // All dimensions are in metres. The nose points along -Z.
 export function createVehicleParts(model,index) {

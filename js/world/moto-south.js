@@ -1,5 +1,5 @@
-import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-29-27';
-import { mergeGeometries } from './street-arc.js?v=2026-12-29-27';
+import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-29-28';
+import { mergeGeometries } from './street-arc.js?v=2026-12-29-28';
 
 // 50-летия Победы — Советская. Яндекс Панорамы 2025, видимые с проезжей части стороны.
 // Индексы рёбер отсчитываются от первой вершины city.json. Проверяем и саму вершину,

@@ -18,8 +18,8 @@
  */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-29-27';
-import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-29-27';
+import { streetFacing, facadePoint, mergeGeometries, hexColor, canvasTexture } from './street-arc.js?v=2026-12-29-28';
+import { makeOrnamentTexture } from './moto-textures.js?v=2026-12-29-28';
 
 /** Этаж реальных домов, м. */
 const FLOOR_HEIGHT = 3.0;
