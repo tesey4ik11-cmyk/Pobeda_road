@@ -117,6 +117,7 @@ export const KEYMAP = {
   unstuck: ['KeyR'],
   interact: ['KeyE'],
   monuments: ['KeyM'],
+    map: ['KeyL'],
   quests: ['KeyJ'],
   help: ['KeyH'],
   sound: ['KeyK'],

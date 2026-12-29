@@ -1,6 +1,6 @@
 /** Управление: клавиатура, мышь с pointer lock, тач-джойстик и свайп-обзор. */
 
-import { KEYMAP } from '../core/config.js?v=2026-12-29-28';
+import { KEYMAP } from '../core/config.js?v=2026-12-29-29';
 
 /** Чувствительность свайпа: полный свайп по ширине телефона ≈ 130–150°. */
 const TOUCH_LOOK_X = 2.4;
@@ -32,7 +32,7 @@ export class Input {
       this.keys.add(event.code);
       for (const [action, codes] of Object.entries(KEYMAP)) {
         if (codes.includes(event.code)) {
-          if (action === 'pause' || action === 'monuments' || action === 'quests' || action === 'help' || action === 'sound' || action === 'interact') {
+          if (action === 'pause' || action === 'map' || action === 'monuments' || action === 'quests' || action === 'help' || action === 'sound' || action === 'interact') {
             event.preventDefault();
           }
           this.onAction?.(action);

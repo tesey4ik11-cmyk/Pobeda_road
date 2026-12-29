@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=2026-12-29-28">
+<link rel="stylesheet" href="css/style.css?v=2026-12-29-29">
 </head>
 <body>
 <canvas id="game-canvas" aria-label="3D-сцена города"></canvas>
@@ -127,6 +127,9 @@
   </div>
 
   <div class="hud-actions" role="toolbar" aria-label="Меню игры">
+    <button type="button" class="hud-btn" id="btn-map" aria-label="Полная карта" title="Полная карта (L)">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>
+    </button>
     <button type="button" class="hud-btn" id="btn-monuments" aria-label="Список памятников" title="Список памятников (M)">М</button>
     <button type="button" class="hud-btn" id="btn-quests" aria-label="Квесты" title="Квесты (J)">J</button>
     <button type="button" class="hud-btn" id="btn-help" aria-label="Помощь" title="Помощь (H)">?</button>
@@ -137,7 +140,12 @@
     <button type="button" class="hud-btn" id="btn-pause" aria-label="Пауза" title="Пауза (Esc)">Ⅱ</button>
   </div>
 
-  <canvas id="minimap" width="200" height="200" aria-label="Мини-карта" aria-hidden="true"></canvas>
+  <canvas id="minimap" width="200" height="200" aria-label="Мини-карта" title="Открыть полную карту"></canvas>
+  <div id="route-hud" class="route-hud hidden">
+    <span id="route-arrow" aria-hidden="true">▲</span>
+    <span class="route-hud-copy"><strong id="route-street"></strong><small id="route-distance"></small></span>
+    <button id="route-cancel" type="button" aria-label="Отменить маршрут" title="Отменить маршрут">×</button>
+  </div>
 
   <output id="car-hint" hidden></output>
   <output id="speedometer" hidden></output>
@@ -145,7 +153,7 @@
     <div id="interaction-prompt" class="prompt hidden">
       <kbd>E</kbd><span id="prompt-text">осмотреть</span>
     </div>
-    <div class="hud-hint" id="hud-hint">C — модель · F — автомобиль · WASD — идти · клик по сцене — обзор мышью · Esc — освободить курсор</div>
+    <div class="hud-hint" id="hud-hint">L — карта · C — модель · F — автомобиль · WASD — идти · клик по сцене — обзор мышью</div>
   </div>
 
   <div id="touch-controls" class="touch-controls hidden">
@@ -163,6 +171,39 @@
     <div id="touch-stick" class="touch-stick" role="presentation"><div id="touch-stick-knob" class="touch-stick-knob"></div></div>
     <button type="button" id="touch-action" class="touch-action" aria-label="Действие (E)">E</button>
   </div>
+</div>
+
+<div id="modal-map" class="modal full-map-modal">
+  <section class="full-map" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <header class="full-map-head">
+      <div><h2 id="map-title">Карта Тутаева</h2><p>Выберите место, чтобы проложить маршрут</p></div>
+      <button id="map-close" type="button" aria-label="Закрыть карту" title="Закрыть (L или Esc)">×</button>
+    </header>
+    <div class="map-stage">
+      <canvas id="map-canvas" tabindex="0" aria-label="Карта города. Стрелки перемещают карту, плюс и минус меняют масштаб, Enter выбирает центр."></canvas>
+      <button id="map-places-toggle" type="button" aria-expanded="false">Места</button>
+      <aside class="map-places" id="map-places">
+        <label for="map-search">Поиск места</label>
+        <input id="map-search" type="search" placeholder="Улица, дом, памятник" autocomplete="off">
+        <div id="map-place-list" class="map-place-list"></div>
+        <div class="map-legend"><span><i class="legend-player"></i>Вы</span><span><i class="legend-route"></i>Маршрут</span><span><i class="legend-ferry"></i>Паром</span></div>
+      </aside>
+      <div class="map-tools" aria-label="Управление картой">
+        <button id="map-plus" type="button" aria-label="Приблизить">+</button>
+        <button id="map-minus" type="button" aria-label="Отдалить">−</button>
+        <button id="map-player" type="button" title="Показать игрока">Я</button>
+        <button id="map-fit" type="button" title="Показать весь город">Весь город</button>
+      </div>
+    </div>
+    <footer class="full-map-foot">
+      <div><strong id="map-destination">Выберите место на карте</strong><p id="map-status" aria-live="polite"></p></div>
+      <div class="map-foot-actions">
+        <button id="map-route-fit" type="button" title="Показать весь маршрут">Маршрут</button>
+        <button id="map-clear" type="button">Сбросить</button>
+        <button id="map-done" type="button">Готово</button>
+      </div>
+    </footer>
+  </section>
 </div>
 
 <!-- ===================== МОДАЛКИ ===================== -->
@@ -233,7 +274,8 @@
       <li><b>WASD</b> — идти, <b>мышь</b> — смотреть (клик по сцене захватывает курсор).</li>
       <li><b>Shift</b> — бег; скорость можно поменять в паузе. <b>Space</b> — прыжок, <b>R</b> — выбраться к точке старта.</li>
       <li><b>E</b> — осмотреть памятник или поговорить с NPC. В воде герой плывёт.</li>
-      <li><b>M</b> — список памятников, <b>J</b> — квесты, <b>K</b> — звук, <b>Esc</b> — пауза.</li>
+        <li><b>L</b> — полная карта и маршрут, <b>M</b> — список памятников, <b>J</b> — квесты, <b>K</b> — звук, <b>Esc</b> — пауза.</li>
+        <li>На карте нажмите на место. Колесо или щипок меняют масштаб, перетаскивание перемещает карту.</li>
       <li>В списке памятников выберите цель: компас и столб света покажут направление, мини-карта — маршрут.</li>
       <li>Цветы можно получить у продавщицы цветов, а затем возложить у мемориала.</li>
       <li>Телефон: джойстик слева, свайп справа — камера, кнопка <b>E</b> — действие.</li>
@@ -373,6 +415,6 @@
     } catch (e) {}
   })();
 </script>
-<script type="module" src="js/main.js?v=2026-12-29-28"></script>
+<script type="module" src="js/main.js?v=2026-12-29-29"></script>
 </body>
 </html>

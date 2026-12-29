@@ -1,12 +1,13 @@
 /** HUD: компас-стрелка, счётчики, подсказка, мини-карта, тосты. */
 
-import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-29-28';
+import { bearing, formatDistance, clamp } from '../core/utils.js?v=2026-12-29-29';
 
 export class HUD {
-  constructor({ state, world, quests, callbacks }) {
+  constructor({ state, world, quests, navigation, callbacks }) {
     this.state = state;
     this.world = world;
     this.quests = quests;
+    this.navigation = navigation;
     this.callbacks = callbacks;
     this.el = {
       root: document.getElementById('game-ui'),
@@ -61,6 +62,9 @@ export class HUD {
       this.buttonBindings.push(() => element.removeEventListener('click', handler));
     };
     bind('btn-monuments', () => this.callbacks.onMonuments?.());
+    bind('btn-map', () => this.callbacks.onMap?.());
+    bind('route-cancel', () => this.callbacks.onClearRoute?.());
+    this.el.minimap?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();this.callbacks.onMap?.();});
     bind('btn-quests', () => this.callbacks.onQuests?.());
     bind('btn-help', () => this.callbacks.onHelp?.());
     bind('btn-sound', () => {
@@ -172,6 +176,22 @@ export class HUD {
     if (this.el.distance) this.el.distance.textContent = formatDistance(distance);
   }
 
+  updateNavigation(player) {
+    const root=document.getElementById('route-hud'),guide=this.navigation?.guidance(player.position);
+    if(!root)return;
+    root.classList.toggle('hidden',!guide);
+    if(!guide)return;
+    document.getElementById('route-street').textContent=guide.text;
+    document.getElementById('route-distance').textContent=guide.remaining==null?'Откройте карту для выбора цели':
+      guide.remaining<5?'Цель достигнута':formatDistance(guide.remaining)+' до цели';
+    const arrow=document.getElementById('route-arrow');
+    arrow.style.visibility=guide.point?'visible':'hidden';
+    if(guide.point){
+      const dx=guide.point.x-player.position.x,dz=guide.point.z-player.position.z;
+      arrow.style.transform='rotate('+(Math.atan2(dx,-dz)+player.camYaw)+'rad)';
+    }
+  }
+
   prepareMinimap() {
     const canvas = this.el.minimap;
     if (!canvas) return;
@@ -272,6 +292,23 @@ export class HUD {
     ctx.fillStyle = '#161a12';
     ctx.fillRect(0, 0, size, size);
     ctx.drawImage(this.mapImage, sx, sy, srcSize, srcSize, 0, 0, size, size);
+    const route=this.navigation?.route;
+    if(route){
+      for(const type of ['walk','ferry','pier']){
+        ctx.beginPath();
+        for(const leg of route.legs)if(leg.type===type){
+          const a=toScreen(leg.a.x,leg.a.z),b=toScreen(leg.b.x,leg.b.z);
+          ctx.moveTo(...a);ctx.lineTo(...b);
+        }
+        ctx.setLineDash(type==='ferry'?[5,4]:[]);
+        ctx.strokeStyle='#102824';ctx.lineWidth=5;ctx.stroke();
+        ctx.strokeStyle=type==='ferry'?'#78c7ff':'#55f2c5';ctx.lineWidth=2.7;ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      const [x,y]=toScreen(route.end.x,route.end.z);
+      ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fillStyle='#ed7460';ctx.fill();
+      ctx.lineWidth=2;ctx.strokeStyle='#fff0d3';ctx.stroke();
+    }
 
     // памятники в поле зрения
     for (const monument of this.world.monuments) {

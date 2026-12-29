@@ -1,6 +1,6 @@
 import * as T from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import {mergeGeometries} from './street-arc.js?v=2026-12-29-28';
-import {moto81Layout} from './moto81-layout.js?v=2026-12-29-28';
+import {mergeGeometries} from './street-arc.js?v=2026-12-29-29';
+import {moto81Layout} from './moto81-layout.js?v=2026-12-29-29';
 
 export function buildMoto81Exterior(pad,terrain=null){
   const group=new T.Group(),layout=moto81Layout(pad?.building?.p);

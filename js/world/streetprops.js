@@ -1,11 +1,11 @@
-import { Fleet } from './vehicles.js?v=2026-12-29-28';
-import { applySurface } from '../graphics/materials.js?v=2026-12-29-28';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-28';
+import { Fleet } from './vehicles.js?v=2026-12-29-29';
+import { applySurface } from '../graphics/materials.js?v=2026-12-29-29';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-29';
 /** Тротуары, фонари, скамейки, урны и припаркованные машины. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { mulberry32 } from '../core/utils.js?v=2026-12-29-28';
-import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-28';
+import { mulberry32 } from '../core/utils.js?v=2026-12-29-29';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-29';
 
 function loadTexture(loader, path) {
   return new Promise((resolve) => {

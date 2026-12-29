@@ -1,12 +1,12 @@
-import { southProfile,commercialSide,southSigns } from './moto-south.js?v=2026-12-29-28';
-import { elevation } from './elevation.js?v=2026-12-29-28';
-import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-29-28';
-import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-28';
-import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-28';
+import { southProfile,commercialSide,southSigns } from './moto-south.js?v=2026-12-29-29';
+import { elevation } from './elevation.js?v=2026-12-29-29';
+import { dominantFacadeEdge, isBlankFacadeEdge, facadeBayCount } from './facade-layout.js?v=2026-12-29-29';
+import { spatialMesh, spatialInstances } from '../graphics/spatial-batches.js?v=2026-12-29-29';
+import { isVictoryAvenue } from './avenue-layout.js?v=2026-12-29-29';
 /** Здания города: фото-фасады с нарисованными окнами, входы, крыши, коллайдеры. */
 
 import * as THREE from '../../assets/vendor/three.module.min.js?v=2026-12-08-3';
-import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-29-28';
+import { polygonBounds, polygonCentroid, pointInPolygon } from '../core/utils.js?v=2026-12-29-29';
 
 /** Единая высота этажа, м. Этажность берём из данных (f), иначе round(h / 3). */
 export const FLOOR_HEIGHT = 3.0;

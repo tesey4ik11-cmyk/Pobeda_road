@@ -1,5 +1,5 @@
-import {OlyaHome} from './olya-home.js?v=2026-12-29-28';
-import {Moto81Home} from './moto81-home.js?v=2026-12-29-28';
+import {OlyaHome} from './olya-home.js?v=2026-12-29-29';
+import {Moto81Home} from './moto81-home.js?v=2026-12-29-29';
 
 export class Homes {
   constructor(game){
